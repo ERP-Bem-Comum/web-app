@@ -23,8 +23,11 @@
 # Atualizar digests:
 #   docker buildx imagetools inspect node:26.13-bookworm-slim --format '{{.Manifest.Digest}}'
 #   docker buildx imagetools inspect cgr.dev/chainguard/node:latest --format '{{.Manifest.Digest}}'
-# Digests de 2026-11-12 (SGM #110338 — CAs eMudhra comprometidas; só Node novo remove a confiança):
-#   base    → Node 26.13.1   ·   runtime → Node 26.13.1 (pacote apk nodejs-26 26.13.1-r0)
+# Digests:
+#   base    → 2026-11-12 · Node 26.13.1 (SGM #110338 — CAs eMudhra comprometidas; só Node novo remove
+#             a confiança)
+#   runtime → 2026-12-04 · Node 26.14.0 (apk nodejs-26 26.14.0-r0). Re-pin pelo gate Trivy (#458):
+#             npm-12 12.2.3-r2 (CVE-2026-140008) e openssl-4.0 4.0.4-r0 (CVE-2026-107494, CVE-2026-124709)
 # ─────────────────────────────────────────────────────────────────────────────
 
 # ── Stage 1 — base (toolchain) ───────────────────────────────────────────────
@@ -67,7 +70,7 @@ COPY . .
 CMD ["pnpm", "dev", "--host", "0.0.0.0", "--port", "3000"]
 
 # ── Stage 5 — runtime (produção, distroless) ─────────────────────────────────
-FROM cgr.dev/chainguard/node:latest@sha256:8828c6e74c782babb020e684f026a7747d91a0699e7f2a2163f905c47f65e4da AS runtime
+FROM cgr.dev/chainguard/node:latest@sha256:e928b3bf38b886c2e9db6e31e592372f26b29a15558c259dc57d94b8fce06d0b AS runtime
 LABEL org.opencontainers.image.title="bemcomum-web" \
       org.opencontainers.image.description="ERP Bem Comum — Front + BFF (TanStack Start)." \
       org.opencontainers.image.vendor="Envolve / Bem Comum" \
