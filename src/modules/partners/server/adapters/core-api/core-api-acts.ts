@@ -93,7 +93,6 @@ export const detailToModel = (raw: unknown): Result<ActDetail, PartnersError> =>
   const a = parsed.data
   return ok({
     ...itemToModel(a),
-    legacyId: a.legacyId,
     cnpj: a.cnpj,
     legalRepresentative: a.legalRepresentative,
     startDate: a.startDate,

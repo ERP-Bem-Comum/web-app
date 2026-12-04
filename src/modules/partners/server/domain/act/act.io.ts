@@ -62,7 +62,6 @@ export type ActListItem = Readonly<{
 
 export type ActDetail = ActListItem &
   Readonly<{
-    legacyId: number | null
     cnpj: string
     legalRepresentative: string
     startDate: string

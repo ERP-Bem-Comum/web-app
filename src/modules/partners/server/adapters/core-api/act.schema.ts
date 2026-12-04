@@ -1,7 +1,7 @@
 /**
  * Zod dos responses do core-api `/api/v1/acts/*` (boundary §VI). Shape alinhado ao contrato REAL do #32
  * (`actDetailSchema`): Acordo de Cooperação Técnica institucional. `occupationArea` string TOLERANTE
- * (valor legado fora do enum não quebra o parse); `legacyId` number|null; `active` boolean; bankAccount/
+ * (valor legado fora do enum não quebra o parse); `active` boolean; bankAccount/
  * pixKey objeto ou null. A lista já entrega o detalhe completo de cada item.
  */
 import * as z from 'zod'
@@ -20,7 +20,6 @@ const PixKeyDtoSchema = z.object({
 
 export const CoreApiActItemSchema = z.object({
   id: z.string().trim(),
-  legacyId: z.number().nullable(),
   actNumber: z.string().trim(),
   name: z.string().trim(),
   email: z.string().trim(), // tolerante na borda (core-api usa z.string())
