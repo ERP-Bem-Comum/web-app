@@ -10,7 +10,6 @@ import type {
 
 const detail: ActDetail = {
   id: 'a1',
-  legacyId: null,
   actNumber: 'ACT-2026-001',
   name: 'Acordo X',
   email: 'contato@org.dev',

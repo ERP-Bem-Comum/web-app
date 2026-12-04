@@ -1,7 +1,7 @@
 /**
  * Mapeadores do core-api de Acts (node:test, puro). `toWriteBody` (domínio→wire) e
  * `detailToModel`/`itemToModel` (wire→domínio). Cobre cnpj só-dígitos, conta/PIX null vs objeto,
- * hasFinancialTransfer, datas, legacyId e active.
+ * hasFinancialTransfer, datas e active.
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
@@ -63,7 +63,6 @@ describe('core-api-acts toWriteBody', () => {
 
 const rawDetail = {
   id: 'a1',
-  legacyId: 42,
   actNumber: 'ACT-2026-001',
   name: 'Acordo X',
   email: 'contato@org.dev',
@@ -84,12 +83,11 @@ const rawDetail = {
 }
 
 describe('core-api-acts detailToModel / itemToModel', () => {
-  it('detailToModel mapeia campos novos + legacyId + active', () => {
+  it('detailToModel mapeia campos novos + active', () => {
     const r = detailToModel(rawDetail)
     assert.ok(isOk(r))
     const d = r.value
     assert.equal(d.id, 'a1')
-    assert.equal(d.legacyId, 42)
     assert.equal(d.active, true)
     assert.equal(d.cnpj, '11222333000181')
     assert.equal(d.legalRepresentative, 'João Diretor')
@@ -100,19 +98,36 @@ describe('core-api-acts detailToModel / itemToModel', () => {
     assert.deepEqual(d.pixKey, { keyType: 'email', key: 'pix@org.dev' })
   })
 
-  it('detailToModel tolera legacyId nulo e occupationArea legada', () => {
+  it('detailToModel tolera occupationArea legada', () => {
     const r = detailToModel({
       ...rawDetail,
-      legacyId: null,
       occupationArea: 'LEGADO',
       bankAccount: null,
       pixKey: null,
       hasFinancialTransfer: false,
     })
     assert.ok(isOk(r))
-    assert.equal(r.value.legacyId, null)
     assert.equal(r.value.occupationArea, 'LEGADO')
     assert.equal(r.value.bankAccount, null)
+  })
+
+  it('detailToModel aceita resposta antiga com legacyId: null e não o expõe no modelo', () => {
+    const r = detailToModel({ ...rawDetail, legacyId: null })
+    assert.ok(isOk(r))
+    assert.equal('legacyId' in r.value, false)
+  })
+
+  it('detailToModel aceita resposta antiga com legacyId numérico (descartado)', () => {
+    const r = detailToModel({ ...rawDetail, legacyId: 42 })
+    assert.ok(isOk(r))
+    assert.equal('legacyId' in r.value, false)
+  })
+
+  it('detailToModel aceita resposta nova sem o campo legacyId', () => {
+    assert.equal('legacyId' in rawDetail, false)
+    const r = detailToModel(rawDetail)
+    assert.ok(isOk(r))
+    assert.equal('legacyId' in r.value, false)
   })
 
   it('itemToModel projeta o subconjunto da lista', () => {

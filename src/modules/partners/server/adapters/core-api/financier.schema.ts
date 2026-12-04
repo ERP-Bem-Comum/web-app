@@ -1,6 +1,6 @@
 /**
  * Zod dos responses do core-api `/api/v1/financiers/*` (boundary §VI). Shape alinhado ao contrato REAL
- * (`financier-schemas.ts`): list = detail; `active` boolean. `.strip()` descarta extras (legacyId/datas).
+ * (`financier-schemas.ts`): list = detail; `active` boolean. `.strip()` descarta extras (datas).
  */
 import * as z from 'zod'
 

@@ -1,7 +1,7 @@
 /**
  * Zod dos responses do core-api `/api/v1/suppliers/*` (boundary §VI). Shape alinhado ao contrato REAL
  * (`supplier-schemas.ts`): list = detail completo; documento CPF ou CNPJ (#1022); `active` boolean (derivado de status); bankAccount/pixKey
- * objeto ou null; `pixKey.keyType` enum com `random-key`. `.strip()` descarta extras (legacyId/createdAt/updatedAt).
+ * objeto ou null; `pixKey.keyType` enum com `random-key`. `.strip()` descarta extras (createdAt/updatedAt).
  */
 import * as z from 'zod'
 
