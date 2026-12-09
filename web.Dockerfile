@@ -17,8 +17,9 @@
 # `tests/architecture/node-version-single-source.test.ts` reprova divergência:
 #   - base:    tag SEMPRE `major.minor` do `.nvmrc`; o digest fixa o patch.
 #   - runtime: o tier free da Chainguard só publica `:latest`, então a tag não diz versão. O LABEL
-#              `br.bemcomum.node.major` declara o major esperado, e o `build-publish.yml` roda `node --version`
-#              dentro da imagem e barra a promoção da `:qa` se o major real divergir do `.nvmrc`.
+#              `br.bemcomum.node.major` declara o major esperado. Confira com
+#              `docker run --rm --entrypoint node <imagem> --version` (o `build-publish.yml`, removido em
+#              09/12/2026, fazia essa checagem antes de promover a `:qa`).
 #
 # Atualizar digests:
 #   docker buildx imagetools inspect node:26.13-bookworm-slim --format '{{.Manifest.Digest}}'
