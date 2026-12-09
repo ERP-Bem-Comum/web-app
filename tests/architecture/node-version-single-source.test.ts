@@ -17,9 +17,9 @@
  *
  * O Node que roda DE FATO na imagem de runtime. A base é `cgr.dev/chainguard/node:latest` (o tier free só
  * publica `:latest`), e a tag não diz versão nenhuma: o LABEL abaixo é a INTENÇÃO declarada, não a medida.
- * A medida é o step "Confere o major do Node na imagem" do `build-publish.yml`, que roda `node --version`
- * dentro da imagem recém-construída e impede a promoção da `:qa` se o major divergir. Este gate só garante
- * que esse step continua existindo e antes da promoção.
+ * A medida era o step "Confere o major do Node na imagem" do `build-publish.yml`, removido em 09/12/2026 com
+ * todos os workflows de build/deploy. Hoje nada mede a imagem real em CI: confira à mão com
+ * `docker run --rm --entrypoint node <imagem> --version` antes de publicar uma imagem.
  *
  * O digest do `FROM` também não é conferido contra a tag: digest errado falha o build com `manifest unknown`.
  */
@@ -158,7 +158,7 @@ describe('NODE-VERSION-SINGLE-SOURCE — a imagem constrói e roda no major do .
       MAJOR,
       `${DOCKERFILE}: o estágio runtime declara br.bemcomum.node.major=${label} e o .nvmrc é ` +
         `${NVMRC} (major ${String(MAJOR)}). A base Chainguard é \`:latest\`: este LABEL é a única ` +
-        'declaração do major esperado, e o build-publish confere contra ele a imagem real.',
+        'declaração do major esperado.',
     )
   })
 })
@@ -224,36 +224,4 @@ describe('NODE-VERSION-SINGLE-SOURCE — o CI lê a fonte em vez de repetir o n�
       )
     })
   }
-})
-
-describe('NODE-VERSION-SINGLE-SOURCE — a imagem real é medida antes de virar :qa', () => {
-  const BUILD_PUBLISH = '.github/workflows/build-publish.yml'
-
-  it('build-publish confere o major do Node dentro da imagem ANTES de promover a :qa', () => {
-    // Só as linhas que NÃO são comentário: o step tem um comentário que cita `.nvmrc` e `node --version`, e
-    // casar no arquivo inteiro deixaria o teste verde mesmo com o comando apagado ou o número fixado à mão.
-    const body = read(BUILD_PUBLISH)
-      .split('\n')
-      .filter((line) => !/^\s*#/.test(line))
-      .join('\n')
-    const check = body.search(/--entrypoint node\b[^\n]*--version/)
-    const promote = body.search(/--tag \$\{\{ env\.IMAGE \}\}:qa/)
-    assert.ok(
-      check >= 0,
-      `${BUILD_PUBLISH}: sumiu o step que roda \`node --version\` dentro da imagem construída. Sem ele, o ` +
-        'Node do runtime Chainguard (`:latest`) muda de major sem ninguém ver.',
-    )
-    assert.ok(promote >= 0, `${BUILD_PUBLISH}: não achei a promoção da tag :qa — o gate perdeu a referência.`)
-    assert.ok(
-      check < promote,
-      `${BUILD_PUBLISH}: a conferência do major do Node está DEPOIS da promoção da :qa. Ela precisa vir antes, ` +
-        'para uma imagem com major errado nunca virar :qa.',
-    )
-    assert.match(
-      body,
-      /expected="\$\(cut -d\. -f1 \.nvmrc\)"/,
-      `${BUILD_PUBLISH}: a conferência do major precisa ler o .nvmrc (\`expected="$(cut -d. -f1 .nvmrc)"\`), ` +
-        'não repetir o número.',
-    )
-  })
 })

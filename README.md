@@ -30,18 +30,19 @@ CORE_API_URL=http://localhost:3001/api/v2 pnpm dev   # → http://localhost:3000
 
 - **Imagem**: [`web.Dockerfile`](./web.Dockerfile) — multi-stage, runtime **distroless** non-root (ADR-0015);
   `pnpm build` → `.output` (servidor Nitro self-contained).
-- **CI**: [`build-publish.yml`](./.github/workflows/build-publish.yml) publica
-  `ghcr.io/erp-bem-comum/bemcomum-web:qa` (provenance + SBOM, com gate Trivy). **O deploy na VPS de QA
-  está suspenso desde 12/11/2026**: o workflow não entrega a imagem em host nenhum (o motivo está no
-  cabeçalho do arquivo). O ambiente **só puxa** a imagem — nunca compila (ADR-0018).
+- **CI**: só o [`ci.yml`](./.github/workflows/ci.yml) (typecheck + lint + testes). **Não há workflow de
+  build/publish nem de deploy** desde 09/12/2026: o `build-publish.yml` (imagem `:qa` no GHCR, gate Trivy) e
+  o `deploy-qa.yml` foram removidos. Para recuperar o último `build-publish.yml`:
+  `git show 95cfd97d:.github/workflows/build-publish.yml`. O ambiente **só puxa** a imagem, nunca compila
+  (ADR-0018).
 - **Observabilidade** (ADR-0019): logs JSON em stdout; `X-Request-Id` em toda resposta; `/health` (liveness)
   e `/ready` (readiness).
 
 ## Comandos
 
-| Comando | O quê |
-|---|---|
-| `pnpm dev` · `build` · `start` | dev (HMR) · build · servir `.output` |
-| `pnpm verify` | **gate**: typecheck + lint + testes (`node:test`) |
-| `pnpm test:dom` | testes DOM (Vitest + jsdom) |
-| `pnpm test:e2e` | Playwright (regressão visual; baseline `-linux`) |
+| Comando                        | O quê                                             |
+| ------------------------------ | ------------------------------------------------- |
+| `pnpm dev` · `build` · `start` | dev (HMR) · build · servir `.output`              |
+| `pnpm verify`                  | **gate**: typecheck + lint + testes (`node:test`) |
+| `pnpm test:dom`                | testes DOM (Vitest + jsdom)                       |
+| `pnpm test:e2e`                | Playwright (regressão visual; baseline `-linux`)  |
