@@ -27,6 +27,7 @@ const stubController = (over: Partial<CollaboratorFormController> = {}): Collabo
     pixKey: '',
   },
   errors: {},
+  pixKeyError: null,
   setField: () => undefined,
   submit: () => undefined,
   ...over,

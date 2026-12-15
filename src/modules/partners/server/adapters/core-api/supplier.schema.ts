@@ -5,6 +5,8 @@
  */
 import * as z from 'zod'
 
+import { PIX_KEY_TYPES } from '#shared/payment/pix-key.ts'
+
 const BankAccountDtoSchema = z.object({
   bank: z.string().trim(),
   agency: z.string().trim(),
@@ -13,7 +15,7 @@ const BankAccountDtoSchema = z.object({
 })
 
 const PixKeyDtoSchema = z.object({
-  keyType: z.enum(['cpf', 'cnpj', 'email', 'phone', 'random-key']),
+  keyType: z.enum(PIX_KEY_TYPES),
   key: z.string().trim(),
 })
 

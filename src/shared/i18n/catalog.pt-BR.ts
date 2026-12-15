@@ -552,6 +552,21 @@ export const ptBR: Catalog = {
   'partners.suppliers.confirm.confirm': 'Confirmar',
   'partners.suppliers.confirm.cancel': 'Cancelar',
 
+  'partners.pixKey.refusal.invalid-pix-key':
+    'A chave não corresponde ao tipo escolhido. Telefone só pode ser celular.',
+  'partners.pixKey.refusal.invalid-cpf': 'CPF inválido. Confira os números.',
+  'partners.pixKey.refusal.invalid-cnpj': 'CNPJ inválido. Confira os caracteres.',
+  'partners.pixKey.refusal.email-invalid-format': 'E-mail inválido. Use o formato nome@dominio.com.',
+  'partners.pixKey.refusal.telephone-invalid-character':
+    'Use só números, espaços, parênteses, pontos e hífen no telefone.',
+  'partners.pixKey.refusal.telephone-empty': 'Informe o número do celular, com DDD.',
+  'partners.pixKey.refusal.telephone-unsupported-country-code': 'Use um celular do Brasil (+55).',
+  'partners.pixKey.refusal.telephone-invalid-length': 'Informe o DDD e os 9 dígitos do celular.',
+  'partners.pixKey.refusal.telephone-unknown-area-code': 'Este DDD não existe.',
+  'partners.pixKey.refusal.telephone-invalid-mobile':
+    'Celular inválido. Depois do DDD, o número começa com 7, 8 ou 9.',
+  'partners.pixKey.refusal.telephone-invalid-landline':
+    'Telefone inválido. Informe o DDD e os 9 dígitos do celular.',
   'partners.suppliers.pix.cpf': 'CPF',
   'partners.suppliers.pix.cnpj': 'CNPJ',
   'partners.suppliers.pix.email': 'E-mail',

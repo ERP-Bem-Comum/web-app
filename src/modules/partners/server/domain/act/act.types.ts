@@ -4,6 +4,8 @@
  * explícito, vigência (start/end), `actNumber`, `legalRepresentative` e `occupationArea`. VOs branded para
  * CNPJ/Email. Situação = `active` boolean (alinha ao `actDetailSchema` do core-api #32).
  */
+import type { PixKey, PixKeyType } from '#shared/payment/pix-key.ts'
+
 import type { CNPJ } from '../value-objects/cnpj.value-object.ts'
 import type { Email } from '../value-objects/email.value-object.ts'
 
@@ -11,8 +13,7 @@ export const OCCUPATION_AREAS = ['PARC', 'DDI', 'DCE', 'EPV'] as const
 export type OccupationArea = (typeof OCCUPATION_AREAS)[number]
 
 // ⚠️ O contrato do core-api usa `random-key` (com hífen), igual ao Fornecedor.
-export const PIX_KEY_TYPES = ['cpf', 'cnpj', 'email', 'phone', 'random-key'] as const
-export type PixKeyType = (typeof PIX_KEY_TYPES)[number]
+export type { PixKeyType }
 
 export type BankAccount = Readonly<{
   bank: string
@@ -21,7 +22,7 @@ export type BankAccount = Readonly<{
   checkDigit: string
 }>
 
-export type PixKey = Readonly<{ keyType: PixKeyType; key: string }>
+export type { PixKey }
 
 export type ActInput = Readonly<{
   actNumber: string

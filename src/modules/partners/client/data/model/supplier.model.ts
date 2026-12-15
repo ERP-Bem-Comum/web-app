@@ -7,6 +7,9 @@
  */
 import * as z from 'zod'
 
+import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
+import { PIX_KEY_TYPES, isPixKeyType, type PixKey, type PixKeyType } from '#shared/payment/pix-key.ts'
+
 import { normalizeCnpj, isValidCnpjFormat } from '#shared/document/cnpj.ts'
 import { normalizeCpf, isValidCpf } from '#shared/document/cpf.ts'
 
@@ -19,12 +22,8 @@ export type PersonType = (typeof PERSON_TYPES)[number]
 
 export const isPersonType = (v: string): v is PersonType => (PERSON_TYPES as readonly string[]).includes(v)
 
-/** Tipos de chave PIX aceitos pelo contrato do core-api (client). FONTE ÚNICA: `type`, `z.enum` e a
- * lista de `<option>` derivam daqui — `as const` evita drift entre as 4 materializações anteriores. */
-export const PIX_KEY_TYPES = ['cpf', 'cnpj', 'email', 'phone', 'random-key'] as const
-export type PixKeyType = (typeof PIX_KEY_TYPES)[number]
-
-export const isPixKeyType = (v: string): v is PixKeyType => (PIX_KEY_TYPES as readonly string[]).includes(v)
+export { PIX_KEY_TYPES, isPixKeyType }
+export type { PixKeyType }
 
 /** Níveis de avaliação de serviço (§1.6). Enum FIXO no front (D1) — não consome GET /service-ratings.
  *  `null` = sem avaliação (D2). FONTE ÚNICA: `type`, `z.enum` e a lista de `<option>` derivam daqui. */
@@ -41,10 +40,7 @@ export type BankAccount = Readonly<{
   checkDigit: string
 }>
 
-export type SupplierPixKey = Readonly<{
-  keyType: PixKeyType
-  key: string
-}>
+export type SupplierPixKey = PixKey
 
 export type SupplierListItem = Readonly<{
   id: string
@@ -117,11 +113,6 @@ export const BankAccountFormSchema = z.object({
   checkDigit: z.string().trim().max(5),
 })
 
-export const PixKeyFormSchema = z.object({
-  keyType: z.enum(PIX_KEY_TYPES),
-  key: z.string().trim().min(1).max(140),
-})
-
 const NAME_MAX = 200
 const companyNameOk = (v: string): boolean => v.length >= 1 && v.length <= NAME_MAX
 
@@ -141,7 +132,7 @@ export const SupplierFormSchema = z
     document: z.string().trim(),
     serviceCategory: z.string().trim().min(1).max(80),
     bankAccount: BankAccountFormSchema.nullable().default(null),
-    pixKey: PixKeyFormSchema.nullable().default(null),
+    pixKey: PixKeySchema.nullable().default(null),
     // Avaliação de serviço (§1.6) — opcionais; null = sem avaliação (D2). Comentário só faz sentido com
     // nível, mas não obrigamos (defesa no backend); o textarea vira null quando vazio.
     serviceRating: z.enum(SERVICE_RATINGS).nullable().default(null),

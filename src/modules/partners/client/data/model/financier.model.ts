@@ -10,15 +10,9 @@
  */
 import * as z from 'zod'
 
-import {
-  type BankAccount,
-  type SupplierPixKey as PixKey,
-  type PixKeyType,
-  PIX_KEY_TYPES,
-  isPixKeyType,
-  BankAccountFormSchema,
-  PixKeyFormSchema,
-} from './supplier.model.ts'
+import { type BankAccount, BankAccountFormSchema } from './supplier.model.ts'
+import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
+import { PIX_KEY_TYPES, isPixKeyType, type PixKey, type PixKeyType } from '#shared/payment/pix-key.ts'
 import { normalizeCnpj, isValidCnpjFormat } from '#shared/document/cnpj.ts'
 
 export type ActivationStatus = 'active' | 'inactive'
@@ -87,6 +81,6 @@ export const FinancierFormSchema = z.object({
   telephone: z.string().trim().min(1).max(20),
   address: z.string().trim().min(1).max(300),
   bankAccount: BankAccountFormSchema.nullable().default(null),
-  pixKey: PixKeyFormSchema.nullable().default(null),
+  pixKey: PixKeySchema.nullable().default(null),
 })
 export type FinancierFormValues = z.infer<typeof FinancierFormSchema>

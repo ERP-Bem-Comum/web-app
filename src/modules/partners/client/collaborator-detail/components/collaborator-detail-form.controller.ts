@@ -7,6 +7,8 @@
  */
 import { useCallback, useState } from 'react'
 
+import { revisePixKey, type PixKeyError } from '#shared/payment/pix-key.ts'
+import { isErr } from '#shared/primitives/result.ts'
 import { toBankCode } from '#shared/banking/febraban-banks.ts'
 
 import {
@@ -28,7 +30,6 @@ import {
   isPixKeyType,
   BR_UF,
   BankAccountFormSchema,
-  PixKeyFormSchema,
   type BankAccount,
   type PixKey,
   type Territory,
@@ -272,8 +273,7 @@ export const validatePaymentTarget = (
   }
 
   if (pixKey !== null) {
-    const parsed = PixKeyFormSchema.safeParse(pixKey)
-    if (!parsed.success) for (const i of parsed.error.issues) errors[`pixKey.${i.path.join('.')}`] = true
+    if (isErr(revisePixKey(pixKey, original.pixKey))) errors['pixKey.key'] = true
   } else if (original.pixKey !== null) {
     errors['pixKey.removal'] = true
     errors['pixKey.key'] = true
@@ -312,6 +312,8 @@ export const validateTerritory = (
 export interface CollaboratorDetailFormController {
   readonly state: CollaboratorDetailFormState
   readonly errors: CollaboratorDetailFormErrors
+  /** Motivo da recusa da chave Pix na última validação. */
+  readonly pixKeyError: PixKeyError | null
   readonly setField: <K extends keyof CollaboratorDetailFormState>(
     key: K,
     value: CollaboratorDetailFormState[K],
@@ -329,6 +331,7 @@ export function useCollaboratorDetailFormController(
 ): CollaboratorDetailFormController {
   const [state, setState] = useState<CollaboratorDetailFormState>(() => fromDetail(initial))
   const [errors, setErrors] = useState<CollaboratorDetailFormErrors>({})
+  const [pixKeyError, setPixKeyError] = useState<PixKeyError | null>(null)
 
   const setField = useCallback<CollaboratorDetailFormController['setField']>((key, value) => {
     setState((s) => ({ ...s, [key]: value }))
@@ -337,6 +340,7 @@ export function useCollaboratorDetailFormController(
   const reset = useCallback((detail: CollaboratorDetail) => {
     setState(fromDetail(detail))
     setErrors({})
+    setPixKeyError(null)
   }, [])
 
   const validate = useCallback(
@@ -346,14 +350,18 @@ export function useCollaboratorDetailFormController(
         ...validateTerritory(state, current),
         ...validatePwd(state),
       }
+      const pixKey = revisePixKey(buildPaymentTarget(state).pixKey, current.pixKey)
+      setPixKeyError(isErr(pixKey) ? pixKey.error : null)
       setErrors(next)
       return Object.keys(next).length === 0
     },
     [state],
   )
 
-  const buildPre = useCallback(
-    (): CollaboratorUpdateInput => ({
+  const buildPre = useCallback((): CollaboratorUpdateInput => {
+    const paymentTarget = buildPaymentTarget(state)
+    const pixKey = revisePixKey(paymentTarget.pixKey, initial.pixKey)
+    return {
       name: state.name.trim(),
       email: state.email.trim(),
       cpf: state.cpf.trim(),
@@ -365,7 +373,8 @@ export function useCollaboratorDetailFormController(
       // Território (spec 121, core-api#1053) e banco/PIX (spec 120, core-api#1029): objeto substitui,
       // `null` mantém o gravado.
       territory: buildTerritory(state),
-      ...buildPaymentTarget(state),
+      ...paymentTarget,
+      ...(isErr(pixKey) ? {} : { pixKey: pixKey.value }),
       // RG, nascimento e raça (spec 124, core-api#1070): vão sempre — o backend preenche o que está vazio
       // e trata o valor igual ao gravado como "mantém"; vazio → ausente → mantém.
       rg: blank(state.rg),
@@ -374,9 +383,8 @@ export function useCollaboratorDetailFormController(
       // PcD (spec 131): vai sempre que respondido — o core-api grava enquanto o gravado estiver vazio ou
       // incompleto e trata o igual como "mantém"; sem resposta → ausente → mantém.
       pwd: buildPwdInput(state),
-    }),
-    [state],
-  )
+    }
+  }, [state, initial])
 
   const buildComplete = useCallback(
     (id: string): CollaboratorCompleteInput => buildCompleteInput(state, id),
@@ -385,5 +393,5 @@ export function useCollaboratorDetailFormController(
 
   const hasCompleteData = useCallback((): boolean => computeHasCompleteData(state), [state])
 
-  return { state, errors, setField, reset, validate, buildPre, buildComplete, hasCompleteData }
+  return { state, errors, pixKeyError, setField, reset, validate, buildPre, buildComplete, hasCompleteData }
 }

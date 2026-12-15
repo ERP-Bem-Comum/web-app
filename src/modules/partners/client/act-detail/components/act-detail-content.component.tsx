@@ -77,8 +77,12 @@ function SelectControl({
 
 export function ActDetailContent(props: ActDetailContentProps): ReactNode {
   const { controller: c, editing } = props
-  const invalidMsg = (key: string): string | null =>
-    c.errors[key] === true ? t('partners.acts.form.invalid') : null
+  const invalidMsg = (key: string): string | null => {
+    if (c.errors[key] !== true) return null
+    return key === 'pixKey.key' && c.pixKeyError !== null
+      ? t(`partners.pixKey.refusal.${c.pixKeyError}`)
+      : t('partners.acts.form.invalid')
+  }
 
   // Só campos string do estado (exclui o boolean `hasFinancialTransfer` e o enum `pixKeyType`).
   type TextKey = {

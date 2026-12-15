@@ -3,6 +3,8 @@
  * CNPJ. `address` é uma única string. Banco/PIX (payment-target) adicionados em #40 — shape idêntico ao
  * Fornecedor (VO payment-target compartilhado no core-api); ambos opcionais.
  */
+import type { PixKey, PixKeyType } from '#shared/payment/pix-key.ts'
+
 import type { CNPJ } from '../value-objects/cnpj.value-object.ts'
 
 export type ActivationStatus = 'active' | 'inactive'
@@ -14,8 +16,8 @@ export type BankAccount = Readonly<{
   accountNumber: string
   checkDigit: string
 }>
-export type FinancierPixKeyType = 'cpf' | 'cnpj' | 'email' | 'phone' | 'random-key'
-export type FinancierPixKey = Readonly<{ keyType: FinancierPixKeyType; key: string }>
+export type FinancierPixKeyType = PixKeyType
+export type FinancierPixKey = PixKey
 
 export type FinancierInput = Readonly<{
   name: string

@@ -7,7 +7,13 @@
  */
 import { useCallback, useState } from 'react'
 
-import { ActFormSchema, type ActFormValues, type PixKeyType } from '#modules/partners/client/data/model/act.model.ts'
+import { revisePixKey, type PixKeyError } from '#shared/payment/pix-key.ts'
+import { isErr } from '#shared/primitives/result.ts'
+import {
+  ActFormSchema,
+  type ActFormValues,
+  type PixKeyType,
+} from '#modules/partners/client/data/model/act.model.ts'
 
 // A view (client-ui) consome PIX_KEY_TYPES/isPixKeyType e a lista de áreas POR AQUI — o boundary §XI não
 // a deixa tocar `data/`.
@@ -86,6 +92,8 @@ function stateFromValues(v: ActFormValues | undefined): ActFormState {
 export type ActFormController = Readonly<{
   state: ActFormState
   errors: ActFormErrors
+  /** Motivo da recusa da chave Pix no último envio. */
+  pixKeyError: PixKeyError | null
   setField: <K extends keyof ActFormState>(key: K, value: ActFormState[K]) => void
   reset: (values?: ActFormValues) => void
   submit: () => void
@@ -96,6 +104,7 @@ export function useActFormController(
 ): ActFormController {
   const [state, setState] = useState<ActFormState>(() => stateFromValues(opts.initial))
   const [errors, setErrors] = useState<ActFormErrors>({})
+  const [pixKeyError, setPixKeyError] = useState<PixKeyError | null>(null)
 
   const setField = useCallback<ActFormController['setField']>((key, value) => {
     setState((s) => ({ ...s, [key]: value }))
@@ -104,11 +113,13 @@ export function useActFormController(
   const reset = useCallback((values?: ActFormValues) => {
     setState(stateFromValues(values))
     setErrors({})
+    setPixKeyError(null)
   }, [])
 
   const submit = useCallback(() => {
-    const hasBank =
-      [state.bank, state.agency, state.accountNumber, state.checkDigit].some((v) => v.trim() !== '')
+    const hasBank = [state.bank, state.agency, state.accountNumber, state.checkDigit].some(
+      (v) => v.trim() !== '',
+    )
     const hasPix = state.pixKey.trim() !== ''
     const candidate = {
       actNumber: state.actNumber,
@@ -132,36 +143,34 @@ export function useActFormController(
               checkDigit: state.checkDigit,
             }
           : null,
-      pixKey:
-        state.hasFinancialTransfer && hasPix ? { keyType: state.pixKeyType, key: state.pixKey } : null,
+      pixKey: state.hasFinancialTransfer && hasPix ? { keyType: state.pixKeyType, key: state.pixKey } : null,
     }
 
+    const pixKey = revisePixKey(candidate.pixKey, opts.initial?.pixKey ?? null)
+    setPixKeyError(isErr(pixKey) ? pixKey.error : null)
     const parsed = ActFormSchema.safeParse(candidate)
     const next: Record<string, boolean> = {}
     if (!parsed.success) {
       for (const issue of parsed.error.issues) next[issue.path.join('.')] = true
     }
+    if (isErr(pixKey)) next['pixKey.key'] = true
 
     // Regra de repasse (UI bloqueia): true ⇒ conta|pix.
     if (state.hasFinancialTransfer && candidate.bankAccount === null && candidate.pixKey === null) {
       next.hasFinancialTransfer = true
     }
     // Vigência: endDate > startDate estrito (comparação string ISO, U2). Só checa quando ambos válidos.
-    if (
-      candidate.startDate !== '' &&
-      candidate.endDate !== '' &&
-      candidate.endDate <= candidate.startDate
-    ) {
+    if (candidate.startDate !== '' && candidate.endDate !== '' && candidate.endDate <= candidate.startDate) {
       next.endDate = true
     }
 
-    if (Object.keys(next).length > 0 || !parsed.success) {
+    if (Object.keys(next).length > 0 || !parsed.success || isErr(pixKey)) {
       setErrors(next)
       return
     }
     setErrors({})
-    opts.onSubmit(parsed.data)
+    opts.onSubmit({ ...parsed.data, pixKey: pixKey.value })
   }, [state, opts])
 
-  return { state, errors, setField, reset, submit }
+  return { state, errors, pixKeyError, setField, reset, submit }
 }

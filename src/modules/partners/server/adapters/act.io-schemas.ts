@@ -6,6 +6,7 @@
  */
 import * as z from 'zod'
 
+import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
 import type * as D from '../domain/act/act.io.ts'
 
 const OccupationAreaSchema = z.enum(['PARC', 'DDI', 'DCE', 'EPV'])
@@ -15,11 +16,6 @@ const BankAccountSchema = z.object({
   agency: z.string().trim().min(1).max(20),
   accountNumber: z.string().trim().min(1).max(30),
   checkDigit: z.string().trim().max(5),
-})
-
-const PixKeySchema = z.object({
-  keyType: z.enum(['cpf', 'cnpj', 'email', 'phone', 'random-key']),
-  key: z.string().trim().min(1).max(140),
 })
 
 export const ListActsInputSchema = z.object({

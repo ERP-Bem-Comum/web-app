@@ -7,13 +7,13 @@ Funcionalidade: Chave Pix do parceiro
   Contexto:
     Dado que estou preenchendo o cadastro de um parceiro
 
-  @CT-001 @pendente
+  @CT-001
   Cenário: Celular vira chave Pix no formato do banco
     Quando informo a chave Pix de telefone "(85) 99999-9999"
     E salvo o cadastro
     Então a chave Pix registrada é "+5585999999999"
 
-  @CT-002 @pendente
+  @CT-002
   Esquema do Cenário: Chave que não corresponde ao tipo escolhido
     Quando informo a chave Pix de <tipo> "<chave>"
     E salvo o cadastro
@@ -30,7 +30,7 @@ Funcionalidade: Chave Pix do parceiro
       | e-mail    | financeiro@        | email-invalid-format        |
       | aleatória | 1234               | invalid-pix-key             |
 
-  @CT-003 @pendente
+  @CT-003
   Cenário: Telefone fixo do cadastro não é sugerido como chave
     Dado que o telefone do parceiro é "(85) 3222-1111"
     Quando escolho a chave Pix do tipo telefone

@@ -4,6 +4,7 @@
  */
 import * as z from 'zod'
 
+import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
 import type * as D from '../domain/collaborator/collaborator.io.ts'
 
 const OccupationAreaSchema = z.enum(['PARC', 'DDI', 'DCE', 'EPV'])
@@ -44,11 +45,6 @@ const BankAccountInputSchema = z.object({
   accountNumber: z.string().trim().min(1).max(30),
   checkDigit: z.string().trim().max(5),
 })
-const PixKeyInputSchema = z.object({
-  keyType: z.enum(['cpf', 'cnpj', 'email', 'phone', 'random-key']),
-  key: z.string().trim().min(1).max(140),
-})
-
 // Pessoa com Deficiência (spec 131). A coerência (tipo com "Sim", texto com "Outra") é do core-api (422).
 export const PwdInputSchema = z.object({
   answer: z.enum(['SIM', 'NAO', 'PREFIRO_NAO_RESPONDER']),
@@ -69,7 +65,7 @@ export const CreateCollaboratorInputSchema = z.object({
   employmentRelationship: EmploymentRelationshipSchema,
   territory: TerritoryInputSchema.nullable(),
   bankAccount: BankAccountInputSchema.nullable(),
-  pixKey: PixKeyInputSchema.nullable(),
+  pixKey: PixKeySchema.nullable(),
 })
 
 // Cadastro completo (Seção 2). Nomes alinhados ao core-api. PATCH /collaborators/:id/complete-registration.

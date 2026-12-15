@@ -4,6 +4,8 @@
  */
 import * as z from 'zod'
 
+import { PIX_KEY_TYPES } from '#shared/payment/pix-key.ts'
+
 // Payment-target (banco/PIX) no detalhe do Financiador (#40) — mesmo shape do Fornecedor.
 const BankAccountDtoSchema = z.object({
   bank: z.string().trim(),
@@ -12,7 +14,7 @@ const BankAccountDtoSchema = z.object({
   checkDigit: z.string().trim(),
 })
 const PixKeyDtoSchema = z.object({
-  keyType: z.enum(['cpf', 'cnpj', 'email', 'phone', 'random-key']),
+  keyType: z.enum(PIX_KEY_TYPES),
   key: z.string().trim(),
 })
 

@@ -2,6 +2,8 @@
  * Collaborator (PF) — tipos do agregado. Imutável (§IV). Status DUPLO e ortogonal: `registration`
  * (situação cadastral: pré → completo) × `activation` (ativo/inativo). VOs branded para CPF/Email.
  */
+import type { PixKey, PixKeyType } from '#shared/payment/pix-key.ts'
+
 import type { CPF } from '../value-objects/cpf.value-object.ts'
 import type { Email } from '../value-objects/email.value-object.ts'
 
@@ -21,8 +23,8 @@ export type BankAccount = Readonly<{
   accountNumber: string
   checkDigit: string
 }>
-export type CollaboratorPixKeyType = 'cpf' | 'cnpj' | 'email' | 'phone' | 'random-key'
-export type CollaboratorPixKey = Readonly<{ keyType: CollaboratorPixKeyType; key: string }>
+export type CollaboratorPixKeyType = PixKeyType
+export type CollaboratorPixKey = PixKey
 
 // Pessoa com Deficiência (spec 131, core-api) — códigos do core-api; o rótulo PT é do client (i18n).
 export type PwdAnswer = 'SIM' | 'NAO' | 'PREFIRO_NAO_RESPONDER'
@@ -36,10 +38,7 @@ export type Pwd = Readonly<{
 
 // Valores REAIS do enum `disableBy` do core-api (códigos legados). A UI mapeia para labels via i18n.
 export type DeactivationReason =
-  | 'DESLIGAMENTO_ABC'
-  | 'FALECIMENTO'
-  | 'TEMPO_CONTRATO_FINALIZADO'
-  | 'SOLICITACAO_RESCISAO_CONTRATUAL'
+  'DESLIGAMENTO_ABC' | 'FALECIMENTO' | 'TEMPO_CONTRATO_FINALIZADO' | 'SOLICITACAO_RESCISAO_CONTRATUAL'
 
 /** Os 7 campos do pré-cadastro (dados ABC). */
 export type PreRegistrationInput = Readonly<{

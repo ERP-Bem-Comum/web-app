@@ -5,6 +5,8 @@
  */
 import { useCallback, useState } from 'react'
 
+import { revisePixKey, type PixKeyError } from '#shared/payment/pix-key.ts'
+import { isErr } from '#shared/primitives/result.ts'
 import { toBankCode } from '#shared/banking/febraban-banks.ts'
 import {
   SupplierFormSchema,
@@ -125,6 +127,8 @@ export function switchPersonType(s: SupplierFormState, next: PersonType): Suppli
 export type SupplierFormController = Readonly<{
   state: SupplierFormState
   errors: SupplierFormErrors
+  /** Motivo da recusa da chave Pix no último envio. */
+  pixKeyError: PixKeyError | null
   setField: <K extends keyof SupplierFormState>(key: K, value: SupplierFormState[K]) => void
   setPersonType: (next: PersonType) => void
   reset: (values?: SupplierFormValues) => void
@@ -136,6 +140,7 @@ export function useSupplierFormController(
 ): SupplierFormController {
   const [state, setState] = useState<SupplierFormState>(() => stateFromValues(opts.initial))
   const [errors, setErrors] = useState<SupplierFormErrors>({})
+  const [pixKeyError, setPixKeyError] = useState<PixKeyError | null>(null)
 
   const setField = useCallback<SupplierFormController['setField']>((key, value) => {
     setState((s) => ({ ...s, [key]: value }))
@@ -145,11 +150,13 @@ export function useSupplierFormController(
     setState((s) => switchPersonType(s, next))
     // Erros do documento/nomes eram da pessoa anterior.
     setErrors({})
+    setPixKeyError(null)
   }, [])
 
   const reset = useCallback((values?: SupplierFormValues) => {
     setState(stateFromValues(values))
     setErrors({})
+    setPixKeyError(null)
   }, [])
 
   const submit = useCallback(() => {
@@ -180,16 +187,19 @@ export function useSupplierFormController(
       serviceRating: state.serviceRating === '' ? null : state.serviceRating,
       ratingComment: state.ratingComment.trim() !== '' ? state.ratingComment : null,
     }
+    const pixKey = revisePixKey(candidate.pixKey, opts.initial?.pixKey ?? null)
+    setPixKeyError(isErr(pixKey) ? pixKey.error : null)
     const parsed = SupplierFormSchema.safeParse(candidate)
-    if (!parsed.success) {
+    if (!parsed.success || isErr(pixKey)) {
       const next: Record<string, boolean> = {}
-      for (const issue of parsed.error.issues) next[issue.path.join('.')] = true
+      for (const issue of parsed.error?.issues ?? []) next[issue.path.join('.')] = true
+      if (isErr(pixKey)) next['pixKey.key'] = true
       setErrors(next)
       return
     }
     setErrors({})
-    opts.onSubmit(parsed.data)
+    opts.onSubmit({ ...parsed.data, pixKey: pixKey.value })
   }, [state, opts])
 
-  return { state, errors, setField, setPersonType, reset, submit }
+  return { state, errors, pixKeyError, setField, setPersonType, reset, submit }
 }

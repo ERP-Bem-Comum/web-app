@@ -86,8 +86,12 @@ function SelectControl({
 export function SupplierDetailContent(props: SupplierDetailContentProps): ReactNode {
   const { controller: c, editing } = props
   const isInvalid = (key: string): boolean => c.errors[key] === true
-  const invalidMsg = (key: string): string | null =>
-    c.errors[key] === true ? t('partners.suppliers.form.invalid') : null
+  const invalidMsg = (key: string): string | null => {
+    if (c.errors[key] !== true) return null
+    return key === 'pixKey.key' && c.pixKeyError !== null
+      ? t(`partners.pixKey.refusal.${c.pixKeyError}`)
+      : t('partners.suppliers.form.invalid')
+  }
   const isPF = c.state.personType === 'PF'
 
   const txt = (

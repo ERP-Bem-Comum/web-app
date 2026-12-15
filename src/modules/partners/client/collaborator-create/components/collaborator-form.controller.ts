@@ -5,6 +5,8 @@
  */
 import { useCallback, useState } from 'react'
 
+import { revisePixKey, type PixKeyError } from '#shared/payment/pix-key.ts'
+import { isErr } from '#shared/primitives/result.ts'
 import {
   CollaboratorFormSchema,
   type CollaboratorFormValues,
@@ -86,6 +88,8 @@ function stateFromValues(v: CollaboratorFormValues | undefined): CollaboratorFor
 export type CollaboratorFormController = Readonly<{
   state: CollaboratorFormState
   errors: CollaboratorFormErrors
+  /** Motivo da recusa da chave Pix no último envio. */
+  pixKeyError: PixKeyError | null
   setField: <K extends keyof CollaboratorFormState>(key: K, value: CollaboratorFormState[K]) => void
   submit: () => void
 }>
@@ -95,6 +99,7 @@ export function useCollaboratorFormController(
 ): CollaboratorFormController {
   const [state, setState] = useState<CollaboratorFormState>(() => stateFromValues(opts.initial))
   const [errors, setErrors] = useState<CollaboratorFormErrors>({})
+  const [pixKeyError, setPixKeyError] = useState<PixKeyError | null>(null)
 
   const setField = useCallback<CollaboratorFormController['setField']>((key, value) => {
     setState((s) => ({ ...s, [key]: value }))
@@ -130,16 +135,19 @@ export function useCollaboratorFormController(
         : null,
       pixKey: hasPix ? { keyType: state.pixKeyType, key: state.pixKey } : null,
     }
+    const pixKey = revisePixKey(candidate.pixKey, opts.initial?.pixKey ?? null)
+    setPixKeyError(isErr(pixKey) ? pixKey.error : null)
     const parsed = CollaboratorFormSchema.safeParse(candidate)
-    if (!parsed.success) {
+    if (!parsed.success || isErr(pixKey)) {
       const next: Record<string, boolean> = {}
-      for (const issue of parsed.error.issues) next[issue.path.join('.')] = true
+      for (const issue of parsed.error?.issues ?? []) next[issue.path.join('.')] = true
+      if (isErr(pixKey)) next['pixKey.key'] = true
       setErrors(next)
       return
     }
     setErrors({})
-    opts.onSubmit(parsed.data)
+    opts.onSubmit({ ...parsed.data, pixKey: pixKey.value })
   }, [state, opts])
 
-  return { state, errors, setField, submit }
+  return { state, errors, pixKeyError, setField, submit }
 }

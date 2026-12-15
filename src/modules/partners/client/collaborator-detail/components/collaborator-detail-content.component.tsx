@@ -127,8 +127,12 @@ export function CollaboratorDetailContent({
   lockedPersonal,
 }: CollaboratorDetailContentProps): ReactNode {
   const isInvalid = (key: string): boolean => c.errors[key] === true
-  const invalidMsg = (key: string): string | null =>
-    c.errors[key] === true ? t('partners.collaborators.form.invalid') : null
+  const invalidMsg = (key: string): string | null => {
+    if (c.errors[key] !== true) return null
+    return key === 'pixKey.key' && c.pixKeyError !== null
+      ? t(`partners.pixKey.refusal.${c.pixKeyError}`)
+      : t('partners.collaborators.form.invalid')
+  }
 
   // Campo de texto. `readOnly` força desabilitado (ex.: CPF travado); senão segue `editing`.
   // `errorKey` liga o campo ao erro de validação do controller (banco/PIX spec 120, território spec 121).

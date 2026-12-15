@@ -99,8 +99,12 @@ function SelectControl({
 export function SupplierForm(props: SupplierFormProps): ReactNode {
   const { controller: c } = props
   const isInvalid = (key: string): boolean => c.errors[key] === true
-  const invalidMsg = (key: string): string | null =>
-    c.errors[key] === true ? t('partners.suppliers.form.invalid') : null
+  const invalidMsg = (key: string): string | null => {
+    if (c.errors[key] !== true) return null
+    return key === 'pixKey.key' && c.pixKeyError !== null
+      ? t(`partners.pixKey.refusal.${c.pixKeyError}`)
+      : t('partners.suppliers.form.invalid')
+  }
   // #1022: o documento, a máscara e os nomes da empresa seguem a chave PJ | PF.
   const isPF = c.state.personType === 'PF'
   const docMask = isPF ? 'cpf' : 'cnpj'

@@ -5,6 +5,8 @@
  */
 import { useCallback, useState } from 'react'
 
+import { revisePixKey, type PixKeyError } from '#shared/payment/pix-key.ts'
+import { isErr } from '#shared/primitives/result.ts'
 import {
   FinancierFormSchema,
   type FinancierFormValues,
@@ -69,6 +71,8 @@ function stateFromValues(v: FinancierFormValues | undefined): FinancierFormState
 export type FinancierFormController = Readonly<{
   state: FinancierFormState
   errors: FinancierFormErrors
+  /** Motivo da recusa da chave Pix no último envio. */
+  pixKeyError: PixKeyError | null
   setField: <K extends keyof FinancierFormState>(key: K, value: FinancierFormState[K]) => void
   reset: (values?: FinancierFormValues) => void
   submit: () => void
@@ -79,6 +83,7 @@ export function useFinancierFormController(
 ): FinancierFormController {
   const [state, setState] = useState<FinancierFormState>(() => stateFromValues(opts.initial))
   const [errors, setErrors] = useState<FinancierFormErrors>({})
+  const [pixKeyError, setPixKeyError] = useState<PixKeyError | null>(null)
 
   const setField = useCallback<FinancierFormController['setField']>((key, value) => {
     setState((s) => ({ ...s, [key]: value }))
@@ -87,6 +92,7 @@ export function useFinancierFormController(
   const reset = useCallback((values?: FinancierFormValues) => {
     setState(stateFromValues(values))
     setErrors({})
+    setPixKeyError(null)
   }, [])
 
   const submit = useCallback(() => {
@@ -113,16 +119,19 @@ export function useFinancierFormController(
         : null,
       pixKey: hasPix ? { keyType: state.pixKeyType, key: state.pixKey } : null,
     }
+    const pixKey = revisePixKey(candidate.pixKey, opts.initial?.pixKey ?? null)
+    setPixKeyError(isErr(pixKey) ? pixKey.error : null)
     const parsed = FinancierFormSchema.safeParse(candidate)
-    if (!parsed.success) {
+    if (!parsed.success || isErr(pixKey)) {
       const next: Record<string, boolean> = {}
-      for (const issue of parsed.error.issues) next[issue.path.join('.')] = true
+      for (const issue of parsed.error?.issues ?? []) next[issue.path.join('.')] = true
+      if (isErr(pixKey)) next['pixKey.key'] = true
       setErrors(next)
       return
     }
     setErrors({})
-    opts.onSubmit(parsed.data)
+    opts.onSubmit({ ...parsed.data, pixKey: pixKey.value })
   }, [state, opts])
 
-  return { state, errors, setField, reset, submit }
+  return { state, errors, pixKeyError, setField, reset, submit }
 }

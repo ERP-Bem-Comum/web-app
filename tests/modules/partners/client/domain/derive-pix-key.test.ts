@@ -19,6 +19,10 @@ describe('derivePixKey (deriva a chave PIX do campo correspondente)', () => {
     assert.equal(derivePixKey('phone', src), '11988887777')
   })
 
+  it('[135 @CT-003] telefone fixo não é sugerido como chave', () => {
+    assert.equal(derivePixKey('phone', { telephone: '(85) 3222-1111' }), '')
+  })
+
   it('random-key → vazio', () => {
     assert.equal(derivePixKey('random-key', src), '')
   })

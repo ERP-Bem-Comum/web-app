@@ -6,6 +6,8 @@
  */
 import * as z from 'zod'
 
+import { PIX_KEY_TYPES } from '#shared/payment/pix-key.ts'
+
 export const CoreApiCollaboratorItemSchema = z.object({
   id: z.string().trim(),
   name: z.string().trim(),
@@ -43,7 +45,7 @@ const BankAccountDtoSchema = z.object({
   checkDigit: z.string().trim(),
 })
 const PixKeyDtoSchema = z.object({
-  keyType: z.enum(['cpf', 'cnpj', 'email', 'phone', 'random-key']),
+  keyType: z.enum(PIX_KEY_TYPES),
   key: z.string().trim(),
 })
 

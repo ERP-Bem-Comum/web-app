@@ -541,9 +541,13 @@ export default defineConfig(
   {
     files: [
       'scripts/**/*.ts',
+      'src/modules/partners/client/data/model/collaborator.model.ts',
       'src/shared/contact/**/*.ts',
+      'src/shared/payment/**/*.ts',
       'tests/scripts/**/*.ts',
       'tests/shared/contact/**/*.ts',
+      'tests/shared/payment/**/*.ts',
+      'tests/modules/partners/client/pix-key/**/*.tsx',
       'tests/architecture/bdd-*.test.ts',
     ],
     plugins: { project: { rules: { 'tsdoc-only': tsdocOnly } } },

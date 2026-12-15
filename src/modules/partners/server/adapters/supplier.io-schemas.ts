@@ -4,6 +4,7 @@
  */
 import * as z from 'zod'
 
+import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
 import type * as D from '../domain/supplier/supplier.io.ts'
 
 const BankAccountSchema = z.object({
@@ -11,12 +12,6 @@ const BankAccountSchema = z.object({
   agency: z.string().trim().min(1).max(20),
   accountNumber: z.string().trim().min(1).max(30),
   checkDigit: z.string().trim().max(5),
-})
-
-// No body de create/update o core-api aceita keyType livre (validado no domínio); espelhamos a união real.
-const PixKeySchema = z.object({
-  keyType: z.enum(['cpf', 'cnpj', 'email', 'phone', 'random-key']),
-  key: z.string().trim().min(1).max(140),
 })
 
 export const ListSuppliersInputSchema = z.object({

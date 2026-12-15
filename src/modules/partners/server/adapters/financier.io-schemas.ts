@@ -4,6 +4,7 @@
  */
 import * as z from 'zod'
 
+import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
 import type * as D from '../domain/financier/financier.io.ts'
 
 export const ListFinanciersInputSchema = z.object({
@@ -23,11 +24,6 @@ const BankAccountInputSchema = z.object({
   accountNumber: z.string().trim().min(1).max(30),
   checkDigit: z.string().trim().max(5),
 })
-const PixKeyInputSchema = z.object({
-  keyType: z.enum(['cpf', 'cnpj', 'email', 'phone', 'random-key']),
-  key: z.string().trim().min(1).max(140),
-})
-
 export const CreateFinancierInputSchema = z.object({
   name: z.string().trim().min(1).max(200),
   corporateName: z.string().trim().min(1).max(200),
@@ -36,7 +32,7 @@ export const CreateFinancierInputSchema = z.object({
   telephone: z.string().trim().min(1).max(20),
   address: z.string().trim().min(1).max(300),
   bankAccount: BankAccountInputSchema.nullable(),
-  pixKey: PixKeyInputSchema.nullable(),
+  pixKey: PixKeySchema.nullable(),
 })
 
 export const UpdateFinancierInputSchema = CreateFinancierInputSchema.extend({
