@@ -13,6 +13,8 @@ import i18next from 'eslint-plugin-i18next'
 import eslintConfigPrettier from 'eslint-config-prettier'
 import globals from 'globals'
 
+import { tsdocOnly } from './scripts/eslint/tsdoc-only.ts'
+
 // Camadas da constituição v1.2.0 (ADR-0004) → tipos de elemento p/ eslint-plugin-boundaries.
 // Módulo = server/ (BFF, DDD) + client/ (FRONT, MVVM) + public-api. Fronteira client↔server = server fn.
 // modo 'folder': o pattern casa a PASTA. ORDEM IMPORTA: mais específico antes do genérico.
@@ -535,6 +537,15 @@ export default defineConfig(
         },
       ],
     },
+  },
+  {
+    files: [
+      'scripts/**/*.ts',
+      'tests/scripts/**/*.ts',
+      'tests/architecture/bdd-*.test.ts',
+    ],
+    plugins: { project: { rules: { 'tsdoc-only': tsdocOnly } } },
+    rules: { 'project/tsdoc-only': 'error' },
   },
   // POR ÚLTIMO (G1): desliga as regras de formatação do ESLint que conflitam com o Prettier — o
   // Prettier passa a ser a fonte única de formatação. Só REMOVE regras, nunca adiciona.

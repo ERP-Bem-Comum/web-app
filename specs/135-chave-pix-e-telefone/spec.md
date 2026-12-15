@@ -1,0 +1,75 @@
+# 135 — Chave Pix, telefone e pendências de cadastro (front)
+
+**Tamanho:** M · **Status:** em andamento (fatia 0 feita) · **Data:** 2026-12-15
+**Backend:** core-api ADR-0081 (#1148) e ADR-0082 (#1149), na `dev` em `342e01fc`. Nada muda no core.
+
+## Problema
+
+- O core passou a recusar chave Pix de telefone que não seja celular (`invalid-pix-key`) e trocou `telephone-invalid`
+  por um código para cada motivo. O front mostra só "Há campos inválidos" ou "Dados inválidos".
+- Há dado gravado fora da regra nova. O core o sinaliza em `pixKey.needsCorrection`, que o front descarta.
+- Fornecedor, financiador e ACT reenviam a chave gravada na edição: se ela for inválida, nenhuma edição é salva.
+- No pré-voo da remessa, chave malformada aparece como "Sem chave PIX no cadastro do favorecido".
+
+## Decisões (Gabriel, 15/12)
+
+1. O front pode recusar mais que o core, usando os códigos de erro do core como vocabulário.
+2. Informação já cadastrada que precisa de correção é indicada ao usuário.
+3. Gherkin sem dependência nova; um gerador simples e determinístico produz os fluxogramas.
+4. "Somente TSDoc" vale a partir dos arquivos novos.
+5. Pendência de cadastro em dois níveis: obrigatória e recomendada.
+6. Telefone de financiador e de colaborador fica fora: o core ainda não o valida (passo 4 do ADR-0081).
+
+## Regra
+
+| Tipo      | Regra do core                    | Regra a mais do front | Código do motivo                       |
+| --------- | -------------------------------- | --------------------- | -------------------------------------- |
+| telefone  | celular válido, gravado em E.164 | —                     | `telephone-*`; fixo: `invalid-pix-key` |
+| CPF       | até 99 caracteres ASCII          | dígito verificador    | `invalid-cpf`                          |
+| CNPJ      | até 99 caracteres ASCII          | dígito verificador    | `invalid-cnpj`                         |
+| e-mail    | até 99 caracteres ASCII          | formato               | `email-invalid-format`                 |
+| aleatória | até 99 caracteres ASCII          | UUID                  | `invalid-pix-key`                      |
+
+## Pendência de cadastro
+
+| Nível       | Quando                            | Efeito                                       |
+| ----------- | --------------------------------- | -------------------------------------------- |
+| Obrigatória | o core recusaria o dado gravado   | avisa e impede salvar até corrigir           |
+| Recomendada | só a regra a mais do front recusa | avisa; salvar sem mexer no campo é permitido |
+
+A regra a mais vale para chave nova ou alterada. O BFF aplica só a regra do core, porque não sabe se a chave mudou.
+
+Onde aparece: selo na grade de parceiros, aviso no cadastro com ação que leva ao campo, e texto correto no pré-voo.
+O core devolve `needsCorrection` na lista e no detalhe, mas não filtra por ele: um filtro "com pendência" depende de
+mudança no core e fica fora.
+
+## Desenho
+
+| Peça                                            | Pattern                                      | Responsabilidade                                |
+| ----------------------------------------------- | -------------------------------------------- | ----------------------------------------------- |
+| `src/shared/contact/telephone.ts`               | Value Object, Specification                  | validar, classificar e formatar telefone        |
+| `src/shared/payment/pix-key.ts`                 | Value Object, Strategy por tabela de funções | validar a chave conforme o tipo                 |
+| `partners/client/domain/registration-issues.ts` | Specification                                | dizer quais pendências um cadastro tem          |
+| adapters `core-api`                             | Anticorruption Layer                         | traduzir `needsCorrection` e os códigos de erro |
+| `scripts/bdd/`                                  | Interpreter mínimo, árvore de prefixos       | `.feature` em fluxograma Mermaid                |
+
+Saem os VOs `PixKey` e `Phone` de `partners/server/domain`, usados só por testes.
+
+## Fatias
+
+0. **Feita.** Gerador de fluxogramas (`pnpm bdd:flow`) e teste que liga cada `@CT` a um teste cujo título começa
+   com `[135 @CT-nnn]`. Cenário ainda sem implementação leva `@pendente`, que sai quando o teste entra.
+1. VO de telefone, verificado pelo contrato do core.
+2. VO de chave Pix, no lugar dos seis schemas. A tela mostra o motivo da recusa, a chave nova de CPF e de
+   CNPJ é gravada sem pontuação (o core a envia ao banco como foi gravada) e telefone fixo não é mais sugerido.
+3. Tradução dos erros e de `needsCorrection`.
+4. Pendências: domínio, grade, cadastro e pré-voo.
+5. Telefone do usuário.
+
+Cada fatia segue vermelho, verde e refatoração, com `pnpm verify` verde no fim.
+
+## Fora do escopo
+
+- Duplicidade de documento fiscal (spec própria, a seguir).
+- Filtro da grade por pendência.
+- Limpeza dos comentários dos arquivos existentes.
