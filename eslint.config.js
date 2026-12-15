@@ -541,7 +541,9 @@ export default defineConfig(
   {
     files: [
       'scripts/**/*.ts',
+      'src/shared/contact/**/*.ts',
       'tests/scripts/**/*.ts',
+      'tests/shared/contact/**/*.ts',
       'tests/architecture/bdd-*.test.ts',
     ],
     plugins: { project: { rules: { 'tsdoc-only': tsdocOnly } } },

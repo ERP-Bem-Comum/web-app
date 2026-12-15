@@ -1,6 +1,6 @@
 # 135 — Chave Pix, telefone e pendências de cadastro (front)
 
-**Tamanho:** M · **Status:** em andamento (fatia 0 feita) · **Data:** 2026-12-15
+**Tamanho:** M · **Status:** em andamento (fatias 0 e 1 feitas) · **Data:** 2026-12-15
 **Backend:** core-api ADR-0081 (#1148) e ADR-0082 (#1149), na `dev` em `342e01fc`. Nada muda no core.
 
 ## Problema
@@ -29,6 +29,21 @@
 | CNPJ      | até 99 caracteres ASCII          | dígito verificador    | `invalid-cnpj`                         |
 | e-mail    | até 99 caracteres ASCII          | formato               | `email-invalid-format`                 |
 | aleatória | até 99 caracteres ASCII          | UUID                  | `invalid-pix-key`                      |
+
+## Contrato do telefone
+
+`tests/contracts/core-api/telephone.feature` é cópia sem alteração de `tests/bdd/shared/kernel/telephone.feature` do
+core-api. `tests/shared/contact/telephone.test.ts` roda as tabelas dela contra o VO do front e falha se surgir um
+cenário que o front não verifica nem declara como exclusivo do core. Origem da cópia: `342e01fc`.
+
+Para atualizar, com os dois repositórios lado a lado, e depois rodar `pnpm test`:
+
+```bash
+git -C ../core-api show origin/dev:tests/bdd/shared/kernel/telephone.feature > tests/contracts/core-api/telephone.feature
+```
+
+O core não executa o próprio `.feature`: os testes dele repetem os casos. O contrato só vale se o arquivo acompanhar o
+código de lá.
 
 ## Pendência de cadastro
 
@@ -59,7 +74,7 @@ Saem os VOs `PixKey` e `Phone` de `partners/server/domain`, usados só por teste
 
 0. **Feita.** Gerador de fluxogramas (`pnpm bdd:flow`) e teste que liga cada `@CT` a um teste cujo título começa
    com `[135 @CT-nnn]`. Cenário ainda sem implementação leva `@pendente`, que sai quando o teste entra.
-1. VO de telefone, verificado pelo contrato do core.
+1. **Feita.** VO de telefone, verificado pelo contrato do core.
 2. VO de chave Pix, no lugar dos seis schemas. A tela mostra o motivo da recusa, a chave nova de CPF e de
    CNPJ é gravada sem pontuação (o core a envia ao banco como foi gravada) e telefone fixo não é mais sugerido.
 3. Tradução dos erros e de `needsCorrection`.
