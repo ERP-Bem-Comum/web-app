@@ -16,6 +16,8 @@ import {
   field,
   fieldLabel,
   input,
+  controlError,
+  fieldError,
 } from '#shared/ui/brand/brand-form.css.ts'
 
 import { statusRow, readonlyRow, readonlyLabel } from './user-detail-content.css.ts'
@@ -54,7 +56,8 @@ export function UserDetailContent(props: UserDetailContentProps): ReactNode {
         <input
           id={`ud-${key}`}
           type={opts?.type ?? 'text'}
-          className={input}
+          className={err !== undefined ? `${input} ${controlError}` : input}
+          aria-invalid={err !== undefined || undefined}
           value={display}
           disabled={!editing}
           inputMode={opts?.mask !== undefined ? inputModeFor(opts.mask) : undefined}
@@ -62,7 +65,7 @@ export function UserDetailContent(props: UserDetailContentProps): ReactNode {
             c.setField(key, opts?.mask !== undefined ? unmask(e.target.value, opts.mask) : e.target.value)
           }}
         />
-        {err !== undefined ? <span className={readonlyLabel}>{err}</span> : null}
+        {err !== undefined ? <span className={fieldError}>{err}</span> : null}
       </div>
     )
   }

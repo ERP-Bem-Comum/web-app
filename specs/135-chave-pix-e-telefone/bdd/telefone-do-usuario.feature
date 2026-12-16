@@ -61,11 +61,11 @@ Funcionalidade: Telefone do usuário
     Então o campo continua mostrando "(55) 99612-3456"
 
   @CT-206
-  Cenário: Salvar sem corrigir um telefone gravado com letras
-    Dado um usuário cujo telefone gravado é "85 99999-9999 r.2"
+  Cenário: Salvar sem corrigir um telefone gravado fora da regra
+    Dado um usuário cujo telefone gravado é "20999999999"
     Quando altero só o nome e salvo
     Então nada é salvo
-    E o campo do telefone mostra o motivo "telephone-invalid-character"
+    E o campo do telefone mostra o motivo "telephone-unknown-area-code"
 
   @CT-207
   Cenário: Telefone recusado pelo servidor

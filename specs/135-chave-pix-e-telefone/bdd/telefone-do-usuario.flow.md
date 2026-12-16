@@ -40,14 +40,14 @@ flowchart TD
   n18 --> n19
   n20{{"@CT-205 · Dígito a mais em telefone do DDD 55"}}
   n19 --> n20
-  n21["um usuário cujo telefone gravado é #quot;85 99999-9999 r.2#quot;"]
+  n21["um usuário cujo telefone gravado é #quot;20999999999#quot;"]
   n22(["altero só o nome e salvo"])
   n21 --> n22
   n23[/"nada é salvo"/]
   n22 --> n23
-  n24[/"o campo do telefone mostra o motivo #quot;telephone-invalid-character#quot;"/]
+  n24[/"o campo do telefone mostra o motivo #quot;telephone-unknown-area-code#quot;"/]
   n23 --> n24
-  n25{{"@CT-206 · Salvar sem corrigir um telefone gravado com letras"}}
+  n25{{"@CT-206 · Salvar sem corrigir um telefone gravado fora da regra"}}
   n24 --> n25
   n26["que preenchi o cadastro de um usuário"]
   n27(["o servidor recusa o telefone com o motivo #quot;telephone-unknown-area-code#quot;"])

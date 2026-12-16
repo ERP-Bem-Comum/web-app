@@ -54,7 +54,7 @@ A máscara é compartilhada: vale também para contratos, financiadores, colabor
 - `(55)` entre parênteses é DDD. Sem isso, um dígito a mais em `(55) 99612-3456` viraria um telefone do DDD 99.
 - Número de outro país conserva o `+`, para que a regra o recuse com o motivo certo. Onde a regra ainda não existe
   (contratos, financiadores e colaboradores), ele é guardado com o `+`, e não mais como se fosse brasileiro.
-- Letras e símbolos são apagados. `telephone-invalid-character` só aparece em telefone já gravado.
+- Letras e símbolos são apagados, então `telephone-invalid-character` não aparece ao digitar.
 - O campo guarda o que mostra: dígito além do 11º é descartado ao digitar. Em telefone já gravado, ele aparece.
 
 ## Pendência de cadastro
@@ -97,7 +97,9 @@ Saem os VOs `PixKey` e `Phone` de `partners/server/domain`, usados só por teste
    O acordo sem repasse não tem pendência de chave, porque não a usa.
 5. **Feita.** Telefone do usuário. Cadastro, detalhe e "Minha Conta" validam com o VO e mostram o motivo no campo, venha
    ele da tela ou do core. Telefone gravado fora da regra gera aviso no detalhe e em "Minha Conta"; sem telefone gravado,
-   não há aviso.
+   não há aviso. O core só devolve telefone antigo que cumpria a regra anterior dele: DDD inexistente a partir de 20 ou
+   fixo começando com 0, 1, 7, 8 ou 9. O que não cumpria nem essa (letras, tamanho errado) ele devolve vazio, sem
+   sinalizar, e o campo aparece em branco, sem aviso.
 
 Cada fatia segue vermelho, verde e refatoração, com `pnpm verify` verde no fim.
 

@@ -216,13 +216,14 @@ for (const target of SCREENS) {
 }
 
 for (const target of EDIT_SCREENS) {
-  it(`[135 @CT-206] ${target.name}: telefone gravado com letras impede salvar e mostra o motivo`, async () => {
-    storeTelephone('85 99999-9999 r.2')
+  it(`[135 @CT-206] ${target.name}: telefone gravado fora da regra impede salvar e mostra o motivo`, async () => {
+    storeTelephone('20999999999')
     await target.start()
     type(target.nameId, 'Nome alterado')
     await target.save()
 
-    expect(await screen.findAllByText(reasonText('telephone-invalid-character'))).toHaveLength(2)
+    expect(await screen.findAllByText(reasonText('telephone-unknown-area-code'))).toHaveLength(2)
+    expect(fieldById(target.telephoneId).getAttribute('aria-invalid')).toBe('true')
     expect(target.saved).not.toHaveBeenCalled()
   })
 }
@@ -237,10 +238,10 @@ describe('telefone antigo fora da regra', () => {
 
   for (const { name, page, telephoneId } of PAGES) {
     it(`[135 @CT-203] ${name}: avisa o motivo e leva ao campo`, async () => {
-      storeTelephone('85699999999')
+      storeTelephone('8582221111')
       open(page)
 
-      expect(await screen.findByText(reasonText('telephone-invalid-mobile'))).toBeTruthy()
+      expect(await screen.findByText(reasonText('telephone-invalid-landline'))).toBeTruthy()
       expect(notice()).not.toBeNull()
 
       await clickButton(text('users.telephone.issue.fix'))
@@ -259,10 +260,10 @@ describe('telefone antigo fora da regra', () => {
 
   it('[135 @CT-203] quem só consulta vê o aviso sem o botão', async () => {
     session.permissions = ['user:read']
-    storeTelephone('85699999999')
+    storeTelephone('8582221111')
     open(<UsersDetailPage userId="u1" />)
 
-    expect(await screen.findByText(reasonText('telephone-invalid-mobile'))).toBeTruthy()
+    expect(await screen.findByText(reasonText('telephone-invalid-landline'))).toBeTruthy()
     expect(screen.queryByRole('button', { name: text('users.telephone.issue.fix') })).toBeNull()
   })
 })
