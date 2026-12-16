@@ -147,15 +147,15 @@ export function UserForm(props: UserFormProps): ReactNode {
                   </label>
                   <input
                     id="user-telephone"
-                    inputMode="numeric"
-                    className={`${input} ${isInvalid('telephone') ? controlError : ''}`}
+                    inputMode="tel"
+                    className={`${input} ${c.telephoneError !== null ? controlError : ''}`}
                     value={formatMask('phone', c.state.telephone)}
                     onChange={(e) => {
                       c.setField('telephone', unmask(e.target.value, 'phone'))
                     }}
                   />
-                  {invalidMsg('telephone') !== null ? (
-                    <span className={fieldError}>{invalidMsg('telephone')}</span>
+                  {c.telephoneError !== null ? (
+                    <span className={fieldError}>{t(`users.telephone.refusal.${c.telephoneError}`)}</span>
                   ) : null}
                 </div>
               </div>

@@ -6,6 +6,8 @@ import { isOk, type Result } from '#shared/primitives/result.ts'
 import { usersErrorTag } from '#modules/users/client/data/helpers/users-error-tag.ts'
 import type { UsersError } from '#modules/users/client/data/repository/users-error.ts'
 import type { UserDetail, UserFormValues } from '#modules/users/client/data/model/user.model.ts'
+import { storedTelephoneIssue } from '#modules/users/client/domain/stored-telephone.ts'
+import type { TelephoneError } from '#shared/contact/telephone.ts'
 import type { StatusAction } from '#modules/users/client/domain/user.types.ts'
 
 import { userDetailQueryOptions } from './users-detail.query.ts'
@@ -13,11 +15,15 @@ import { userDetailQueryOptions } from './users-detail.query.ts'
 export type UserDetailState =
   | Readonly<{ status: 'loading' }>
   | Readonly<{ status: 'error'; errorTag: string }>
-  | Readonly<{ status: 'ready'; user: UserDetail }>
+  | Readonly<{ status: 'ready'; user: UserDetail; telephoneIssue: TelephoneError | null }>
 
 export function deriveUserDetailState(result: Result<UserDetail, UsersError>): UserDetailState {
   return isOk(result)
-    ? { status: 'ready', user: result.value }
+    ? {
+        status: 'ready',
+        user: result.value,
+        telephoneIssue: storedTelephoneIssue(result.value.telephone),
+      }
     : { status: 'error', errorTag: usersErrorTag(result.error) }
 }
 

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import type { PixKey } from '#shared/payment/pix-key.ts'
 import type { RegistrationIssue } from '#modules/partners/client/domain/registration-issues.ts'
 import { RegistrationIssueNotice } from '#modules/partners/client/shared/registration-issue-notice.component.tsx'
-import { focusField } from '#modules/partners/client/shared/focus-field.ts'
+import { focusField } from '#shared/ui/focus-field.ts'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import {

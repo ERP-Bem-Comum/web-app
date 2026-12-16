@@ -19,6 +19,7 @@ export function UsersCreatePage(): ReactNode {
   // Valores válidos aguardando confirmação no modal (submit valida → abre o modal → confirma → cria).
   const [pending, setPending] = useState<UserFormValues | null>(null)
   const controller = useUserFormController({
+    refusedTelephone: createCommand.refusedTelephone,
     onSubmit: (values) => {
       setPending(values)
     },

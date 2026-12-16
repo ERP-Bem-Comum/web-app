@@ -4,6 +4,8 @@
  */
 import * as z from 'zod'
 
+import { TelephoneSchema } from '#shared/contact/telephone.schema.ts'
+
 export type UserActivation = 'active' | 'inactive'
 export type UserStatusFilter = 'active' | 'inactive' | 'all'
 
@@ -82,13 +84,6 @@ export const CpfFieldSchema = z
   .transform(onlyDigits)
   .refine((d) => d.length === 11, { error: 'cpf-invalid' })
 
-/** Telefone: aceita com/sem máscara; normaliza para 10–11 dígitos (fixo/celular). */
-export const TelephoneFieldSchema = z
-  .string()
-  .trim()
-  .transform(onlyDigits)
-  .refine((d) => d.length >= 10 && d.length <= 11, { error: 'telephone-invalid' })
-
 /** Formulário de inclusão de Usuário — campos VALIDADOS que vão ao POST /users (4 campos; compartilhado
  * com a edição). O checkbox "Aprovador em Massa" fica fora daqui (vive no estado do controller do create e
  * é lido direto pela page) para não acoplar a edição. */
@@ -96,6 +91,6 @@ export const UserFormSchema = z.object({
   name: z.string().trim().min(1).max(200),
   cpf: CpfFieldSchema,
   email: z.email(),
-  telephone: TelephoneFieldSchema,
+  telephone: TelephoneSchema,
 })
 export type UserFormValues = z.infer<typeof UserFormSchema>

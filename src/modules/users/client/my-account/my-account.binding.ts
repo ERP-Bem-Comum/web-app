@@ -8,6 +8,10 @@ import { useNavigate } from '@tanstack/react-router'
 import { isOk } from '#shared/primitives/result.ts'
 import { logoutUseCase, passwordPolicyQueryOptions } from '#modules/auth/public-api/index.ts'
 import { usersErrorTag } from '#modules/users/client/data/helpers/users-error-tag.ts'
+import {
+  refusedTelephone,
+  type RefusedTelephone,
+} from '#modules/users/client/data/helpers/telephone-refusal.ts'
 import { DEFAULT_PASSWORD_LIMITS, type PasswordLimits } from '#modules/users/client/domain/password-policy.ts'
 import type { UpdateMeInput, ChangePasswordInput } from '#modules/users/client/data/model/user.model.ts'
 
@@ -24,6 +28,8 @@ import { updateMeMutationOptions, changePasswordMutationOptions } from './my-acc
 export type MyAccountSaveCommand = Readonly<{
   running: boolean
   errorTag: string | null
+  /** Telefone que o servidor recusou no último envio. */
+  refusedTelephone: RefusedTelephone | null
   execute: (input: UpdateMeInput) => void
 }>
 
@@ -112,6 +118,7 @@ export function useMyAccountBinding(onSaved?: () => void): MyAccountBinding {
     saveCommand: {
       running: saveMutation.isPending,
       errorTag: saveErrorTag,
+      refusedTelephone: refusedTelephone(saveMutation, saveMutation.variables?.telephone),
       execute: (input) => {
         saveMutation.mutate(input)
       },

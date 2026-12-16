@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
-import { formatMask, unmask, type InputMask } from '#shared/ui/index.ts'
+import { formatMask, inputModeFor, unmask, type InputMask } from '#shared/ui/index.ts'
 import { Badge } from '#shared/ui/index.ts'
 import { UsersIcon } from '#shared/ui/icons/index.ts'
 import type { UserFormController } from '#modules/users/client/users-create/components/user-form.controller.ts'
@@ -31,8 +31,12 @@ export type UserDetailContentProps = Readonly<{
 
 export function UserDetailContent(props: UserDetailContentProps): ReactNode {
   const { controller: c, editing } = props
-  const invalid = (key: string): string | undefined =>
-    c.errors[key] === true ? t('users.form.invalid') : undefined
+  const invalid = (key: string): string | undefined => {
+    if (key === 'telephone') {
+      return c.telephoneError !== null ? t(`users.telephone.refusal.${c.telephoneError}`) : undefined
+    }
+    return c.errors[key] === true ? t('users.form.invalid') : undefined
+  }
 
   // Campo de texto "brand" — só os campos de TEXTO (massApproval é boolean, tratado como badge read-only).
   const txt = (
@@ -53,7 +57,7 @@ export function UserDetailContent(props: UserDetailContentProps): ReactNode {
           className={input}
           value={display}
           disabled={!editing}
-          inputMode={opts?.mask !== undefined ? 'numeric' : undefined}
+          inputMode={opts?.mask !== undefined ? inputModeFor(opts.mask) : undefined}
           onChange={(e) => {
             c.setField(key, opts?.mask !== undefined ? unmask(e.target.value, opts.mask) : e.target.value)
           }}

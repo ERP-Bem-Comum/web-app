@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 
+import { focusField } from '#shared/ui/focus-field.ts'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { formatMask } from '#shared/ui/index.ts'
@@ -29,6 +30,7 @@ import { useMyAccountBinding, type MyAccountBinding } from '../my-account.bindin
 import { initialsFromName, type UserDetail } from '../my-account.view-model.ts'
 import { EditProfileModal } from '../components/edit-profile-modal.component.tsx'
 import { ResetPasswordModal } from '../components/reset-password-modal.component.tsx'
+import { TelephoneIssueNotice } from '../../users-detail/components/telephone-issue-notice.component.tsx'
 import { UserAvatarUploader } from '../../user-photo/user-avatar-uploader.component.tsx'
 import { screen, avatarRow, identity, accountName, accountEmail, stateMessage } from './my-account.css.ts'
 
@@ -58,7 +60,17 @@ export function MyAccountPage(): ReactNode {
             ) : state.status === 'error' ? (
               <p className={stateMessage}>{t(state.errorTag)}</p>
             ) : (
-              <ReadyCard me={state.me} photo={photo} photoUpload={photoUpload} />
+              <>
+                <TelephoneIssueNotice
+                  reason={state.telephoneIssue}
+                  onFix={() => {
+                    focusField('me-telephone', () => {
+                      setModal('edit')
+                    })
+                  }}
+                />
+                <ReadyCard me={state.me} photo={photo} photoUpload={photoUpload} />
+              </>
             )}
           </div>
         </div>
@@ -96,6 +108,7 @@ export function MyAccountPage(): ReactNode {
             me={state.me}
             running={saveCommand.running}
             errorTag={saveCommand.errorTag}
+            refusedTelephone={saveCommand.refusedTelephone}
             onSave={(input) => {
               saveCommand.execute(input)
             }}

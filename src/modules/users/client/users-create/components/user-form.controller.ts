@@ -5,6 +5,12 @@
  */
 import { useCallback, useState } from 'react'
 
+import { parseTelephone, type TelephoneError } from '#shared/contact/telephone.ts'
+import { isErr } from '#shared/primitives/result.ts'
+import {
+  telephoneFeedback,
+  type RefusedTelephone,
+} from '#modules/users/client/data/helpers/telephone-refusal.ts'
 import { UserFormSchema, type UserFormValues } from '#modules/users/client/data/model/user.model.ts'
 
 export type { UserFormValues } from '#modules/users/client/data/model/user.model.ts'
@@ -31,16 +37,24 @@ const stateFromValues = (v: UserFormValues | undefined): UserFormState =>
 export type UserFormController = Readonly<{
   state: UserFormState
   errors: UserFormErrors
+  /** Motivo da recusa do telefone no último envio. */
+  telephoneError: TelephoneError | null
   setField: <K extends keyof UserFormState>(key: K, value: UserFormState[K]) => void
   reset: (values?: UserFormValues) => void
   submit: () => void
 }>
 
 export function useUserFormController(
-  opts: Readonly<{ initial?: UserFormValues; onSubmit: (values: UserFormValues) => void }>,
+  opts: Readonly<{
+    initial?: UserFormValues
+    /** Telefone que o servidor recusou no último envio. */
+    refusedTelephone?: RefusedTelephone | null
+    onSubmit: (values: UserFormValues) => void
+  }>,
 ): UserFormController {
   const [state, setState] = useState<UserFormState>(() => stateFromValues(opts.initial))
   const [errors, setErrors] = useState<UserFormErrors>({})
+  const [telephoneError, setTelephoneError] = useState<TelephoneError | null>(null)
 
   const setField = useCallback<UserFormController['setField']>((key, value) => {
     setState((s) => ({ ...s, [key]: value }))
@@ -49,9 +63,12 @@ export function useUserFormController(
   const reset = useCallback((values?: UserFormValues) => {
     setState(stateFromValues(values))
     setErrors({})
+    setTelephoneError(null)
   }, [])
 
   const submit = useCallback(() => {
+    const telephone = parseTelephone(state.telephone)
+    setTelephoneError(isErr(telephone) ? telephone.error : null)
     const parsed = UserFormSchema.safeParse({ ...state })
     if (!parsed.success) {
       const next: Record<string, boolean> = {}
@@ -63,5 +80,12 @@ export function useUserFormController(
     opts.onSubmit(parsed.data)
   }, [state, opts])
 
-  return { state, errors, setField, reset, submit }
+  return {
+    state,
+    errors,
+    telephoneError: telephoneFeedback(telephoneError, state.telephone, opts.refusedTelephone ?? null),
+    setField,
+    reset,
+    submit,
+  }
 }

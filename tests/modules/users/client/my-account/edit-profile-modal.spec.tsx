@@ -53,6 +53,7 @@ const baseProps = (over: Record<string, unknown> = {}) => ({
   me: mockMe(),
   running: false,
   errorTag: null,
+  refusedTelephone: null,
   onSave: vi.fn(),
   onClose: vi.fn(),
   ...over,

@@ -4,6 +4,7 @@
  * do core-api ↔ Model do front (status active|disabled → activation, meta harmonizada) e mapeia o
  * envelope de erro para `UsersError`.
  */
+import { isTelephoneError } from '#shared/contact/telephone.ts'
 import { ok, err, isErr, type Result } from '#shared/primitives/result.ts'
 import { documentContentFetch } from '#external/core-api/document-content-fetch.ts'
 import { octetStreamFetch } from '#external/core-api/octet-stream-fetch.ts'
@@ -40,6 +41,7 @@ const SLUG_TO_ERROR: Partial<Record<string, UsersError>> = {
 const statusToError = (status: number, slug: string | undefined): UsersError => {
   const bySlug = slug === undefined ? undefined : SLUG_TO_ERROR[slug]
   if (bySlug !== undefined) return bySlug
+  if (isTelephoneError(slug)) return slug
   if (status === 404) return 'not-found'
   if (status === 401) return 'unauthorized'
   if (status === 403) return 'forbidden'

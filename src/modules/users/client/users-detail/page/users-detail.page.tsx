@@ -6,6 +6,8 @@
 import { useState, type ReactNode } from 'react'
 import { useRouter } from '@tanstack/react-router'
 
+import type { TelephoneError } from '#shared/contact/telephone.ts'
+import { focusField } from '#shared/ui/focus-field.ts'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { ChevronLeftIcon } from '#shared/ui/icons/index.ts'
@@ -35,6 +37,7 @@ import {
 } from '../users-detail.binding.ts'
 import { detailToFormValues, statusActionFor, type UserDetail } from '../users-detail.view-model.ts'
 import { UserDetailContent } from '../components/user-detail-content.component.tsx'
+import { TelephoneIssueNotice } from '../components/telephone-issue-notice.component.tsx'
 import { UserAvatarUploader } from '../../user-photo/user-avatar-uploader.component.tsx'
 import { initialsFromName } from '../../my-account/my-account.view-model.ts'
 import { avatarRow, errorBanner, screen } from './users-detail.css.ts'
@@ -91,6 +94,7 @@ export function UsersDetailPage({ userId }: { userId: string }): ReactNode {
     <DetailReady
       key={state.user.id}
       user={state.user}
+      telephoneIssue={state.telephoneIssue}
       editing={editing}
       canUpdate={canUpdate}
       canSetStatus={canSetStatus}
@@ -134,6 +138,7 @@ function DetailHead({
 
 type DetailReadyProps = Readonly<{
   user: UserDetail
+  telephoneIssue: TelephoneError | null
   editing: boolean
   canUpdate: boolean
   canSetStatus: boolean
@@ -150,6 +155,7 @@ function DetailReady(props: DetailReadyProps): ReactNode {
   const { user, editing } = props
   const [confirming, setConfirming] = useState(false)
   const c = useUserFormController({
+    refusedTelephone: props.saveCommand.refusedTelephone,
     initial: detailToFormValues(user),
     onSubmit: (values) => {
       props.saveCommand.execute(values)
@@ -176,6 +182,17 @@ function DetailReady(props: DetailReadyProps): ReactNode {
                 {t(errorTag)}
               </div>
             ) : null}
+
+            <TelephoneIssueNotice
+              reason={props.telephoneIssue}
+              onFix={
+                props.canUpdate
+                  ? () => {
+                      focusField('ud-telephone', props.onEdit)
+                    }
+                  : undefined
+              }
+            />
 
             <div className={avatarRow}>
               <UserAvatarUploader

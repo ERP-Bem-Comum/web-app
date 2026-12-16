@@ -9,6 +9,10 @@ import { useCurrentUser } from '#modules/auth/public-api/index.ts'
 import { isOk } from '#shared/primitives/result.ts'
 import { can, grantedPermissions } from '#modules/users/client/data/helpers/can.ts'
 import { usersErrorTag } from '#modules/users/client/data/helpers/users-error-tag.ts'
+import {
+  refusedTelephone,
+  type RefusedTelephone,
+} from '#modules/users/client/data/helpers/telephone-refusal.ts'
 import type { UpdateUserInput } from '#modules/users/client/data/model/user.model.ts'
 import type { StatusAction } from '#modules/users/client/domain/user.types.ts'
 
@@ -36,6 +40,8 @@ export type UsersStatusCommand = Readonly<{
 export type UsersSaveCommand = Readonly<{
   running: boolean
   errorTag: string | null
+  /** Telefone que o servidor recusou no último envio. */
+  refusedTelephone: RefusedTelephone | null
   execute: (values: UpdateUserInput) => void
 }>
 
@@ -103,6 +109,7 @@ export function useUsersDetailBinding(id: string, onSaved?: () => void): UsersDe
     saveCommand: {
       running: saveMutation.isPending,
       errorTag: saveErrorTag,
+      refusedTelephone: refusedTelephone(saveMutation, saveMutation.variables?.telephone),
       execute: (values) => {
         saveMutation.mutate({ ...values, id })
       },

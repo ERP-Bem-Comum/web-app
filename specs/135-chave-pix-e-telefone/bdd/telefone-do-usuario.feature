@@ -4,7 +4,7 @@ Funcionalidade: Telefone do usuário
   Quero saber por que um telefone foi recusado
   Para corrigi-lo sem adivinhar
 
-  @CT-201 @pendente
+  @CT-201
   Esquema do Cenário: Telefone aceito
     Dado que estou editando o telefone de um usuário
     Quando informo o telefone "<telefone>" e salvo
@@ -16,7 +16,7 @@ Funcionalidade: Telefone do usuário
       | (85) 3222-1111      | 8532221111  |
       | +55 (85) 99999-9999 | 85999999999 |
 
-  @CT-202 @pendente
+  @CT-202
   Esquema do Cenário: Telefone recusado com o motivo
     Dado que estou editando o telefone de um usuário
     Quando informo o telefone "<telefone>" e salvo
@@ -25,7 +25,6 @@ Funcionalidade: Telefone do usuário
 
     Exemplos:
       | telefone          | motivo                             |
-      | 85 99999-9999 r.2 | telephone-invalid-character        |
       | ()                | telephone-empty                    |
       | +1 415 555 0100   | telephone-unsupported-country-code |
       | 85 9999           | telephone-invalid-length           |
@@ -33,8 +32,50 @@ Funcionalidade: Telefone do usuário
       | (85) 69999-9999   | telephone-invalid-mobile           |
       | (85) 8222-1111    | telephone-invalid-landline         |
 
-  @CT-203 @pendente
+  @CT-203
   Cenário: Telefone antigo fora da regra atual
     Dado um usuário cujo telefone gravado não é mais aceito
     Quando abro o cadastro do usuário
     Então vejo um aviso com o que está errado e como corrigir
+
+  @CT-204
+  Esquema do Cenário: Código do país no campo de telefone
+    Dado um campo de telefone vazio
+    Quando colo "<colado>"
+    Então o campo mostra "<mostrado>"
+    E o valor informado é "<valor>"
+
+    Exemplos:
+      | colado              | mostrado        | valor        |
+      | +55 (85) 99999-9999 | (85) 99999-9999 | 85999999999  |
+      | 5585999999999       | (85) 99999-9999 | 85999999999  |
+      | 558532221111        | (85) 3222-1111  | 8532221111   |
+      | (55) 99999-9999     | (55) 99999-9999 | 55999999999  |
+      | +55 55 99999-9999   | (55) 99999-9999 | 55999999999  |
+      | +1 415 555 0100     | +14155550100    | +14155550100 |
+
+  @CT-205
+  Cenário: Dígito a mais em telefone do DDD 55
+    Dado um campo com o telefone "(55) 99612-3456"
+    Quando digito mais um número
+    Então o campo continua mostrando "(55) 99612-3456"
+
+  @CT-206
+  Cenário: Salvar sem corrigir um telefone gravado com letras
+    Dado um usuário cujo telefone gravado é "85 99999-9999 r.2"
+    Quando altero só o nome e salvo
+    Então nada é salvo
+    E o campo do telefone mostra o motivo "telephone-invalid-character"
+
+  @CT-207
+  Cenário: Telefone recusado pelo servidor
+    Dado que preenchi o cadastro de um usuário
+    Quando o servidor recusa o telefone com o motivo "telephone-unknown-area-code"
+    Então o campo do telefone mostra esse motivo até eu mudar o número
+    E os outros dados continuam preenchidos
+
+  @CT-208
+  Cenário: Usuário sem telefone gravado
+    Dado um usuário sem telefone gravado
+    Quando abro o cadastro do usuário
+    Então não vejo aviso de correção

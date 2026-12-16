@@ -1081,6 +1081,22 @@ export const ptBR: Catalog = {
   'users.form.save': 'Adicionar',
   'users.form.saving': 'Adicionando…',
   // Erros (a UI trata só a tag; nunca status HTTP)
+  'users.telephone.issue.label': 'Pendência do cadastro',
+  'users.telephone.issue.title': 'O telefone deste cadastro precisa de correção',
+  'users.telephone.issue.effect': 'O cadastro só pode ser salvo depois da correção.',
+  'users.telephone.issue.fix': 'Corrigir telefone',
+  'users.telephone.refusal.telephone-invalid-character':
+    'Use só números, espaços, parênteses, pontos e hífen no telefone.',
+  'users.telephone.refusal.telephone-empty': 'Informe o telefone, com DDD.',
+  'users.telephone.refusal.telephone-unsupported-country-code': 'Use um telefone do Brasil (+55).',
+  'users.telephone.refusal.telephone-invalid-length':
+    'Informe o DDD e o número: 9 dígitos no celular ou 8 no fixo.',
+  'users.telephone.refusal.telephone-unknown-area-code': 'Este DDD não existe.',
+  'users.telephone.refusal.telephone-invalid-mobile':
+    'Celular inválido. Depois do DDD, o número começa com 7, 8 ou 9.',
+  'users.telephone.refusal.telephone-invalid-landline':
+    'Telefone fixo inválido. Depois do DDD, o número começa com 2 a 6.',
+  'users.error.telephone-refused': 'O telefone não foi aceito. Confira o campo.',
   'users.error.not-found': 'Usuário não encontrado.',
   'users.error.validation': 'Dados inválidos.',
   'users.error.email-taken': 'Já existe um usuário com este e-mail.',

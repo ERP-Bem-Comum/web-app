@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { Button, Field, Input } from '#shared/ui/index.ts'
 import { type UpdateMeInput, type UserDetail } from '../my-account.view-model.ts'
+import { useEditProfileController, type RefusedTelephone } from './edit-profile-modal.controller.ts'
 import {
   body as bodyClass,
   cancelButton,
@@ -19,15 +20,13 @@ import {
 
 const t = createTranslator(ptBR)
 
-// Checagem leve de formato de e-mail (UX): habilita/desabilita "Salvar". O FORMATO canônico e a
-// duplicidade são do core-api (422 email-invalid-format / 409 email-already-registered).
-const isLikelyEmail = (raw: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.trim())
-
 export type EditProfileModalProps = Readonly<{
   open: boolean
   me: UserDetail
   running: boolean
   errorTag: string | null
+  /** Telefone que o servidor recusou no último envio. */
+  refusedTelephone: RefusedTelephone | null
   onSave: (input: UpdateMeInput) => void
   onClose: () => void
 }>
@@ -35,24 +34,24 @@ export type EditProfileModalProps = Readonly<{
 export function EditProfileModal(props: EditProfileModalProps): ReactNode {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
-  const [name, setName] = useState(props.me.name)
-  const [email, setEmail] = useState(props.me.email)
-  const [telephone, setTelephone] = useState(props.me.telephone)
+  const { name, email, telephone } = props.me
+  const c = useEditProfileController({
+    initial: { name, email, telephone },
+    refusedTelephone: props.refusedTelephone,
+    onSave: props.onSave,
+  })
+  const { reset } = c
 
   useEffect(() => {
     const el = ref.current
     if (el === null) return
     if (props.open && !el.open) {
-      setName(props.me.name)
-      setEmail(props.me.email)
-      setTelephone(props.me.telephone)
+      reset({ name, email, telephone })
       el.showModal()
     } else if (!props.open && el.open) {
       el.close()
     }
-  }, [props.open, props.me.name, props.me.email, props.me.telephone])
-
-  const canSave = name.trim() !== '' && isLikelyEmail(email) && telephone.trim() !== '' && !props.running
+  }, [props.open, name, email, telephone, reset])
 
   return (
     <dialog
@@ -90,9 +89,14 @@ export function EditProfileModal(props: EditProfileModalProps): ReactNode {
       <div className={bodyClass}>
         <div className={fieldsCol}>
           <Field htmlFor="me-name" label={t('users.form.name')}>
-            <Input id="me-name" value={name} onChange={setName} />
+            <Input
+              id="me-name"
+              value={c.state.name}
+              onChange={(value) => {
+                c.setField('name', value)
+              }}
+            />
           </Field>
-          {/* CPF é imutável no autosserviço; e-mail é editável (PUT /me — USR-ME-PROFILE-FIELDS). */}
           <Field htmlFor="me-cpf" label={t('users.form.cpf')}>
             <Input
               id="me-cpf"
@@ -105,10 +109,29 @@ export function EditProfileModal(props: EditProfileModalProps): ReactNode {
             />
           </Field>
           <Field htmlFor="me-email" label={t('users.form.email')}>
-            <Input id="me-email" type="email" value={email} onChange={setEmail} />
+            <Input
+              id="me-email"
+              type="email"
+              value={c.state.email}
+              onChange={(value) => {
+                c.setField('email', value)
+              }}
+            />
           </Field>
-          <Field htmlFor="me-telephone" label={t('users.form.telephone')}>
-            <Input id="me-telephone" mask="phone" value={telephone} onChange={setTelephone} />
+          <Field
+            htmlFor="me-telephone"
+            label={t('users.form.telephone')}
+            error={c.telephoneError !== null ? t(`users.telephone.refusal.${c.telephoneError}`) : undefined}
+          >
+            <Input
+              id="me-telephone"
+              mask="phone"
+              invalid={c.telephoneError !== null}
+              value={c.state.telephone}
+              onChange={(value) => {
+                c.setField('telephone', value)
+              }}
+            />
           </Field>
         </div>
       </div>
@@ -119,10 +142,8 @@ export function EditProfileModal(props: EditProfileModalProps): ReactNode {
         </button>
         <div className={saveWrap}>
           <Button
-            onClick={() => {
-              props.onSave({ name: name.trim(), email: email.trim(), telephone })
-            }}
-            disabled={!canSave}
+            onClick={c.submit}
+            disabled={!c.isComplete || props.running}
             loading={props.running}
             loadingLabel={t('users.detail.saving')}
           >

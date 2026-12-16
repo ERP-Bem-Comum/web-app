@@ -4,9 +4,7 @@ import type { RegistrationIssue } from '#modules/partners/client/domain/registra
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { BrandChip } from '#shared/ui/brand/brand-data-table.component.tsx'
-import { btnGhost } from '#shared/ui/brand/brand-form.css.ts'
-
-import { detail, notice, title } from './registration-issue-notice.css.ts'
+import { BrandIssueNotice } from '#shared/ui/brand/brand-issue-notice.component.tsx'
 
 const t = createTranslator(ptBR)
 
@@ -20,18 +18,14 @@ export type RegistrationIssueNoticeProps = Readonly<{
 /** Aviso, no topo do cadastro, do que precisa de correção. Sem pendência, não mostra nada. */
 export function RegistrationIssueNotice({ issues, onFix }: RegistrationIssueNoticeProps): ReactNode {
   return issues.map(({ field, level, reason }) => (
-    <section key={field} className={notice} aria-label={t('partners.issue.label')}>
-      <div>
-        <p className={title}>{t(`partners.issue.${level}.title`)}</p>
-        <p className={detail}>{t(`partners.pixKey.refusal.${reason}`)}</p>
-        <p className={detail}>{t(`partners.issue.${level}.effect`)}</p>
-      </div>
-      {onFix === undefined ? null : (
-        <button type="button" className={btnGhost} onClick={onFix}>
-          {t('partners.issue.fix')}
-        </button>
-      )}
-    </section>
+    <BrandIssueNotice
+      key={field}
+      label={t('partners.issue.label')}
+      title={t(`partners.issue.${level}.title`)}
+      details={[t(`partners.pixKey.refusal.${reason}`), t(`partners.issue.${level}.effect`)]}
+      fixLabel={t('partners.issue.fix')}
+      onFix={onFix}
+    />
   ))
 }
 
