@@ -18,6 +18,7 @@ export type SupplierRow = Readonly<{
   serviceCategory: string
   activation: ActivationStatus
   contractCount: number
+  pixKeyNeedsCorrection: boolean
 }>
 
 /** Ação de ciclo de vida no detalhe. */

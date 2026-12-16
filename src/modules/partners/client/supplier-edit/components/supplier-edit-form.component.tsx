@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 
 import type { PixKey } from '#shared/payment/pix-key.ts'
+import type { RegistrationIssue } from '#modules/partners/client/domain/registration-issues.ts'
+import { RegistrationIssueNotice } from '#modules/partners/client/shared/registration-issue-notice.component.tsx'
+import { focusField } from '#modules/partners/client/shared/focus-field.ts'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import {
@@ -13,6 +16,7 @@ const t = createTranslator(ptBR)
 
 export type SupplierEditFormProps = Readonly<{
   initial: SupplierFormValues
+  issues: readonly RegistrationIssue[]
   categories: readonly string[]
   canEditSensitive: boolean
   documentLocked: boolean
@@ -38,6 +42,18 @@ export function SupplierEditForm(props: SupplierEditFormProps): ReactNode {
   return (
     <SupplierForm
       controller={controller}
+      notice={
+        <RegistrationIssueNotice
+          issues={props.issues}
+          onFix={
+            props.canEditSensitive
+              ? () => {
+                  focusField('sup-pix-key')
+                }
+              : undefined
+          }
+        />
+      }
       categories={props.categories}
       canEditSensitive={props.canEditSensitive}
       documentLocked={props.documentLocked}

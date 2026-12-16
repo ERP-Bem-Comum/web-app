@@ -7,6 +7,9 @@
 import { useState, type ReactNode } from 'react'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 
+import type { RegistrationIssue } from '#modules/partners/client/domain/registration-issues.ts'
+import { RegistrationIssueNotice } from '#modules/partners/client/shared/registration-issue-notice.component.tsx'
+import { focusField } from '#modules/partners/client/shared/focus-field.ts'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { ChevronLeftIcon } from '#shared/ui/icons/index.ts'
@@ -100,6 +103,7 @@ export function CollaboratorDetailPage(): ReactNode {
     <DetailReady
       key={state.collaborator.id}
       collaborator={state.collaborator}
+      issues={state.issues}
       editing={editing}
       canWrite={canWrite}
       saveCommand={saveCommand}
@@ -142,6 +146,7 @@ function DetailHead({
 
 type DetailReadyProps = Readonly<{
   collaborator: CollaboratorDetail
+  issues: readonly RegistrationIssue[]
   editing: boolean
   canWrite: boolean
   saveCommand: CollaboratorSaveCommand
@@ -153,6 +158,7 @@ type DetailReadyProps = Readonly<{
 
 function DetailReady({
   collaborator,
+  issues,
   editing,
   canWrite,
   saveCommand,
@@ -205,6 +211,17 @@ function DetailReady({
                 {t(saveCommand.errorTag)}
               </div>
             ) : null}
+
+            <RegistrationIssueNotice
+              issues={issues}
+              onFix={
+                canWrite
+                  ? () => {
+                      focusField('cd-pixKey', onEdit)
+                    }
+                  : undefined
+              }
+            />
 
             <CollaboratorDetailContent
               controller={c}

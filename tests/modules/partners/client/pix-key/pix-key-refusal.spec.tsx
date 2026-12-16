@@ -17,6 +17,8 @@ import { SupplierEditPage } from '#modules/partners/client/supplier-edit/page/su
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { err, ok } from '#shared/primitives/result.ts'
 
+import { STORED_PARTNERS, STORED_PIX_KEY, type Partner } from './stored-partners.ts'
+
 const repositories = vi.hoisted(() => {
   const repository = () => ({ getById: vi.fn(), create: vi.fn(), update: vi.fn(), categories: vi.fn() })
   return { act: repository(), collaborator: repository(), financier: repository(), supplier: repository() }
@@ -57,78 +59,7 @@ vi.mock('#modules/auth/public-api/index.ts', () => ({
   }),
 }))
 
-const REFUSED = { keyType: 'email', key: 'financeiro@acme.dev', needsCorrection: false } as const
 const REASON = ptBR['partners.pixKey.refusal.invalid-pix-key'] ?? 'sem texto'
-
-const STORED = {
-  supplier: {
-    id: 'p1',
-    name: 'Acme',
-    email: 'c@acme.dev',
-    document: '11222333000181',
-    personType: 'PJ',
-    corporateName: 'Acme LTDA',
-    fantasyName: 'Acme Fantasia',
-    serviceCategory: 'Limpeza',
-    activation: 'active',
-    contractCount: 0,
-    bankAccount: null,
-    pixKey: REFUSED,
-    serviceRating: null,
-    ratingComment: null,
-  },
-  financier: {
-    id: 'p1',
-    name: 'Fundo',
-    corporateName: 'Fundo SA',
-    legalRepresentative: 'Ana',
-    cnpj: '11222333000181',
-    telephone: '8532221111',
-    activation: 'active',
-    contractCount: 0,
-    address: 'Rua A, 1',
-    bankAccount: null,
-    pixKey: REFUSED,
-  },
-  act: {
-    id: 'p1',
-    actNumber: '1/2026',
-    name: 'Acordo',
-    email: 'a@org.dev',
-    cnpj: '11222333000181',
-    corporateName: 'Org SA',
-    fantasyName: 'Org',
-    occupationArea: 'PARC',
-    legalRepresentative: 'Ana',
-    startDate: '2026-01-01',
-    endDate: '2026-12-31',
-    hasFinancialTransfer: true,
-    active: true,
-    contractCount: 0,
-    bankAccount: null,
-    pixKey: REFUSED,
-    createdAt: '2026-01-01',
-    updatedAt: '2026-01-01',
-  },
-  collaborator: {
-    id: 'p1',
-    name: 'Ana',
-    email: 'ana@org.dev',
-    cpf: '11144477735',
-    occupationArea: 'PARC',
-    role: 'Analista',
-    startOfContract: '2026-01-01',
-    employmentRelationship: 'CLT',
-    registration: 'complete',
-    activation: 'active',
-    contractCount: 0,
-    territory: null,
-    bankAccount: null,
-    pixKey: REFUSED,
-  },
-} as const
-
-type Partner = keyof typeof STORED
 
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function showModal() {
@@ -138,8 +69,8 @@ beforeEach(() => {
     this.open = false
   }
   repositories.supplier.categories.mockResolvedValue(ok(['Limpeza']))
-  for (const partner of Object.keys(STORED) as Partner[]) {
-    repositories[partner].getById.mockResolvedValue(ok(STORED[partner]))
+  for (const partner of Object.keys(STORED_PARTNERS) as Partner[]) {
+    repositories[partner].getById.mockResolvedValue(ok(STORED_PARTNERS[partner]))
     repositories[partner].create.mockResolvedValue(err('invalid-pix-key'))
     repositories[partner].update.mockResolvedValue(err('invalid-pix-key'))
   }
@@ -245,8 +176,8 @@ const CREATE_PAGES: readonly Readonly<{
       'sup-corp': 'Acme LTDA',
       'sup-fant': 'Acme Fantasia',
       'sup-cat': 'Limpeza',
-      'sup-pix-type': REFUSED.keyType,
-      'sup-pix-key': REFUSED.key,
+      'sup-pix-type': STORED_PIX_KEY.keyType,
+      'sup-pix-key': STORED_PIX_KEY.key,
     },
   },
   {
@@ -262,8 +193,8 @@ const CREATE_PAGES: readonly Readonly<{
       'fin-cnpj': '11222333000181',
       'fin-tel': '8532221111',
       'fin-addr': 'Rua A, 1',
-      'fin-pix-type': REFUSED.keyType,
-      'fin-pix-key': REFUSED.key,
+      'fin-pix-type': STORED_PIX_KEY.keyType,
+      'fin-pix-key': STORED_PIX_KEY.key,
     },
   },
   {
@@ -283,8 +214,8 @@ const CREATE_PAGES: readonly Readonly<{
       'act-fantasy': 'Org',
       'act-rep': 'Ana',
       'act-email': 'a@org.dev',
-      'act-pix-type': REFUSED.keyType,
-      'act-pix-key': REFUSED.key,
+      'act-pix-type': STORED_PIX_KEY.keyType,
+      'act-pix-key': STORED_PIX_KEY.key,
     },
   },
   {
@@ -301,8 +232,8 @@ const CREATE_PAGES: readonly Readonly<{
       'collab-start': '2026-01-01',
       'collab-vinc': 'CLT',
       'collab-cpf': '11144477735',
-      'collab-pix-type': REFUSED.keyType,
-      'collab-pix-key': REFUSED.key,
+      'collab-pix-type': STORED_PIX_KEY.keyType,
+      'collab-pix-key': STORED_PIX_KEY.key,
     },
   },
 ]
@@ -322,7 +253,7 @@ describe('servidor recusa a chave Pix no cadastro novo', () => {
       await expectRefusalOnField()
       expect(repositories[partner].create).toHaveBeenCalledOnce()
       expect(fieldById(nameId).value).toBe(fields[nameId])
-      expect(fieldById(pixKeyId).value).toBe(REFUSED.key)
+      expect(fieldById(pixKeyId).value).toBe(STORED_PIX_KEY.key)
 
       type(pixKeyId, 'outra@acme.dev')
       await waitFor(() => {

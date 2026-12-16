@@ -90,6 +90,7 @@ const itemToModel = (c: CoreApiCollaboratorItem): CollaboratorListItem => ({
   registration: registrationFromApi(c.status),
   activation: activationFromApi(c.active),
   contractCount: c.contractCount,
+  pixKeyNeedsCorrection: c.pixKey?.needsCorrection ?? false,
 })
 
 const detailToModel = (raw: unknown): Result<CollaboratorDetail, PartnersError> => {

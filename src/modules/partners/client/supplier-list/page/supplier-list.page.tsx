@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 
+import { RegistrationIssueBadge } from '#modules/partners/client/shared/registration-issue-notice.component.tsx'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { PlusIcon, initialsFrom, vars } from '#shared/ui/index.ts'
@@ -71,7 +72,13 @@ export function SupplierListPage(): ReactNode {
       key: 'name',
       header: t('partners.suppliers.columns.name'),
       cell: (r) => (
-        <BrandNameCell name={r.name} initials={initialsFrom(r.name)} bg={AVATAR.bg} fg={AVATAR.fg} />
+        <BrandNameCell
+          note={r.pixKeyNeedsCorrection ? <RegistrationIssueBadge /> : null}
+          name={r.name}
+          initials={initialsFrom(r.name)}
+          bg={AVATAR.bg}
+          fg={AVATAR.fg}
+        />
       ),
     },
     { key: 'email', header: t('partners.suppliers.columns.email'), cell: (r) => r.email },

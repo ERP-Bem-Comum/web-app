@@ -19,6 +19,7 @@ const detail: SupplierDetail = {
   serviceCategory: 'Limpeza',
   activation: 'active',
   contractCount: 0,
+  pixKeyNeedsCorrection: false,
   bankAccount: null,
   pixKey: null,
   serviceRating: null,

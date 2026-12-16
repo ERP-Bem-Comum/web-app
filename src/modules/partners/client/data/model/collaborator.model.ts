@@ -186,6 +186,8 @@ export type CollaboratorListItem = Readonly<{
   registration: RegistrationStatus
   activation: ActivationStatus
   contractCount: number
+  /** O core-api aponta que a chave Pix gravada precisa de correção. */
+  pixKeyNeedsCorrection: boolean
 }>
 
 /** Detalhe do colaborador. Os campos opcionais faltam enquanto só há o pré-cadastro. */

@@ -56,6 +56,8 @@ export type ActFormProps = Readonly<{
   controller: ActFormController
   running: boolean
   errorTag: string | null
+  /** Aviso mostrado acima dos campos. */
+  notice?: ReactNode
   onCancel: () => void
   onBack: () => void
   /** Título do cabeçalho; default = "Novo ACT". A edição passa "Editar ACT". */
@@ -134,6 +136,8 @@ export function ActForm(props: ActFormProps): ReactNode {
               {t(props.errorTag)}
             </div>
           ) : null}
+
+          {props.notice}
 
           <section className={sectionCard}>
             <div className={sectionHeader}>

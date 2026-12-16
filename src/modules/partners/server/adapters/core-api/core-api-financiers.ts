@@ -81,6 +81,7 @@ const itemToModel = (f: CoreApiFinancierItem): FinancierListItem => ({
   telephone: f.telephone,
   activation: activationFromApi(f.active),
   contractCount: f.contractCount,
+  pixKeyNeedsCorrection: f.pixKey?.needsCorrection ?? false,
 })
 
 const detailToModel = (raw: unknown): Result<FinancierDetail, PartnersError> => {

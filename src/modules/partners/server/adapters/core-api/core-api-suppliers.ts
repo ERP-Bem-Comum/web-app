@@ -108,6 +108,7 @@ const itemToModel = (s: CoreApiSupplierItem): SupplierListItem => {
     serviceCategory: s.serviceCategory,
     activation: activationFromApi(s.active),
     contractCount: s.contractCount,
+    pixKeyNeedsCorrection: s.pixKey?.needsCorrection ?? false,
   }
 }
 

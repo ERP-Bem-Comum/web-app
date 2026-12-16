@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 
+import { RegistrationIssueBadge } from '#modules/partners/client/shared/registration-issue-notice.component.tsx'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { UploadIcon, PlusIcon, vars } from '#shared/ui/index.ts'
@@ -126,6 +127,7 @@ export function CollaboratorListPage(): ReactNode {
       header: t('partners.collaborators.columns.legalRepresentative'),
       cell: (r) => (
         <BrandNameCell
+          note={r.pixKeyNeedsCorrection ? <RegistrationIssueBadge /> : null}
           name={r.name}
           initials={initials(r.name)}
           bg={COLLAB_AVATAR.bg}

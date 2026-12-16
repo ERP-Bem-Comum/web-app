@@ -85,6 +85,8 @@ export const itemToModel = (a: CoreApiActItem): ActListItem => ({
   hasFinancialTransfer: a.hasFinancialTransfer,
   active: a.active,
   contractCount: a.contractCount,
+  /** Sem repasse, o acordo não usa a chave. */
+  pixKeyNeedsCorrection: a.hasFinancialTransfer && (a.pixKey?.needsCorrection ?? false),
 })
 
 export const detailToModel = (raw: unknown): Result<ActDetail, PartnersError> => {

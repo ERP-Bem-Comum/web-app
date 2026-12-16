@@ -91,6 +91,9 @@ type Partner = Readonly<{
   create: () => Promise<Result<unknown, PartnersError>>
   update: () => Promise<Result<unknown, PartnersError>>
   read: () => Promise<Result<Readonly<{ pixKey: StoredPixKey | null }>, PartnersError>>
+  list: () => Promise<
+    Result<Readonly<{ items: readonly Readonly<{ pixKeyNeedsCorrection: boolean }>[] }>, PartnersError>
+  >
   stored: Readonly<Record<string, unknown>>
 }>
 
@@ -99,29 +102,33 @@ const PARTNERS: Readonly<Record<string, Partner>> = {
     create: () => suppliers.create(supplierInput, TOKEN),
     update: () => suppliers.update({ ...supplierInput, id: 'p1' }, TOKEN),
     read: () => suppliers.getById('p1', TOKEN),
+    list: () => suppliers.list({ page: 1, limit: 10, order: 'ASC' }, TOKEN),
     stored: { ...supplierInput, id: 'p1', active: true },
   },
   financiador: {
     create: () => financiers.create(financierInput, TOKEN),
     update: () => financiers.update({ ...financierInput, id: 'p1' }, TOKEN),
     read: () => financiers.getById('p1', TOKEN),
+    list: () => financiers.list({ page: 1, limit: 10, order: 'ASC' }, TOKEN),
     stored: { ...financierInput, id: 'p1', active: true },
   },
   acordo: {
     create: () => acts.create(actInput, TOKEN),
     update: () => acts.update({ ...actInput, id: 'p1' }, TOKEN),
     read: () => acts.getById('p1', TOKEN),
+    list: () => acts.list({ page: 1, limit: 10, order: 'ASC' }, TOKEN),
     stored: { ...actInput, id: 'p1', active: true, createdAt: '2026-01-01', updatedAt: '2026-01-01' },
   },
   colaborador: {
     create: () => collaborators.create(collaboratorInput, TOKEN),
     update: () => collaborators.update({ ...collaboratorInput, id: 'p1' }, TOKEN),
     read: () => collaborators.getById('p1', TOKEN),
+    list: () => collaborators.list({ page: 1, limit: 10 }, TOKEN),
     stored: { ...collaboratorInput, id: 'p1', active: true, status: 'Complete' },
   },
 }
 
-for (const [name, { create, update, read, stored }] of Object.entries(PARTNERS)) {
+for (const [name, { create, update, read, list, stored }] of Object.entries(PARTNERS)) {
   describe(`chave Pix vinda do core-api: ${name}`, () => {
     it('traduz a recusa da chave no cadastro e na edição', async () => {
       refuseWith('invalid-pix-key')
@@ -146,6 +153,25 @@ for (const [name, { create, update, read, stored }] of Object.entries(PARTNERS))
       })
     }
 
+    it('diz na lista quais cadastros têm a chave a corrigir', async () => {
+      const withKey = (pixKey: unknown) => ({ ...stored, pixKey })
+      respondWith(200, {
+        items: [
+          withKey({ ...LANDLINE, needsCorrection: true }),
+          withKey({ ...LANDLINE, needsCorrection: false }),
+          withKey(null),
+        ],
+        meta: { itemCount: 3, totalItems: 3, itemsPerPage: 10, totalPages: 1, currentPage: 1 },
+      })
+      const result = await list()
+
+      assert.ok(isOk(result))
+      assert.deepEqual(
+        result.value.items.map((item) => item.pixKeyNeedsCorrection),
+        [true, false, false],
+      )
+    })
+
     it('lê a chave sem o aviso de correção como chave que não precisa dela', async () => {
       respondWith(200, stored)
       const result = await read()
@@ -155,3 +181,22 @@ for (const [name, { create, update, read, stored }] of Object.entries(PARTNERS))
     })
   })
 }
+
+describe('chave Pix de acordo sem repasse', () => {
+  it('não conta como pendência na lista, porque o acordo não usa a chave', async () => {
+    respondWith(200, {
+      items: [
+        {
+          ...PARTNERS.acordo?.stored,
+          hasFinancialTransfer: false,
+          pixKey: { ...LANDLINE, needsCorrection: true },
+        },
+      ],
+      meta: { itemCount: 1, totalItems: 1, itemsPerPage: 10, totalPages: 1, currentPage: 1 },
+    })
+    const result = await acts.list({ page: 1, limit: 10, order: 'ASC' }, TOKEN)
+
+    assert.ok(isOk(result))
+    assert.equal(result.value.items[0]?.pixKeyNeedsCorrection, false)
+  })
+})

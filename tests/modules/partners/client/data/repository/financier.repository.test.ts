@@ -20,6 +20,7 @@ const detail: FinancierDetail = {
   bankAccount: null,
   pixKey: null,
   contractCount: 0,
+  pixKeyNeedsCorrection: false,
 }
 
 const listResponse: FinancierListResponse = {
@@ -33,6 +34,7 @@ const listResponse: FinancierListResponse = {
       telephone: '1140000000',
       activation: 'active',
       contractCount: 0,
+      pixKeyNeedsCorrection: false,
     },
   ],
   meta: { page: 1, limit: 5, total: 1 },

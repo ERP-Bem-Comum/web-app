@@ -4,6 +4,10 @@
  */
 import { isOk, type Result } from '#shared/primitives/result.ts'
 import { partnersErrorTag } from '#modules/partners/client/data/helpers/partners-error-tag.ts'
+import {
+  registrationIssues,
+  type RegistrationIssue,
+} from '#modules/partners/client/domain/registration-issues.ts'
 import type { PartnersError } from '#modules/partners/client/data/repository/supplier.repository.ts'
 import type {
   SupplierDetail,
@@ -13,7 +17,7 @@ import type {
 export type SupplierEditState =
   | Readonly<{ status: 'loading' }>
   | Readonly<{ status: 'error'; errorTag: string }>
-  | Readonly<{ status: 'ready'; initial: SupplierFormValues }>
+  | Readonly<{ status: 'ready'; initial: SupplierFormValues; issues: readonly RegistrationIssue[] }>
 
 export function detailToFormValues(s: SupplierDetail): SupplierFormValues {
   return {
@@ -33,6 +37,6 @@ export function detailToFormValues(s: SupplierDetail): SupplierFormValues {
 
 export function deriveEditState(result: Result<SupplierDetail, PartnersError>): SupplierEditState {
   return isOk(result)
-    ? { status: 'ready', initial: detailToFormValues(result.value) }
+    ? { status: 'ready', initial: detailToFormValues(result.value), issues: registrationIssues(result.value) }
     : { status: 'error', errorTag: partnersErrorTag(result.error) }
 }

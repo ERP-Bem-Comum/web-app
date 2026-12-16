@@ -72,6 +72,7 @@ export function SupplierEditPage(): ReactNode {
       <SupplierEditForm
         key={id}
         initial={state.initial}
+        issues={state.issues}
         categories={categories}
         canEditSensitive={canWrite}
         documentLocked={!canEditSensitive}

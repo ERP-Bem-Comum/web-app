@@ -13,6 +13,7 @@ import {
   rowClickable,
   cell,
   personCell,
+  nameStack,
   nameText,
   avatar as avatarClass,
   avatarLogo,
@@ -132,6 +133,8 @@ export function BrandNameCell(
     bg?: string
     fg?: string
     logoUrl?: string | null
+    /** Destaque mostrado abaixo do nome. */
+    note?: ReactNode
   }>,
 ): ReactNode {
   return (
@@ -147,7 +150,10 @@ export function BrandNameCell(
           {props.initials}
         </span>
       )}
-      <span className={nameText}>{props.name}</span>
+      <span className={nameStack}>
+        <span className={nameText}>{props.name}</span>
+        {props.note}
+      </span>
     </div>
   )
 }

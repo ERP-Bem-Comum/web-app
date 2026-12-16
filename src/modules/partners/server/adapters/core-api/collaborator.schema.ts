@@ -22,6 +22,7 @@ export const CoreApiCollaboratorItemSchema = z.object({
   active: z.boolean(),
   /** Contratos ativos do parceiro (#46). Resposta sem o campo vira 0. */
   contractCount: z.int().nonnegative().catch(0),
+  pixKey: CoreApiPixKeySchema.nullable().catch(null),
 })
 export type CoreApiCollaboratorItem = z.infer<typeof CoreApiCollaboratorItemSchema>
 
@@ -94,7 +95,6 @@ export const CoreApiCollaboratorDetailSchema = CoreApiCollaboratorItemSchema.ext
     .nullable()
     .catch(null),
   bankAccount: BankAccountDtoSchema.nullable().catch(null),
-  pixKey: CoreApiPixKeySchema.nullable().catch(null),
 })
 export type CoreApiCollaboratorDetail = z.infer<typeof CoreApiCollaboratorDetailSchema>
 

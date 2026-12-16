@@ -151,6 +151,7 @@ describe('chave Pix no detalhe do colaborador', () => {
     registration: 'complete',
     activation: 'active',
     contractCount: 0,
+    pixKeyNeedsCorrection: false,
   })
 
   const edit = (informed: PixKey, stored: PixKey | null) => {

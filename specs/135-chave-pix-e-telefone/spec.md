@@ -1,6 +1,6 @@
 # 135 — Chave Pix, telefone e pendências de cadastro (front)
 
-**Tamanho:** M · **Status:** em andamento (fatias 0 a 3 feitas) · **Data:** 2026-12-15
+**Tamanho:** M · **Status:** em andamento (fatias 0 a 4 feitas) · **Data:** 2026-12-15
 **Backend:** core-api ADR-0081 (#1148) e ADR-0082 (#1149), na `dev` em `342e01fc`. Nada muda no core.
 
 ## Problema
@@ -55,7 +55,7 @@ código de lá.
 
 A regra a mais vale para chave nova ou alterada. O BFF aplica só a regra do core, porque não sabe se a chave mudou.
 
-Onde aparece: selo na grade de parceiros, aviso no cadastro com ação que leva ao campo, e texto correto no pré-voo.
+Onde aparece: selo na grade de parceiros (só a obrigatória), aviso no cadastro com ação que leva ao campo, e texto correto no pré-voo.
 O core devolve `needsCorrection` na lista e no detalhe, mas não filtra por ele: um filtro "com pendência" depende de
 mudança no core e fica fora.
 
@@ -81,7 +81,8 @@ Saem os VOs `PixKey` e `Phone` de `partners/server/domain`, usados só por teste
 3. **Feita.** Tradução de `invalid-pix-key` e, no detalhe, de `needsCorrection`. A recusa do servidor marca o campo
    enquanto ele tiver a chave recusada. Os cadastros de parceiros não devolvem `telephone-*`: esses códigos são da
    fatia 5. `needsCorrection` da lista entra na fatia 4, com o selo da grade.
-4. Pendências: domínio, grade, cadastro e pré-voo.
+4. **Feita.** Pendências: domínio, grade, cadastro e pré-voo. O selo da grade mostra só a obrigatória, que vem do core.
+   O acordo sem repasse não tem pendência de chave, porque não a usa.
 5. Telefone do usuário.
 
 Cada fatia segue vermelho, verde e refatoração, com `pnpm verify` verde no fim.

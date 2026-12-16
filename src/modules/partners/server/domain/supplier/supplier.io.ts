@@ -63,6 +63,8 @@ export type SupplierListItem = Readonly<{
   serviceCategory: string
   activation: ActivationStatus
   contractCount: number
+  /** O core-api aponta que a chave Pix gravada precisa de correção. */
+  pixKeyNeedsCorrection: boolean
 }>
 
 export type SupplierDetail = SupplierListItem &

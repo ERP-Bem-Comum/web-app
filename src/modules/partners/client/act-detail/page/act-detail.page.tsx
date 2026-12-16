@@ -7,6 +7,9 @@
 import { useState, type ReactNode } from 'react'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 
+import type { RegistrationIssue } from '#modules/partners/client/domain/registration-issues.ts'
+import { RegistrationIssueNotice } from '#modules/partners/client/shared/registration-issue-notice.component.tsx'
+import { focusField } from '#modules/partners/client/shared/focus-field.ts'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { ChevronLeftIcon } from '#shared/ui/icons/index.ts'
@@ -89,6 +92,7 @@ export function ActDetailPage(): ReactNode {
     <DetailReady
       key={state.act.id}
       act={state.act}
+      issues={state.issues}
       editing={editing}
       canWrite={canWrite}
       statusCommand={statusCommand}
@@ -128,6 +132,7 @@ function DetailHead({
 
 type DetailReadyProps = Readonly<{
   act: ActDetail
+  issues: readonly RegistrationIssue[]
   editing: boolean
   canWrite: boolean
   statusCommand: ActStatusCommand
@@ -166,6 +171,17 @@ function DetailReady(props: DetailReadyProps): ReactNode {
                 {t(errorTag)}
               </div>
             ) : null}
+
+            <RegistrationIssueNotice
+              issues={c.state.hasFinancialTransfer ? props.issues : []}
+              onFix={
+                props.canWrite
+                  ? () => {
+                      focusField('ad-pixKey', props.onEdit)
+                    }
+                  : undefined
+              }
+            />
 
             <ActDetailContent controller={c} editing={editing} active={act.active} />
           </div>

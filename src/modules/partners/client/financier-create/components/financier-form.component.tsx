@@ -44,6 +44,8 @@ export type FinancierFormProps = Readonly<{
   controller: FinancierFormController
   running: boolean
   errorTag: string | null
+  /** Aviso mostrado acima dos campos. */
+  notice?: ReactNode
   onCancel: () => void
   onBack: () => void
   /** Título do cabeçalho; default = "Novo Financiador". A edição passa "Editar Financiador". */
@@ -116,6 +118,8 @@ export function FinancierForm(props: FinancierFormProps): ReactNode {
               {t(props.errorTag)}
             </div>
           ) : null}
+
+          {props.notice}
 
           <section className={sectionCard}>
             <div className={sectionHeader}>

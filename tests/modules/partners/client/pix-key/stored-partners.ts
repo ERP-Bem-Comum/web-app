@@ -1,0 +1,78 @@
+/** Chave Pix dos cadastros de exemplo, aceita pela tela e pelo core-api. */
+export const STORED_PIX_KEY = {
+  keyType: 'email',
+  key: 'financeiro@acme.dev',
+  needsCorrection: false,
+} as const
+
+/** Um cadastro completo de cada parceiro, como o repositório o devolve. */
+export const STORED_PARTNERS = {
+  supplier: {
+    id: 'p1',
+    name: 'Acme',
+    email: 'c@acme.dev',
+    document: '11222333000181',
+    personType: 'PJ',
+    corporateName: 'Acme LTDA',
+    fantasyName: 'Acme Fantasia',
+    serviceCategory: 'Limpeza',
+    activation: 'active',
+    contractCount: 0,
+    bankAccount: null,
+    pixKey: STORED_PIX_KEY,
+    serviceRating: null,
+    ratingComment: null,
+  },
+  financier: {
+    id: 'p1',
+    name: 'Fundo',
+    corporateName: 'Fundo SA',
+    legalRepresentative: 'Ana',
+    cnpj: '11222333000181',
+    telephone: '8532221111',
+    activation: 'active',
+    contractCount: 0,
+    address: 'Rua A, 1',
+    bankAccount: null,
+    pixKey: STORED_PIX_KEY,
+  },
+  act: {
+    id: 'p1',
+    actNumber: '1/2026',
+    name: 'Acordo',
+    email: 'a@org.dev',
+    cnpj: '11222333000181',
+    corporateName: 'Org SA',
+    fantasyName: 'Org',
+    occupationArea: 'PARC',
+    legalRepresentative: 'Ana',
+    startDate: '2026-01-01',
+    endDate: '2026-12-31',
+    hasFinancialTransfer: true,
+    active: true,
+    contractCount: 0,
+    bankAccount: null,
+    pixKey: STORED_PIX_KEY,
+    createdAt: '2026-01-01',
+    updatedAt: '2026-01-01',
+  },
+  collaborator: {
+    id: 'p1',
+    name: 'Ana',
+    email: 'ana@org.dev',
+    cpf: '11144477735',
+    occupationArea: 'PARC',
+    role: 'Analista',
+    startOfContract: '2026-01-01',
+    employmentRelationship: 'CLT',
+    registration: 'complete',
+    activation: 'active',
+    contractCount: 0,
+    territory: null,
+    bankAccount: null,
+    pixKey: STORED_PIX_KEY,
+  },
+} as const
+
+/** Nome de um dos cadastros de exemplo. */
+export type Partner = keyof typeof STORED_PARTNERS

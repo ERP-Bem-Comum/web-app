@@ -55,6 +55,8 @@ export type SupplierFormProps = Readonly<{
   documentLocked?: boolean
   running: boolean
   errorTag: string | null
+  /** Aviso mostrado acima dos campos. */
+  notice?: ReactNode
   onCancel: () => void
   /** Botão "voltar" do cabeçalho "brand". Omitido (ex.: fluxo de edição) → sem botão de voltar. */
   onBack?: () => void
@@ -136,6 +138,8 @@ export function SupplierForm(props: SupplierFormProps): ReactNode {
               {t(props.errorTag)}
             </div>
           ) : null}
+
+          {props.notice}
 
           <section className={sectionCard}>
             <div className={sectionHeader}>

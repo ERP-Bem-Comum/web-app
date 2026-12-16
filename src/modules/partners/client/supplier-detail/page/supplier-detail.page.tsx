@@ -6,6 +6,9 @@
 import { useState, type ReactNode } from 'react'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 
+import type { RegistrationIssue } from '#modules/partners/client/domain/registration-issues.ts'
+import { RegistrationIssueNotice } from '#modules/partners/client/shared/registration-issue-notice.component.tsx'
+import { focusField } from '#modules/partners/client/shared/focus-field.ts'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { ChevronLeftIcon } from '#shared/ui/icons/index.ts'
@@ -93,6 +96,7 @@ export function SupplierDetailPage(): ReactNode {
     <DetailReady
       key={state.supplier.id}
       supplier={state.supplier}
+      issues={state.issues}
       editing={editing}
       canWrite={canWrite}
       canViewSensitive={canViewSensitive}
@@ -134,6 +138,7 @@ function DetailHead({
 
 type DetailReadyProps = Readonly<{
   supplier: SupplierDetail
+  issues: readonly RegistrationIssue[]
   editing: boolean
   canWrite: boolean
   canViewSensitive: boolean
@@ -193,6 +198,17 @@ function DetailReady(props: DetailReadyProps): ReactNode {
                 {t(errorTag)}
               </div>
             ) : null}
+
+            <RegistrationIssueNotice
+              issues={props.issues}
+              onFix={
+                props.canWrite
+                  ? () => {
+                      focusField('sd-pixKey', props.onEdit)
+                    }
+                  : undefined
+              }
+            />
 
             <SupplierDetailContent
               controller={c}

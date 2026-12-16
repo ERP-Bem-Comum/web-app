@@ -76,7 +76,17 @@ export const personCell = style({
   gap: brand.space.md,
   minInlineSize: 0,
 })
-export const nameText = style([cell, { fontWeight: brand.weight.semibold, color: brand.color.ink900 }])
+export const nameStack = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'flex-start',
+  gap: brand.space.xs,
+  minInlineSize: 0,
+})
+export const nameText = style([
+  cell,
+  { maxInlineSize: '100%', fontWeight: brand.weight.semibold, color: brand.color.ink900 },
+])
 
 // Avatar (círculo) — cor (background/color) vem por INLINE style de cada grid; logo real (Programas)
 // usa `avatarLogo`.

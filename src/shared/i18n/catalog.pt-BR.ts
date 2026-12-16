@@ -553,6 +553,12 @@ export const ptBR: Catalog = {
   'partners.suppliers.confirm.confirm': 'Confirmar',
   'partners.suppliers.confirm.cancel': 'Cancelar',
 
+  'partners.issue.label': 'Pendência do cadastro',
+  'partners.issue.fix': 'Corrigir chave Pix',
+  'partners.issue.required.title': 'A chave Pix deste cadastro precisa de correção',
+  'partners.issue.required.effect': 'O cadastro só pode ser salvo depois da correção.',
+  'partners.issue.recommended.title': 'Confira a chave Pix deste cadastro',
+  'partners.issue.recommended.effect': 'Você pode salvar assim mesmo, mas o pagamento pode voltar do banco.',
   'partners.pixKey.refusal.invalid-pix-key':
     'A chave não corresponde ao tipo escolhido. Telefone só pode ser celular.',
   'partners.pixKey.refusal.invalid-cpf': 'CPF inválido. Confira os números.',
@@ -2214,6 +2220,7 @@ export const ptBR: Catalog = {
   'financial.remittance.preview.pendency.missingBankData':
     'Dados bancários do favorecido incompletos — banco, agência e conta',
   'financial.remittance.preview.pendency.missingPixKey': 'Sem chave PIX no cadastro do favorecido',
+  'financial.remittance.preview.pendency.invalidPixKey': 'Chave Pix inválida no cadastro do favorecido',
   // core-api#837: o BACKEND nomeia a rota sem emissor. Frase genérica na ROTA de propósito — vale para
   // guia de tributo e o que mais entrar —, e NÃO pede correção de cadastro: não há dado a corrigir.
   // ⚠️ [03/09] Saiu daqui a `pixNoEmitter`, que dizia o mesmo só para o PIX: era a mitigação de TELA,

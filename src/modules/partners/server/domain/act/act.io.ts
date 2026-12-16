@@ -60,6 +60,8 @@ export type ActListItem = Readonly<{
   hasFinancialTransfer: boolean
   active: boolean
   contractCount: number
+  /** O core-api aponta que a chave Pix gravada precisa de correção. */
+  pixKeyNeedsCorrection: boolean
 }>
 
 export type ActDetail = ActListItem &

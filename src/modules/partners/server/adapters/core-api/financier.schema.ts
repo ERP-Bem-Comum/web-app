@@ -23,6 +23,7 @@ export const CoreApiFinancierItemSchema = z.object({
   active: z.boolean(),
   /** Contratos ativos do parceiro (#46). Resposta sem o campo vira 0. */
   contractCount: z.int().nonnegative().catch(0),
+  pixKey: CoreApiPixKeySchema.nullable().catch(null),
 })
 export type CoreApiFinancierItem = z.infer<typeof CoreApiFinancierItemSchema>
 
@@ -42,6 +43,5 @@ export const CoreApiFinancierListSchema = z.object({
 /** Detalhe do financiador: o item da lista com o destino de pagamento (#40), que pode faltar no legado. */
 export const CoreApiFinancierDetailSchema = CoreApiFinancierItemSchema.extend({
   bankAccount: BankAccountDtoSchema.nullable().catch(null),
-  pixKey: CoreApiPixKeySchema.nullable().catch(null),
 })
 export type CoreApiFinancierDetail = z.infer<typeof CoreApiFinancierDetailSchema>

@@ -27,6 +27,7 @@ const fakeDetail: CollaboratorDetail = {
   registration: 'pre-registration',
   activation: 'active',
   contractCount: 0,
+  pixKeyNeedsCorrection: false,
   cpf: '11144477735',
   startOfContract: '2024-01-01',
   employmentRelationship: 'PJ',

@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 
 import type { PixKey } from '#shared/payment/pix-key.ts'
+import type { RegistrationIssue } from '#modules/partners/client/domain/registration-issues.ts'
+import { RegistrationIssueNotice } from '#modules/partners/client/shared/registration-issue-notice.component.tsx'
+import { focusField } from '#modules/partners/client/shared/focus-field.ts'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import {
@@ -13,6 +16,8 @@ const t = createTranslator(ptBR)
 
 export type FinancierEditFormProps = Readonly<{
   initial: FinancierFormValues
+  issues: readonly RegistrationIssue[]
+  canWrite: boolean
   running: boolean
   errorTag: string | null
   /** Chave Pix que o servidor recusou no último envio. */
@@ -35,6 +40,18 @@ export function FinancierEditForm(props: FinancierEditFormProps): ReactNode {
   return (
     <FinancierForm
       controller={controller}
+      notice={
+        <RegistrationIssueNotice
+          issues={props.issues}
+          onFix={
+            props.canWrite
+              ? () => {
+                  focusField('fin-pix-key')
+                }
+              : undefined
+          }
+        />
+      }
       running={props.running}
       errorTag={props.errorTag}
       onCancel={props.onCancel}

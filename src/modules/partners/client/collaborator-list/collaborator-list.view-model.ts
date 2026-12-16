@@ -25,6 +25,7 @@ export function mapItemToRow(item: CollaboratorListItem): CollaboratorRow {
     registration: item.registration,
     activation: item.activation,
     contractCount: item.contractCount,
+    pixKeyNeedsCorrection: item.pixKeyNeedsCorrection,
   }
 }
 

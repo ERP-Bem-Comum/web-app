@@ -22,6 +22,7 @@ export function mapItemToRow(item: ActListItem): ActRow {
     hasFinancialTransfer: item.hasFinancialTransfer,
     active: item.active,
     contractCount: item.contractCount,
+    pixKeyNeedsCorrection: item.pixKeyNeedsCorrection,
   }
 }
 
