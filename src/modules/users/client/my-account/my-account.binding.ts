@@ -43,7 +43,7 @@ export type MyAccountBinding = Readonly<{
   state: MyAccountState
   saveCommand: MyAccountSaveCommand
   passwordCommand: MyAccountPasswordCommand
-  // Política de senha (#32) da fonte única; fallback seguro {12,128} quando indisponível (D4).
+  /** Limites da senha vindos do core-api, ou os padrões quando a política está indisponível. */
   passwordLimits: PasswordLimits
   photo: PhotoView
   photoUpload: PhotoUploadCommand
@@ -53,7 +53,6 @@ export function useMyAccountBinding(onSaved?: () => void): MyAccountBinding {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const query = useQuery(myAccountViewModel.query)
-  // Política de senha da fonte única (#32); null/erro → fallback seguro {12,128} (D4).
   const policyQuery = useQuery(passwordPolicyQueryOptions)
   const passwordLimits: PasswordLimits = {
     minLength: policyQuery.data?.minLength ?? DEFAULT_PASSWORD_LIMITS.minLength,
@@ -71,7 +70,6 @@ export function useMyAccountBinding(onSaved?: () => void): MyAccountBinding {
   const passwordMutation = useMutation({
     ...changePasswordMutationOptions,
     onSuccess: (res) => {
-      // Sucesso → o core-api revogou TODAS as sessões: encerra a sessão local e leva ao login.
       if (isOk(res)) {
         void logoutUseCase().finally(() => {
           void navigate({ to: '/login' })
@@ -87,7 +85,6 @@ export function useMyAccountBinding(onSaved?: () => void): MyAccountBinding {
     return deriveMyAccountState(res)
   })()
 
-  // Foto: a flag `imageUrl` (do detalhe /me) diz se há foto; o binding busca os bytes só quando existe.
   const imageUrl = query.data !== undefined && isOk(query.data) ? query.data.value.imageUrl : null
   const photo = useMyPhoto(imageUrl)
   const photoUpload = useMyPhotoUpload()

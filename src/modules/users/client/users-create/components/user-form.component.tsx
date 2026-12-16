@@ -64,7 +64,6 @@ export function UserForm(props: UserFormProps): ReactNode {
     >
       <div className={scrollArea}>
         <div className={content}>
-          {/* Cabeçalho: voltar + título */}
           <div className={head}>
             <button type="button" className={backBtn} onClick={props.onBack} aria-label={t('common.back')}>
               <ChevronLeftIcon size={18} />
@@ -77,8 +76,6 @@ export function UserForm(props: UserFormProps): ReactNode {
               {t(props.errorTag)}
             </div>
           ) : null}
-
-          {/* Seção 1 — Dados */}
           <section className={sectionCard}>
             <div className={sectionHeader}>
               <span className={sectionIcon}>
@@ -161,8 +158,6 @@ export function UserForm(props: UserFormProps): ReactNode {
               </div>
             </div>
           </section>
-
-          {/* Seção 2 — Foto de Perfil (gated: upload é PUT pós-criação; follow-up). */}
           <section className={sectionCard}>
             <div className={sectionHeader}>
               <span className={sectionIcon}>
@@ -177,8 +172,6 @@ export function UserForm(props: UserFormProps): ReactNode {
               <p className={hint}>{t('users.form.photo.gated')}</p>
             </div>
           </section>
-
-          {/* Seção 3 — Aprovador em Massa (settável; concede etl:mass-approver). */}
           <section className={sectionCard}>
             <div className={sectionHeader}>
               <span className={sectionIcon}>
@@ -205,8 +198,6 @@ export function UserForm(props: UserFormProps): ReactNode {
           </section>
         </div>
       </div>
-
-      {/* Barra de ações fixa */}
       <div className={actionbar}>
         <div className={actionbarInner}>
           <button type="button" className={btnGhost} onClick={props.onCancel}>

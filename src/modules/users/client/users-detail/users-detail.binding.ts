@@ -81,7 +81,6 @@ export function useUsersDetailBinding(id: string, onSaved?: () => void): UsersDe
     return deriveUserDetailState(res)
   })()
 
-  // Foto (admin): a flag `imageUrl` do detalhe diz se há foto; busca os bytes só quando existe.
   const imageUrl = query.data !== undefined && isOk(query.data) ? query.data.value.imageUrl : null
   const photo = useUserPhoto(id, imageUrl)
   const photoUpload = useUserPhotoUpload(id)

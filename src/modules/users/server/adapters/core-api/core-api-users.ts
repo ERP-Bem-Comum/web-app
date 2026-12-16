@@ -30,9 +30,7 @@ import {
 const SLUG_TO_ERROR: Partial<Record<string, UsersError>> = {
   unauthorized: 'unauthorized',
   forbidden: 'forbidden',
-  // Criação: email já cadastrado (409) → mensagem específica na UI.
   'email-already-registered': 'email-taken',
-  // Troca de senha: senha atual incorreta / senha vazada-comum.
   'invalid-credentials': 'invalid-current-password',
   'password-too-common': 'password-weak',
   'password-too-short': 'password-too-short',
@@ -66,8 +64,6 @@ const mapHttpError = (e: HttpError): UsersError => {
     }
   }
 }
-
-// ── Mappers: API → Model ─────────────────────────────────────────────────────
 const itemToModel = (u: CoreApiUserItem): UserListItem => ({
   id: u.id,
   name: u.name ?? '—',
@@ -77,7 +73,7 @@ const itemToModel = (u: CoreApiUserItem): UserListItem => ({
 
 const detailToModel = (raw: unknown): Result<UserDetail, UsersError> => {
   const parsed = CoreApiUserDetailSchema.safeParse(raw)
-  if (!parsed.success) return err('server') // drift de contrato
+  if (!parsed.success) return err('server')
   const d: CoreApiUserDetail = parsed.data
   return ok({
     id: d.id,
@@ -93,7 +89,7 @@ const detailToModel = (raw: unknown): Result<UserDetail, UsersError> => {
 
 const listToModel = (raw: unknown): Result<UserListResponse, UsersError> => {
   const parsed = CoreApiUserListSchema.safeParse(raw)
-  if (!parsed.success) return err('server') // drift de contrato
+  if (!parsed.success) return err('server')
   const m = parsed.data.meta
   return ok({
     items: parsed.data.items.map(itemToModel),
@@ -110,8 +106,13 @@ const buildListQuery = (input: ListUsersInput): string => {
   return p.toString()
 }
 
-// `baseUrl` é a base /api/v1 (usuários + /me). `authBaseUrl` é a base /api/v2 (auth/change-password),
-// pois a troca de senha vive no plugin de auth (`${authBaseUrl}/auth/change-password`).
+/**
+ * Cria o cliente de usuários do core-api.
+ *
+ * @param baseUrl - Base `/api/v1`, de usuários e `/me`.
+ * @param authBaseUrl - Base `/api/v2`, onde fica a troca de senha, que revoga todas as sessões.
+ * @returns O cliente. Foto ausente volta como `not-found`; resposta fora do contrato, como `server`.
+ */
 export const createCoreApiUsersClient = (baseUrl: string, authBaseUrl: string): UserClient => {
   const auth = (token: string) => ({ Authorization: `Bearer ${token}` })
   return {
@@ -131,7 +132,7 @@ export const createCoreApiUsersClient = (baseUrl: string, authBaseUrl: string): 
       })
       if (isErr(r)) return err(mapHttpError(r.error))
       const parsed = CoreApiCreatedUserSchema.safeParse(r.value)
-      if (!parsed.success) return err('server') // drift de contrato
+      if (!parsed.success) return err('server')
       return ok({ id: parsed.data.id })
     },
     getById: async (id, token) => {
@@ -175,7 +176,6 @@ export const createCoreApiUsersClient = (baseUrl: string, authBaseUrl: string): 
       return detailToModel(r.value)
     },
     changePassword: async (input, token) => {
-      // POST /api/v2/auth/change-password → 204 (sem corpo). Revoga todas as sessões (logout no front).
       const r = await resultFetch<unknown>(`${authBaseUrl}/auth/change-password`, {
         method: 'POST',
         body: input,
@@ -184,14 +184,12 @@ export const createCoreApiUsersClient = (baseUrl: string, authBaseUrl: string): 
       if (isErr(r)) return err(mapHttpError(r.error))
       return ok(undefined)
     },
-    // ── Foto de perfil (binário) ────────────────────────────────────────────
     getMyPhoto: async (token) => {
       const r = await documentContentFetch(`${baseUrl}/me/photo`, { token })
-      if (isErr(r)) return err(mapHttpError(r.error)) // 404 (sem foto) → 'not-found' (server fn vira null)
+      if (isErr(r)) return err(mapHttpError(r.error))
       return ok({ bytes: r.value.bytes, contentType: r.value.contentType })
     },
     uploadMyPhoto: async (input, token) => {
-      // PUT binário cru (octet-stream) + ?mimeType= (convenção do core-api p/ foto). Corpo da resposta ignorado.
       const r = await octetStreamFetch<unknown>(`${baseUrl}/me/photo`, {
         token,
         bytes: input.bytes,

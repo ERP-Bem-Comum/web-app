@@ -113,7 +113,6 @@ export function UsersDetailPage({ userId }: { userId: string }): ReactNode {
   )
 }
 
-// Cabeçalho "brand": voltar + título/subtítulo.
 function DetailHead({
   title,
   subtitle,

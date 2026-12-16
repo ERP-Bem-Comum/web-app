@@ -38,7 +38,7 @@ export const myAccountViewModel = {
   query: myAccountQueryOptions,
 }
 
-// Re-export para as views (§XI: page/component não importam client/data direto — pegam tipos por aqui).
+/** Tipos reexportados para as views, que não podem importar `client/data`. */
 export type {
   UserDetail,
   UpdateMeInput,

@@ -21,14 +21,14 @@ export type UserFormState = Readonly<{
   cpf: string
   email: string
   telephone: string
-  massApprovalPermission: boolean // checkbox "Aprovador em Massa"
+  massApprovalPermission: boolean
 }>
 
 export type UserFormErrors = Readonly<Record<string, boolean>>
 
 const EMPTY: UserFormState = { name: '', cpf: '', email: '', telephone: '', massApprovalPermission: false }
 
-// massApprovalPermission não vem do `UserFormValues` (não é validado) — começa false; o usuário marca no form.
+/** Estado inicial do formulário. "Aprovador em Massa" não é editável depois da criação e começa desmarcado. */
 const stateFromValues = (v: UserFormValues | undefined): UserFormState =>
   v === undefined
     ? EMPTY

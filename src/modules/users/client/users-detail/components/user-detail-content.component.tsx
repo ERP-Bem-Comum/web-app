@@ -29,6 +29,7 @@ export type UserDetailContentProps = Readonly<{
   massApproval: boolean
 }>
 
+/** Dados do usuário. "Aprovador em Massa" é só leitura, porque vem dos perfis de acesso. */
 export function UserDetailContent(props: UserDetailContentProps): ReactNode {
   const { controller: c, editing } = props
   const invalid = (key: string): string | undefined => {
@@ -38,7 +39,6 @@ export function UserDetailContent(props: UserDetailContentProps): ReactNode {
     return c.errors[key] === true ? t('users.form.invalid') : undefined
   }
 
-  // Campo de texto "brand" — só os campos de TEXTO (massApproval é boolean, tratado como badge read-only).
   const txt = (
     key: 'name' | 'cpf' | 'email' | 'telephone',
     label: string,
@@ -88,7 +88,6 @@ export function UserDetailContent(props: UserDetailContentProps): ReactNode {
           {txt('email', t('users.form.email'), { type: 'email' })}
           {txt('telephone', t('users.form.telephone'), { mask: 'phone' })}
 
-          {/* Aprovador em Massa — somente leitura (derivado dos perfis de acesso no backend). */}
           <div className={readonlyRow}>
             <span className={readonlyLabel}>{t('users.form.massApproval')}</span>
             <Badge variant={props.massApproval ? 'finished' : 'pending'} uppercase size="sm">

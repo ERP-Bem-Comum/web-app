@@ -18,7 +18,6 @@ import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 const tr = (key: string): string => ptBR[key] ?? key
 
 beforeAll(() => {
-  // jsdom não implementa <dialog>.showModal/close — no-ops que apenas refletem `.open`.
   const proto = HTMLDialogElement.prototype
   if (typeof proto.showModal !== 'function') {
     proto.showModal = function showModal(this: HTMLDialogElement): void {
@@ -74,7 +73,7 @@ describe('EditProfileModal — e-mail editável no autosserviço', () => {
   it('desabilita "Salvar" quando o e-mail tem formato inválido', () => {
     render(<EditProfileModal {...baseProps()} />)
     const save = screen.getByRole('button', { name: tr('users.detail.save') }) as HTMLButtonElement
-    expect(save.disabled).toBe(false) // estado inicial é válido
+    expect(save.disabled).toBe(false)
 
     fireEvent.change(screen.getByLabelText(tr('users.form.email')), { target: { value: 'abc' } })
     expect(save.disabled).toBe(true)

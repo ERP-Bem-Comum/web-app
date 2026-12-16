@@ -98,15 +98,7 @@ export function EditProfileModal(props: EditProfileModalProps): ReactNode {
             />
           </Field>
           <Field htmlFor="me-cpf" label={t('users.form.cpf')}>
-            <Input
-              id="me-cpf"
-              mask="cpf"
-              value={props.me.cpf}
-              disabled
-              onChange={() => {
-                /* read-only */
-              }}
-            />
+            <Input id="me-cpf" mask="cpf" value={props.me.cpf} disabled onChange={() => undefined} />
           </Field>
           <Field htmlFor="me-email" label={t('users.form.email')}>
             <Input
