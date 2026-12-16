@@ -4,7 +4,7 @@ import { createTranslator } from '#shared/i18n/index.ts'
 import { BankSelect, isUnknownBank } from '#shared/ui/brand/bank-select.component.tsx'
 import { BANK_LABELS, BANK_UNKNOWN_HINT } from '#modules/partners/client/shared/bank-select-labels.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
-import { Badge, formatMask, unmask, type InputMask } from '#shared/ui/index.ts'
+import { Badge, formatMask, inputModeFor, unmask, type InputMask } from '#shared/ui/index.ts'
 import { FileTextIcon, WalletIcon, ChevronDownIcon } from '#shared/ui/icons/index.ts'
 import {
   type FinancierFormController,
@@ -100,7 +100,7 @@ export function FinancierDetailContent(props: FinancierDetailContentProps): Reac
           className={`${input} ${isInvalid(errKey) ? controlError : ''}`}
           value={display}
           disabled={!editing}
-          inputMode={mask !== undefined ? 'numeric' : undefined}
+          inputMode={mask !== undefined ? inputModeFor(mask) : undefined}
           onChange={(e) => {
             c.setField(key, mask !== undefined ? unmask(e.target.value, mask) : e.target.value)
           }}

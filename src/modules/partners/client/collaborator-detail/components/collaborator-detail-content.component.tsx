@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
-import { formatMask, unmask, type InputMask } from '#shared/ui/index.ts'
+import { formatMask, inputModeFor, unmask, type InputMask } from '#shared/ui/index.ts'
 import { BankSelect, isUnknownBank } from '#shared/ui/brand/bank-select.component.tsx'
 import { BANK_LABELS, BANK_UNKNOWN_HINT } from '#modules/partners/client/shared/bank-select-labels.ts'
 import { derivePixKey } from '#modules/partners/client/domain/derive-pix-key.ts'
@@ -174,7 +174,7 @@ export function CollaboratorDetailContent({
           placeholder={opts?.placeholder}
           value={display}
           disabled={disabled}
-          inputMode={opts?.mask !== undefined ? 'numeric' : undefined}
+          inputMode={opts?.mask !== undefined ? inputModeFor(opts.mask) : undefined}
           onChange={(e) => {
             c.setField(key, opts?.mask !== undefined ? unmask(e.target.value, opts.mask) : e.target.value)
           }}

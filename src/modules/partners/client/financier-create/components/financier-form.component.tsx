@@ -204,7 +204,7 @@ export function FinancierForm(props: FinancierFormProps): ReactNode {
                   </label>
                   <input
                     id="fin-tel"
-                    inputMode="numeric"
+                    inputMode="tel"
                     className={`${input} ${isInvalid('telephone') ? controlError : ''}`}
                     value={formatMask('phone', c.state.telephone)}
                     onChange={(e) => {

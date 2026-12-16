@@ -1,6 +1,6 @@
 # 135 — Chave Pix, telefone e pendências de cadastro (front)
 
-**Tamanho:** M · **Status:** em andamento (fatias 0 a 4 feitas) · **Data:** 2026-12-15
+**Tamanho:** M · **Status:** em andamento (fatias 0 a 5 feitas) · **Data:** 2026-12-15
 **Backend:** core-api ADR-0081 (#1148) e ADR-0082 (#1149), na `dev` em `342e01fc`. Nada muda no core.
 
 ## Problema
@@ -46,6 +46,17 @@ git -C ../core-api show origin/dev:tests/bdd/shared/kernel/telephone.feature > t
 O core não executa o próprio `.feature`: os testes dele repetem os casos. O contrato só vale se o arquivo acompanhar o
 código de lá.
 
+## Máscara do telefone
+
+A máscara é compartilhada: vale também para contratos, financiadores, colaboradores e autocadastro.
+
+- O 55 do país sai do campo quando vem com `+` ou quando o resto tem tamanho de telefone.
+- `(55)` entre parênteses é DDD. Sem isso, um dígito a mais em `(55) 99612-3456` viraria um telefone do DDD 99.
+- Número de outro país conserva o `+`, para que a regra o recuse com o motivo certo. Onde a regra ainda não existe
+  (contratos, financiadores e colaboradores), ele é guardado com o `+`, e não mais como se fosse brasileiro.
+- Letras e símbolos são apagados. `telephone-invalid-character` só aparece em telefone já gravado.
+- O campo guarda o que mostra: dígito além do 11º é descartado ao digitar. Em telefone já gravado, ele aparece.
+
 ## Pendência de cadastro
 
 | Nível       | Quando                            | Efeito                                       |
@@ -65,6 +76,7 @@ mudança no core e fica fora.
 | ----------------------------------------------- | -------------------------------------------- | ----------------------------------------------- |
 | `src/shared/contact/telephone.ts`               | Value Object, Specification                  | validar, classificar e formatar telefone        |
 | `src/shared/payment/pix-key.ts`                 | Value Object, Strategy por tabela de funções | validar a chave conforme o tipo                 |
+| `src/shared/contact/telephone-input.ts`         | funções puras, usadas pelo átomo `Input`     | pôr e tirar a máscara do telefone               |
 | `partners/client/domain/registration-issues.ts` | Specification                                | dizer quais pendências um cadastro tem          |
 | adapters `core-api`                             | Anticorruption Layer                         | traduzir `needsCorrection` e os códigos de erro |
 | `scripts/bdd/`                                  | Interpreter mínimo, árvore de prefixos       | `.feature` em fluxograma Mermaid                |
@@ -83,7 +95,9 @@ Saem os VOs `PixKey` e `Phone` de `partners/server/domain`, usados só por teste
    fatia 5. `needsCorrection` da lista entra na fatia 4, com o selo da grade.
 4. **Feita.** Pendências: domínio, grade, cadastro e pré-voo. O selo da grade mostra só a obrigatória, que vem do core.
    O acordo sem repasse não tem pendência de chave, porque não a usa.
-5. Telefone do usuário.
+5. **Feita.** Telefone do usuário. Cadastro, detalhe e "Minha Conta" validam com o VO e mostram o motivo no campo, venha
+   ele da tela ou do core. Telefone gravado fora da regra gera aviso no detalhe e em "Minha Conta"; sem telefone gravado,
+   não há aviso.
 
 Cada fatia segue vermelho, verde e refatoração, com `pnpm verify` verde no fim.
 

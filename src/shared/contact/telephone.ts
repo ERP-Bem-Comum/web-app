@@ -7,23 +7,41 @@ export type MobileTelephone = Brand<string, 'MobileTelephone'>
 /** Telefone validado, celular ou fixo: só os dígitos nacionais, sem o 55 do país. */
 export type Telephone = Brand<string, 'MobileTelephone' | 'LandlineTelephone'>
 
-/** Motivo da recusa de um telefone, com os mesmos códigos do core-api. */
-export type TelephoneError =
-  | 'telephone-invalid-character'
-  | 'telephone-empty'
-  | 'telephone-unsupported-country-code'
-  | 'telephone-invalid-length'
-  | 'telephone-unknown-area-code'
-  | 'telephone-invalid-mobile'
-  | 'telephone-invalid-landline'
+/** Motivos da recusa de um telefone, com os mesmos códigos do core-api. */
+export const TELEPHONE_ERRORS = [
+  'telephone-invalid-character',
+  'telephone-empty',
+  'telephone-unsupported-country-code',
+  'telephone-invalid-length',
+  'telephone-unknown-area-code',
+  'telephone-invalid-mobile',
+  'telephone-invalid-landline',
+] as const
+
+/** Motivo da recusa de um telefone. */
+export type TelephoneError = (typeof TELEPHONE_ERRORS)[number]
+
+/**
+ * Diz se um código de erro é motivo de recusa de telefone.
+ *
+ * @param code - Código de erro, ausente quando a resposta não trouxe nenhum.
+ * @returns `true` para os códigos `telephone-*` do core-api.
+ */
+export const isTelephoneError = (code: string | undefined): code is TelephoneError =>
+  TELEPHONE_ERRORS.some((known) => known === code)
 
 type Candidate = Readonly<{ text: string; digits: string; national: string }>
 
 type Guard = Readonly<{ error: TelephoneError; accepts: (candidate: Candidate) => boolean }>
 
-const COUNTRY_CODE = '55'
-const LANDLINE_LENGTH = 10
-const MOBILE_LENGTH = 11
+/** Código do Brasil. */
+export const COUNTRY_CODE = '55'
+
+/** Dígitos nacionais de um telefone fixo. */
+export const LANDLINE_LENGTH = 10
+
+/** Dígitos nacionais de um celular. */
+export const MOBILE_LENGTH = 11
 
 const ALLOWED_CHARACTERS = /^\+?[0-9 ().-]*$/
 const MOBILE_START = /^\d{2}[7-9]/

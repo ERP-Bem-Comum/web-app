@@ -47,7 +47,9 @@ export function ContractContato(props: Props): ReactNode {
       <div className={sectionHeadRow}>
         <h3 className={sectionH3}>Contato</h3>
         {!editing && (
-          <button type="button" className={sectionHeadAction} onClick={props.onEdit}>Editar</button>
+          <button type="button" className={sectionHeadAction} onClick={props.onEdit}>
+            Editar
+          </button>
         )}
       </div>
 
@@ -55,17 +57,40 @@ export function ContractContato(props: Props): ReactNode {
         <div className={fld}>
           <label className={fldLabel}>E-mail</label>
           {editing ? (
-            <input className={editInput} type="email" value={props.email} onChange={(e) => { props.onChange('email', e.target.value) }} />
+            <input
+              className={editInput}
+              type="email"
+              value={props.email}
+              onChange={(e) => {
+                props.onChange('email', e.target.value)
+              }}
+            />
           ) : (
-            <div className={fldBox}><span className={fldValue}>{contract.email ?? '—'}</span></div>
+            <div className={fldBox}>
+              <span className={fldValue}>{contract.email ?? '—'}</span>
+            </div>
           )}
         </div>
         <div className={fld}>
           <label className={fldLabel}>Telefone</label>
           {editing ? (
-            <input className={editInput} type="text" inputMode="numeric" value={formatMask('phone', props.telephone)} onChange={(e) => { props.onChange('telephone', unmask(e.target.value)) }} />
+            <input
+              className={editInput}
+              type="text"
+              inputMode="tel"
+              value={formatMask('phone', props.telephone)}
+              onChange={(e) => {
+                props.onChange('telephone', unmask(e.target.value, 'phone'))
+              }}
+            />
           ) : (
-            <div className={fldBox}><span className={fldValue}>{contract.telephone != null && contract.telephone !== '' ? formatMask('phone', contract.telephone) : '—'}</span></div>
+            <div className={fldBox}>
+              <span className={fldValue}>
+                {contract.telephone != null && contract.telephone !== ''
+                  ? formatMask('phone', contract.telephone)
+                  : '—'}
+              </span>
+            </div>
           )}
         </div>
       </div>
@@ -73,18 +98,37 @@ export function ContractContato(props: Props): ReactNode {
         <div className={fld}>
           <label className={fldLabel}>Observações</label>
           {editing ? (
-            <textarea className={editTextarea} value={props.observations} onChange={(e) => { props.onChange('observations', e.target.value) }} />
+            <textarea
+              className={editTextarea}
+              value={props.observations}
+              onChange={(e) => {
+                props.onChange('observations', e.target.value)
+              }}
+            />
           ) : (
-            <div className={fldBox}><span className={fldValue}>{contract.observations ?? '—'}</span></div>
+            <div className={fldBox}>
+              <span className={fldValue}>{contract.observations ?? '—'}</span>
+            </div>
           )}
         </div>
       </div>
 
       {editing && (
         <>
-          {props.errorText !== null && <div className={editError} role="alert">{props.errorText}</div>}
+          {props.errorText !== null && (
+            <div className={editError} role="alert">
+              {props.errorText}
+            </div>
+          )}
           <div className={editActions}>
-            <button type="button" className={buttonSecondary} onClick={props.onCancel} disabled={props.saving}>Cancelar</button>
+            <button
+              type="button"
+              className={buttonSecondary}
+              onClick={props.onCancel}
+              disabled={props.saving}
+            >
+              Cancelar
+            </button>
             <button type="button" className={buttonPrimary} onClick={props.onSave} disabled={props.saving}>
               {props.saving ? 'Salvando…' : 'Salvar'}
             </button>
