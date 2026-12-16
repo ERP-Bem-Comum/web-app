@@ -34,6 +34,7 @@ const base: CollaboratorDetail = {
   registration: 'complete',
   activation: 'active',
   contractCount: 0,
+  pixKeyNeedsCorrection: false,
   cpf: '52998224725',
   startOfContract: '2024-01-01T00:00:00.000Z',
   employmentRelationship: 'CLT',
@@ -60,7 +61,6 @@ function Harness(props: Readonly<{ editing: boolean; detail: CollaboratorDetail 
         preTitle=""
         lockedPersonal={lockedPersonalFrom(props.detail)}
       />
-      {/* O que o PUT levaria agora — lido pelo teste do `buildPre`. */}
       <output data-testid="pre">{JSON.stringify(controller.buildPre())}</output>
     </>
   )

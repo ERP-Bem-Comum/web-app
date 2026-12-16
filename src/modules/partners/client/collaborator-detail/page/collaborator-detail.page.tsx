@@ -7,6 +7,9 @@
 import { useState, type ReactNode } from 'react'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 
+import type { RegistrationIssue } from '#modules/partners/client/domain/registration-issues.ts'
+import { RegistrationIssueNotice } from '#modules/partners/client/shared/registration-issue-notice.component.tsx'
+import { focusField } from '#shared/ui/focus-field.ts'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { ChevronLeftIcon } from '#shared/ui/icons/index.ts'
@@ -100,6 +103,7 @@ export function CollaboratorDetailPage(): ReactNode {
     <DetailReady
       key={state.collaborator.id}
       collaborator={state.collaborator}
+      issues={state.issues}
       editing={editing}
       canWrite={canWrite}
       saveCommand={saveCommand}
@@ -115,7 +119,6 @@ export function CollaboratorDetailPage(): ReactNode {
   )
 }
 
-// Cabeçalho "brand": voltar + título/subtítulo + ações opcionais (ex.: Exportar histórico).
 function DetailHead({
   title,
   subtitle,
@@ -143,6 +146,7 @@ function DetailHead({
 
 type DetailReadyProps = Readonly<{
   collaborator: CollaboratorDetail
+  issues: readonly RegistrationIssue[]
   editing: boolean
   canWrite: boolean
   saveCommand: CollaboratorSaveCommand
@@ -154,6 +158,7 @@ type DetailReadyProps = Readonly<{
 
 function DetailReady({
   collaborator,
+  issues,
   editing,
   canWrite,
   saveCommand,
@@ -162,9 +167,8 @@ function DetailReady({
   onCancel,
   onBack,
 }: DetailReadyProps): ReactNode {
-  const c = useCollaboratorDetailFormController(collaborator)
+  const c = useCollaboratorDetailFormController(collaborator, saveCommand.refusedPixKey)
   const [confirmingEdit, setConfirmingEdit] = useState(false)
-  // Em edição mostramos sempre as 2 seções (permite completar o cadastro); em leitura, a 2ª só se já completo.
   const showComplete = editing || collaborator.registration === 'complete'
   const preTitle = showComplete
     ? t('partners.collaborators.detail.section.prefilled')
@@ -208,6 +212,17 @@ function DetailReady({
               </div>
             ) : null}
 
+            <RegistrationIssueNotice
+              issues={issues}
+              onFix={
+                canWrite
+                  ? () => {
+                      focusField('cd-pixKey', onEdit)
+                    }
+                  : undefined
+              }
+            />
+
             <CollaboratorDetailContent
               controller={c}
               editing={editing}
@@ -237,7 +252,6 @@ function DetailReady({
                   className={btnPrimary}
                   disabled={saveCommand.running}
                   onClick={() => {
-                    // Banco/PIX parcial ou inválido barra antes da confirmação (spec 120).
                     if (c.validate(collaborator)) setConfirmingEdit(true)
                   }}
                 >
@@ -274,9 +288,10 @@ function DetailReady({
             id: collaborator.id,
             pre: c.buildPre(),
             complete: c.buildComplete(collaborator.id),
-            // `completeRegistration` é 1x só (o domínio rejeita já-completo → 'collaborator-already-complete'
-            // → conflito "Já existe um registro"). Num colaborador JÁ cadastrado, só o `update` roda: leva os
-            // cadastrais + RG/nascimento/raça (preenche o que falta, core-api#1070); os demais pessoais = #438.
+            /**
+             * O core-api só completa o cadastro uma vez e recusa repetir. No colaborador já cadastrado
+             * roda só a edição, que leva os cadastrais e preenche RG, nascimento e raça (core-api#1070).
+             */
             includeComplete: c.hasCompleteData() && collaborator.registration !== 'complete',
           })
           setConfirmingEdit(false)

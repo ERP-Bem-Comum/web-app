@@ -56,13 +56,15 @@ export type ActFormProps = Readonly<{
   controller: ActFormController
   running: boolean
   errorTag: string | null
+  /** Aviso mostrado acima dos campos. */
+  notice?: ReactNode
   onCancel: () => void
   onBack: () => void
   /** Título do cabeçalho; default = "Novo ACT". A edição passa "Editar ACT". */
   title?: string
 }>
 
-// Wrapper de <select> "brand": appearance:none + chevron desenhado (o mock remove a seta nativa).
+/** Campo de seleção com a seta desenhada, porque a identidade visual remove a seta nativa. */
 function SelectControl({
   id,
   value,
@@ -105,8 +107,12 @@ function SelectControl({
 export function ActForm(props: ActFormProps): ReactNode {
   const { controller: c } = props
   const isInvalid = (key: string): boolean => c.errors[key] === true
-  const invalidMsg = (key: string): string | null =>
-    c.errors[key] === true ? t('partners.acts.form.invalid') : null
+  const invalidMsg = (key: string): string | null => {
+    if (c.errors[key] !== true) return null
+    return key === 'pixKey.key' && c.pixKeyError !== null
+      ? t(`partners.pixKey.refusal.${c.pixKeyError}`)
+      : t('partners.acts.form.invalid')
+  }
 
   return (
     <form
@@ -118,7 +124,6 @@ export function ActForm(props: ActFormProps): ReactNode {
     >
       <div className={scrollArea}>
         <div className={content}>
-          {/* Cabeçalho: voltar + título */}
           <div className={head}>
             <button type="button" className={backBtn} onClick={props.onBack} aria-label={t('common.back')}>
               <ChevronLeftIcon size={18} />
@@ -132,7 +137,8 @@ export function ActForm(props: ActFormProps): ReactNode {
             </div>
           ) : null}
 
-          {/* Seção 1 — Identificação do Instrumento */}
+          {props.notice}
+
           <section className={sectionCard}>
             <div className={sectionHeader}>
               <span className={sectionIcon}>
@@ -240,7 +246,6 @@ export function ActForm(props: ActFormProps): ReactNode {
             </div>
           </section>
 
-          {/* Seção 2 — Dados da Instituição Parceira */}
           <section className={sectionCard}>
             <div className={sectionHeader}>
               <span className={sectionIcon}>
@@ -340,7 +345,6 @@ export function ActForm(props: ActFormProps): ReactNode {
             </div>
           </section>
 
-          {/* Seção 3 — Repasse Financeiro (toggle revela conta/PIX) */}
           <section className={sectionCard}>
             <div className={sectionHeader}>
               <span className={sectionIcon}>
@@ -496,7 +500,6 @@ export function ActForm(props: ActFormProps): ReactNode {
         </div>
       </div>
 
-      {/* Barra de ações fixa */}
       <div className={actionbar}>
         <div className={actionbarInner}>
           <button type="button" className={btnGhost} onClick={props.onCancel}>

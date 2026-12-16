@@ -33,6 +33,7 @@ export function mapItemToRow(item: SupplierListItem): SupplierRow {
     serviceCategory: item.serviceCategory,
     activation: item.activation,
     contractCount: item.contractCount,
+    pixKeyNeedsCorrection: item.pixKeyNeedsCorrection,
   }
 }
 

@@ -5,8 +5,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useCurrentUser } from '#modules/auth/public-api/index.ts'
+import type { PixKey } from '#shared/payment/pix-key.ts'
 import { isOk, type Result } from '#shared/primitives/result.ts'
 import { can, grantedPermissions } from '#modules/partners/client/data/helpers/can.ts'
+import { refusedPixKey } from '#modules/partners/client/data/helpers/pix-key-refusal.ts'
 import { partnersErrorTag } from '#modules/partners/client/data/helpers/partners-error-tag.ts'
 import { collaboratorRepository } from '#modules/partners/client/data/repository/collaborator.repository.instance.ts'
 import type {
@@ -35,6 +37,8 @@ export type SaveCollaboratorArgs = Readonly<{
 export type CollaboratorSaveCommand = Readonly<{
   running: boolean
   errorTag: string | null
+  /** Chave Pix que o servidor recusou no último envio. */
+  refusedPixKey: PixKey | null
   execute: (args: SaveCollaboratorArgs) => void
 }>
 
@@ -73,7 +77,7 @@ export function useCollaboratorDetailBinding(
 
   const mutation = useMutation({
     mutationKey: ['collaborators', 'save'],
-    // Salva o pré (update); se houver dados do cadastro completo, também persiste a 2ª etapa.
+    /** Salva o pré-cadastro e, quando há dados da 2ª etapa, completa o cadastro em seguida. */
     mutationFn: async (vars: SaveCollaboratorArgs): Promise<Result<CollaboratorDetail, PartnersError>> => {
       const updated = await collaboratorRepository.update({ id: vars.id, ...vars.pre })
       if (!isOk(updated) || !vars.includeComplete) return updated
@@ -117,6 +121,7 @@ export function useCollaboratorDetailBinding(
     saveCommand: {
       running: mutation.isPending,
       errorTag: saveErrorTag,
+      refusedPixKey: refusedPixKey(mutation, mutation.variables?.pre.pixKey),
       execute: (args) => {
         mutation.mutate(args)
       },

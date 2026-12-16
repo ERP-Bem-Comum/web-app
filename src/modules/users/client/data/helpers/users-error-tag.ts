@@ -2,9 +2,11 @@
  * usersErrorTag — mapeia `UsersError` → tag i18n (§V: a UI nunca olha status; trata só a tag).
  * `switch` exaustivo com guarda `never` (§IV).
  */
+import { isTelephoneError } from '#shared/contact/telephone.ts'
 import type { UsersError } from '#modules/users/client/data/repository/users-error.ts'
 
 export const usersErrorTag = (e: UsersError): string => {
+  if (isTelephoneError(e)) return 'users.error.telephone-refused'
   switch (e) {
     case 'not-found':
       return 'users.error.not-found'

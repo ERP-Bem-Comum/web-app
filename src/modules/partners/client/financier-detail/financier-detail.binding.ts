@@ -5,14 +5,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useCurrentUser } from '#modules/auth/public-api/index.ts'
+import type { PixKey } from '#shared/payment/pix-key.ts'
 import { isOk } from '#shared/primitives/result.ts'
 import { can, grantedPermissions } from '#modules/partners/client/data/helpers/can.ts'
+import { refusedPixKey } from '#modules/partners/client/data/helpers/pix-key-refusal.ts'
 import { partnersErrorTag } from '#modules/partners/client/data/helpers/partners-error-tag.ts'
 import type { StatusAction } from '#modules/partners/client/domain/financier.types.ts'
 import type { FinancierFormValues } from '#modules/partners/client/data/model/financier.model.ts'
 import { financierUpdateMutationOptions } from '#modules/partners/client/financier-edit/financier-edit.mutation.ts'
 
-import { deriveDetailState, financierDetailViewModel, type FinancierDetailState } from './financier-detail.view-model.ts'
+import {
+  deriveDetailState,
+  financierDetailViewModel,
+  type FinancierDetailState,
+} from './financier-detail.view-model.ts'
 import { financierStatusMutationOptions } from './financier-status.mutation.ts'
 
 export type FinancierStatusCommand = Readonly<{
@@ -24,6 +30,8 @@ export type FinancierStatusCommand = Readonly<{
 export type FinancierSaveCommand = Readonly<{
   running: boolean
   errorTag: string | null
+  /** Chave Pix que o servidor recusou no último envio. */
+  refusedPixKey: PixKey | null
   execute: (values: FinancierFormValues) => void
 }>
 
@@ -92,6 +100,7 @@ export function useFinancierDetailBinding(id: string, onSaved?: () => void): Fin
     saveCommand: {
       running: saveMutation.isPending,
       errorTag: saveErrorTag,
+      refusedPixKey: refusedPixKey(saveMutation, saveMutation.variables?.pixKey),
       execute: (values) => {
         saveMutation.mutate({ ...values, id })
       },

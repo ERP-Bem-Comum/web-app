@@ -5,6 +5,8 @@
  */
 import * as z from 'zod'
 
+import { CoreApiPixKeySchema } from './pix-key.schema.ts'
+
 const BankAccountDtoSchema = z.object({
   bank: z.string().trim(),
   agency: z.string().trim(),
@@ -12,33 +14,28 @@ const BankAccountDtoSchema = z.object({
   checkDigit: z.string().trim(),
 })
 
-const PixKeyDtoSchema = z.object({
-  keyType: z.enum(['cpf', 'cnpj', 'email', 'phone', 'random-key']),
-  key: z.string().trim(),
-})
-
 export const CoreApiSupplierItemSchema = z.object({
   id: z.string().trim(),
   name: z.string().trim(),
   email: z.string().trim(),
-  // Fornecedor PF (#1022): `document` (CPF ou CNPJ) + `personType` derivado pelo core-api. `cnpj` é o
-  // alias DEPRECATED que some em um ciclo — os três são lidos de forma TOLERANTE e resolvidos no mapper
-  // (`document ?? cnpj`; sem `personType`, deriva do tamanho), para não depender da ordem dos deploys.
+  /**
+   * CPF ou CNPJ (#1022). `cnpj` é o alias antigo, e os dois são opcionais para não depender da ordem dos
+   * deploys.
+   */
   document: z.string().trim().optional(),
   personType: z.enum(['PF', 'PJ']).optional(),
   cnpj: z.string().trim().optional(),
-  // `null` na PF: o campo não existe para pessoa física.
+  /** `null` na pessoa física. */
   corporateName: z.string().trim().nullable(),
   fantasyName: z.string().trim().nullable(),
   serviceCategory: z.string().trim(),
   bankAccount: BankAccountDtoSchema.nullable(),
-  pixKey: PixKeyDtoSchema.nullable(),
+  pixKey: CoreApiPixKeySchema.nullable(),
   active: z.boolean(),
-  // Avaliação de serviço (§1.6) — leitura TOLERANTE: string livre nullable (mapeada p/ ServiceRating |
-  // null no front; desconhecido → null) + `.nullish()` p/ dados legados sem o campo. Comentário idem.
+  /** Texto livre: nível desconhecido vira `null` no Model. */
   serviceRating: z.string().trim().nullish(),
   ratingComment: z.string().trim().nullish(),
-  // Contratos ativos do parceiro (#46). `.catch(0)` tolera resposta sem o campo (fallback → 0).
+  /** Contratos ativos do parceiro (#46). Resposta sem o campo vira 0. */
   contractCount: z.int().nonnegative().catch(0),
 })
 export type CoreApiSupplierItem = z.infer<typeof CoreApiSupplierItemSchema>
@@ -59,5 +56,5 @@ export const CoreApiSupplierListSchema = z.object({
 export const CoreApiSupplierDetailSchema = CoreApiSupplierItemSchema
 export type CoreApiSupplierDetail = z.infer<typeof CoreApiSupplierDetailSchema>
 
-// GET /suppliers/service-categories → string[] (39 códigos legados crus).
+/** Resposta de `GET /suppliers/service-categories`, com os 39 códigos legados. */
 export const CoreApiServiceCategoriesSchema = z.array(z.string().trim())

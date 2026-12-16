@@ -398,6 +398,7 @@ export const ptBR: Catalog = {
   'partners.error.invalid-act-period': 'A data de fim da vigência deve ser posterior à de início.',
   'partners.error.act-payment-target-required':
     'Informe ao menos uma conta bancária ou chave PIX para o repasse.',
+  'partners.error.invalid-pix-key': 'A chave Pix foi recusada. Corrija o campo e salve de novo.',
   'partners.error.collaborator-import-malformed': 'Arquivo de importação malformado.',
   'partners.error.invalid-registration-transition': 'Transição de situação cadastral inválida.',
   'partners.error.deactivation-reason-required': 'Informe o motivo da desativação.',
@@ -552,6 +553,27 @@ export const ptBR: Catalog = {
   'partners.suppliers.confirm.confirm': 'Confirmar',
   'partners.suppliers.confirm.cancel': 'Cancelar',
 
+  'partners.issue.label': 'Pendência do cadastro',
+  'partners.issue.fix': 'Corrigir chave Pix',
+  'partners.issue.required.title': 'A chave Pix deste cadastro precisa de correção',
+  'partners.issue.required.effect': 'O cadastro só pode ser salvo depois da correção.',
+  'partners.issue.recommended.title': 'Confira a chave Pix deste cadastro',
+  'partners.issue.recommended.effect': 'Você pode salvar assim mesmo, mas o pagamento pode voltar do banco.',
+  'partners.pixKey.refusal.invalid-pix-key':
+    'A chave não corresponde ao tipo escolhido. Telefone só pode ser celular.',
+  'partners.pixKey.refusal.invalid-cpf': 'CPF inválido. Confira os números.',
+  'partners.pixKey.refusal.invalid-cnpj': 'CNPJ inválido. Confira os caracteres.',
+  'partners.pixKey.refusal.email-invalid-format': 'E-mail inválido. Use o formato nome@dominio.com.',
+  'partners.pixKey.refusal.telephone-invalid-character':
+    'Use só números, espaços, parênteses, pontos e hífen no telefone.',
+  'partners.pixKey.refusal.telephone-empty': 'Informe o número do celular, com DDD.',
+  'partners.pixKey.refusal.telephone-unsupported-country-code': 'Use um celular do Brasil (+55).',
+  'partners.pixKey.refusal.telephone-invalid-length': 'Informe o DDD e os 9 dígitos do celular.',
+  'partners.pixKey.refusal.telephone-unknown-area-code': 'Este DDD não existe.',
+  'partners.pixKey.refusal.telephone-invalid-mobile':
+    'Celular inválido. Depois do DDD, o número começa com 7, 8 ou 9.',
+  'partners.pixKey.refusal.telephone-invalid-landline':
+    'Telefone inválido. Informe o DDD e os 9 dígitos do celular.',
   'partners.suppliers.pix.cpf': 'CPF',
   'partners.suppliers.pix.cnpj': 'CNPJ',
   'partners.suppliers.pix.email': 'E-mail',
@@ -1059,6 +1081,22 @@ export const ptBR: Catalog = {
   'users.form.save': 'Adicionar',
   'users.form.saving': 'Adicionando…',
   // Erros (a UI trata só a tag; nunca status HTTP)
+  'users.telephone.issue.label': 'Pendência do cadastro',
+  'users.telephone.issue.title': 'O telefone deste cadastro precisa de correção',
+  'users.telephone.issue.effect': 'O cadastro só pode ser salvo depois da correção.',
+  'users.telephone.issue.fix': 'Corrigir telefone',
+  'users.telephone.refusal.telephone-invalid-character':
+    'Use só números, espaços, parênteses, pontos e hífen no telefone.',
+  'users.telephone.refusal.telephone-empty': 'Informe o telefone, com DDD.',
+  'users.telephone.refusal.telephone-unsupported-country-code': 'Use um telefone do Brasil (+55).',
+  'users.telephone.refusal.telephone-invalid-length':
+    'Informe o DDD e o número: 9 dígitos no celular ou 8 no fixo.',
+  'users.telephone.refusal.telephone-unknown-area-code': 'Este DDD não existe.',
+  'users.telephone.refusal.telephone-invalid-mobile':
+    'Celular inválido. Depois do DDD, o número começa com 7, 8 ou 9.',
+  'users.telephone.refusal.telephone-invalid-landline':
+    'Telefone fixo inválido. Depois do DDD, o número começa com 2 a 6.',
+  'users.error.telephone-refused': 'O telefone não foi aceito. Confira o campo.',
   'users.error.not-found': 'Usuário não encontrado.',
   'users.error.validation': 'Dados inválidos.',
   'users.error.email-taken': 'Já existe um usuário com este e-mail.',
@@ -2198,6 +2236,7 @@ export const ptBR: Catalog = {
   'financial.remittance.preview.pendency.missingBankData':
     'Dados bancários do favorecido incompletos — banco, agência e conta',
   'financial.remittance.preview.pendency.missingPixKey': 'Sem chave PIX no cadastro do favorecido',
+  'financial.remittance.preview.pendency.invalidPixKey': 'Chave Pix inválida no cadastro do favorecido',
   // core-api#837: o BACKEND nomeia a rota sem emissor. Frase genérica na ROTA de propósito — vale para
   // guia de tributo e o que mais entrar —, e NÃO pede correção de cadastro: não há dado a corrigir.
   // ⚠️ [03/09] Saiu daqui a `pixNoEmitter`, que dizia o mesmo só para o PIX: era a mitigação de TELA,

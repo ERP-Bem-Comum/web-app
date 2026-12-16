@@ -17,6 +17,7 @@ export type CollaboratorRow = Readonly<{
   registration: RegistrationStatus
   activation: ActivationStatus
   contractCount: number
+  pixKeyNeedsCorrection: boolean
 }>
 
 /** Ação de ciclo de vida no detalhe (sobre a ATIVAÇÃO; o status cadastral é somente-leitura). */

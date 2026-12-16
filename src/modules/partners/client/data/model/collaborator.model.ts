@@ -7,21 +7,20 @@
  */
 import * as z from 'zod'
 
+import { type BankAccount, BankAccountFormSchema } from './supplier.model.ts'
+import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
 import {
-  type BankAccount,
-  type SupplierPixKey as PixKey,
-  type PixKeyType,
   PIX_KEY_TYPES,
   isPixKeyType,
-  BankAccountFormSchema,
-  PixKeyFormSchema,
-} from './supplier.model.ts'
+  type PixKey,
+  type PixKeyType,
+  type StoredPixKey,
+} from '#shared/payment/pix-key.ts'
 
 export type RegistrationStatus = 'pre-registration' | 'complete'
 export type ActivationStatus = 'active' | 'inactive'
-// Reuso (DRY) dos tipos/validações de payment-target do Fornecedor (#40).
 export type { BankAccount, PixKey, PixKeyType }
-export { PIX_KEY_TYPES, isPixKeyType, BankAccountFormSchema, PixKeyFormSchema }
+export { PIX_KEY_TYPES, isPixKeyType, BankAccountFormSchema }
 
 export const OCCUPATION_AREAS = ['PARC', 'DDI', 'DCE', 'EPV'] as const
 export type OccupationArea = (typeof OCCUPATION_AREAS)[number]
@@ -29,7 +28,7 @@ export type OccupationArea = (typeof OCCUPATION_AREAS)[number]
 export const EMPLOYMENT_RELATIONSHIPS = ['CLT', 'PJ'] as const
 export type EmploymentRelationship = (typeof EMPLOYMENT_RELATIONSHIPS)[number]
 
-// Território (#42) — UF (sigla IBGE) + município (texto livre). Ambos opcionais.
+/** Território: sigla da UF no IBGE e município em texto livre. */
 export type Territory = Readonly<{ uf: string | null; municipality: string | null }>
 
 /** As 27 UFs (sigla + nome) — fonte estática local p/ o select; o backend valida o catálogo IBGE. */
@@ -63,7 +62,7 @@ export const BR_UF: readonly Readonly<{ sigla: string; nome: string }>[] = [
   { sigla: 'TO', nome: 'Tocantins' },
 ] as const
 
-// Enums canônicos do cadastro completo (códigos legados do core-api — o backend rejeita texto livre).
+/** Identidades de gênero aceitas pelo core-api, que recusa texto livre. */
 export const GENDER_IDENTITIES = [
   'PREFIRO_NAO_RESPONDER',
   'HOMEM_CIS',
@@ -139,8 +138,6 @@ export const FOOD_CATEGORIES = [
   'PREFIRO_NAO_RESPONDER',
 ] as const
 
-// Perfil completo (US2). Sexo biológico (≠ identidade de gênero) e estado civil — valores batem 1:1
-// com o domínio do core-api (sex.ts: 'F'|'M'; civil-status.ts: snake_case EN).
 /**
  * Pessoa com Deficiência (spec 131), no texto do cliente. Pergunta 1 = resposta; pergunta 2 (só com "Sim",
  * várias) = tipos, na ordem do formulário. "Outra" abre o texto livre, no molde de Identidade de Gênero.
@@ -163,8 +160,10 @@ export type Pwd = Readonly<{ answer: PwdAnswer; types: readonly PwdType[]; other
 /** Resposta enviada — precisa chegar completa (o core-api recusa com 422). */
 export type PwdInput = Readonly<{ answer: PwdAnswer; types?: PwdType[]; otherDescription?: string }>
 
+/** Sexo biológico, distinto da identidade de gênero, com os valores do core-api. */
 export const SEXES = ['F', 'M'] as const
 export type Sex = (typeof SEXES)[number]
+/** Estados civis, com os valores do core-api. */
 export const MARITAL_STATUSES = ['single', 'married', 'divorced', 'widowed', 'stable_union'] as const
 export type MaritalStatus = (typeof MARITAL_STATUSES)[number]
 
@@ -181,19 +180,22 @@ export type CollaboratorListItem = Readonly<{
   id: string
   name: string
   email: string
-  occupationArea: string // tolerante a valores legados fora do enum (a UI mapeia p/ label quando casa)
+  /** Pode trazer valor antigo, fora de {@link OCCUPATION_AREAS}. */
+  occupationArea: string
   role: string
   registration: RegistrationStatus
   activation: ActivationStatus
   contractCount: number
+  /** O core-api aponta que a chave Pix gravada precisa de correção. */
+  pixKeyNeedsCorrection: boolean
 }>
 
+/** Detalhe do colaborador. Os campos opcionais faltam enquanto só há o pré-cadastro. */
 export type CollaboratorDetail = CollaboratorListItem &
   Readonly<{
     cpf: string
     startOfContract: string
     employmentRelationship: EmploymentRelationship
-    // Dados do cadastro completo (2ª etapa) — opcionais: ausentes enquanto só pré-cadastrado.
     rg?: string
     dateOfBirth?: string
     completeAddress?: string
@@ -209,21 +211,21 @@ export type CollaboratorDetail = CollaboratorListItem &
     education?: string
     biography?: string
     experienceInThePublicSector?: boolean
-    // Perfil completo (US2).
     sex?: string
     maritalStatus?: string
     hasChildren?: boolean
     childrenCount?: number
     childrenAges?: number[]
-    pwd?: Pwd // spec 131; ausente = não respondeu
+    /** Ausente quando a pergunta não foi respondida. */
+    pwd?: Pwd
     isOnLeave?: boolean
     leaveDuration?: string
     leaveRenewable?: boolean
     leaveRenewalDuration?: string
     publicSectorExperienceDuration?: string
-    territory: Territory | null // #42
-    bankAccount: BankAccount | null // #40; editável no detalhe (spec 120)
-    pixKey: PixKey | null // #40; editável no detalhe (spec 120)
+    territory: Territory | null
+    bankAccount: BankAccount | null
+    pixKey: StoredPixKey | null
   }>
 
 export type CollaboratorListResponse = Readonly<{
@@ -236,7 +238,6 @@ export type CollaboratorImportResult = Readonly<{
   failed: readonly Readonly<{ line: number; error: string }>[]
 }>
 
-// ── Inputs enviados pelo repository (a server fn valida no server) ──
 export type CollaboratorListInput = Readonly<{
   search?: string
   active?: boolean
@@ -259,8 +260,9 @@ export type CollaboratorWriteInput = Readonly<{
   startOfContract: string
   employmentRelationship: EmploymentRelationship
   territory: Territory | null
-  // #40. No PUT (spec 120): `null` MANTÉM o que está gravado (não remove); objeto substitui.
+  /** Na edição, `null` mantém a conta gravada. */
   bankAccount: BankAccount | null
+  /** Na edição, `null` mantém a chave gravada. */
   pixKey: PixKey | null
 }>
 
@@ -273,7 +275,7 @@ export type CollaboratorUpdateInput = CollaboratorWriteInput &
     rg?: string
     dateOfBirth?: string
     race?: string
-    // Spec 131: preenche enquanto vazio ou incompleto; completo trava (409).
+    /** Aceito enquanto o gravado está vazio ou incompleto; depois, o core-api recusa com 409. */
     pwd?: PwdInput
   }>
 
@@ -295,13 +297,12 @@ export type CollaboratorCompleteInput = Readonly<{
   allergies?: string
   biography?: string
   experienceInThePublicSector?: boolean
-  // Perfil completo (US2).
   sex?: string
   maritalStatus?: string
   hasChildren?: boolean
   childrenCount?: number
   childrenAges?: number[]
-  pwd?: PwdInput // spec 131
+  pwd?: PwdInput
   isOnLeave?: boolean
   leaveDuration?: string
   leaveRenewable?: boolean
@@ -314,7 +315,6 @@ export type CollaboratorImportInput = Readonly<{ filename: string; csv: string }
 /** Arquivo CSV de export (histórico) repassado pelo BFF — `{ filename, csv }` (espelha `PartnerExportFile`). */
 export type CollaboratorExportFile = Readonly<{ filename: string; csv: string }>
 
-// ── Schema do formulário (validação na borda do cliente) — espelha ActFormSchema ──
 const onlyDigits = (raw: string): string => raw.replace(/\D/g, '')
 
 /** CPF: aceita com/sem máscara; normaliza para 11 dígitos (o server fn aceita 11–14). */
@@ -338,10 +338,10 @@ export const CollaboratorFormSchema = z.object({
   cpf: CpfFieldSchema,
   occupationArea: z.enum(OCCUPATION_AREAS),
   role: z.string().trim().min(1).max(120),
-  startOfContract: z.iso.date(), // YYYY-MM-DD
+  startOfContract: z.iso.date(),
   employmentRelationship: z.enum(EMPLOYMENT_RELATIONSHIPS),
   territory: TerritoryFormSchema.nullable().default(null),
   bankAccount: BankAccountFormSchema.nullable().default(null),
-  pixKey: PixKeyFormSchema.nullable().default(null),
+  pixKey: PixKeySchema.nullable().default(null),
 })
 export type CollaboratorFormValues = z.infer<typeof CollaboratorFormSchema>

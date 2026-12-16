@@ -7,8 +7,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 
 import { useCurrentUser, safeRedirect } from '#modules/auth/public-api/index.ts'
+import type { PixKey } from '#shared/payment/pix-key.ts'
 import { isOk } from '#shared/primitives/result.ts'
 import { can, grantedPermissions } from '#modules/partners/client/data/helpers/can.ts'
+import { refusedPixKey } from '#modules/partners/client/data/helpers/pix-key-refusal.ts'
 import type { FinancierWriteInput } from '#modules/partners/client/data/model/financier.model.ts'
 
 import { financierCreateViewModel } from './financier-create.view-model.ts'
@@ -16,6 +18,8 @@ import { financierCreateViewModel } from './financier-create.view-model.ts'
 export type FinancierCreateCommand = Readonly<{
   running: boolean
   errorTag: string | null
+  /** Chave Pix que o servidor recusou no último envio. */
+  refusedPixKey: PixKey | null
   execute: (input: FinancierWriteInput) => void
 }>
 
@@ -34,7 +38,13 @@ export function useFinancierCreateBinding(): FinancierCreateBinding {
     ...financierCreateViewModel.mutation,
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: ['financiers'] })
-      if (isOk(res)) void navigate({ to: safeRedirect(typeof search.returnTo === 'string' ? search.returnTo : undefined, '/parceiros/financiadores') })
+      if (isOk(res))
+        void navigate({
+          to: safeRedirect(
+            typeof search.returnTo === 'string' ? search.returnTo : undefined,
+            '/parceiros/financiadores',
+          ),
+        })
     },
   })
 
@@ -51,6 +61,7 @@ export function useFinancierCreateBinding(): FinancierCreateBinding {
     createCommand: {
       running: mutation.isPending,
       errorTag,
+      refusedPixKey: refusedPixKey(mutation, mutation.variables?.pixKey),
       execute: (input) => {
         mutation.mutate(input)
       },

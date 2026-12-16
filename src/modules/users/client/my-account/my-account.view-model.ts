@@ -4,6 +4,8 @@
 import { isOk, type Result } from '#shared/primitives/result.ts'
 import { usersErrorTag } from '#modules/users/client/data/helpers/users-error-tag.ts'
 import type { UsersError } from '#modules/users/client/data/repository/users-error.ts'
+import { storedTelephoneIssue } from '#modules/users/client/domain/stored-telephone.ts'
+import type { TelephoneError } from '#shared/contact/telephone.ts'
 import type { UserDetail } from '#modules/users/client/data/model/user.model.ts'
 
 import { myAccountQueryOptions } from './my-account.query.ts'
@@ -11,11 +13,15 @@ import { myAccountQueryOptions } from './my-account.query.ts'
 export type MyAccountState =
   | Readonly<{ status: 'loading' }>
   | Readonly<{ status: 'error'; errorTag: string }>
-  | Readonly<{ status: 'ready'; me: UserDetail }>
+  | Readonly<{ status: 'ready'; me: UserDetail; telephoneIssue: TelephoneError | null }>
 
 export function deriveMyAccountState(result: Result<UserDetail, UsersError>): MyAccountState {
   return isOk(result)
-    ? { status: 'ready', me: result.value }
+    ? {
+        status: 'ready',
+        me: result.value,
+        telephoneIssue: storedTelephoneIssue(result.value.telephone),
+      }
     : { status: 'error', errorTag: usersErrorTag(result.error) }
 }
 
@@ -32,5 +38,9 @@ export const myAccountViewModel = {
   query: myAccountQueryOptions,
 }
 
-// Re-export para as views (§XI: page/component não importam client/data direto — pegam tipos por aqui).
-export type { UserDetail, UpdateMeInput, ChangePasswordInput } from '#modules/users/client/data/model/user.model.ts'
+/** Tipos reexportados para as views, que não podem importar `client/data`. */
+export type {
+  UserDetail,
+  UpdateMeInput,
+  ChangePasswordInput,
+} from '#modules/users/client/data/model/user.model.ts'

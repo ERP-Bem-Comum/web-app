@@ -13,6 +13,9 @@ import i18next from 'eslint-plugin-i18next'
 import eslintConfigPrettier from 'eslint-config-prettier'
 import globals from 'globals'
 
+import { PROSE_COMMENT_DEBT } from './scripts/eslint/prose-comment-debt.ts'
+import { tsdocOnly } from './scripts/eslint/tsdoc-only.ts'
+
 // Camadas da constituição v1.2.0 (ADR-0004) → tipos de elemento p/ eslint-plugin-boundaries.
 // Módulo = server/ (BFF, DDD) + client/ (FRONT, MVVM) + public-api. Fronteira client↔server = server fn.
 // modo 'folder': o pattern casa a PASTA. ORDEM IMPORTA: mais específico antes do genérico.
@@ -535,6 +538,54 @@ export default defineConfig(
         },
       ],
     },
+  },
+  {
+    files: [
+      'scripts/**/*.ts',
+      'src/modules/partners/**/*.{ts,tsx}',
+      'src/shared/contact/**/*.ts',
+      'src/shared/document/cnpj.ts',
+      'src/shared/payment/**/*.ts',
+      'src/shared/ui/brand/brand-data-table.css.ts',
+      'src/modules/users/client/data/helpers/telephone-refusal.ts',
+      'src/modules/users/client/data/helpers/users-error-tag.ts',
+      'src/modules/users/client/data/model/user.model.ts',
+      'src/modules/users/client/data/repository/users-error.ts',
+      'src/modules/users/client/domain/stored-telephone.ts',
+      'src/modules/users/client/my-account/components/edit-profile-modal.component.tsx',
+      'src/modules/users/client/my-account/components/edit-profile-modal.controller.ts',
+      'src/modules/users/client/my-account/my-account.binding.ts',
+      'src/modules/users/client/my-account/my-account.view-model.ts',
+      'src/modules/users/client/my-account/page/my-account.page.tsx',
+      'src/modules/users/client/users-create/components/user-form.component.tsx',
+      'src/modules/users/client/users-create/components/user-form.controller.ts',
+      'src/modules/users/client/users-create/page/users-create.page.tsx',
+      'src/modules/users/client/users-create/users-create.binding.ts',
+      'src/modules/users/client/users-detail/components/telephone-issue-notice.component.tsx',
+      'src/modules/users/client/users-detail/components/user-detail-content.component.tsx',
+      'src/modules/users/client/users-detail/page/users-detail.page.tsx',
+      'src/modules/users/client/users-detail/users-detail.binding.ts',
+      'src/modules/users/client/users-detail/users-detail.view-model.ts',
+      'src/modules/users/server/adapters/core-api/core-api-users.ts',
+      'src/modules/users/server/domain/errors/users.errors.ts',
+      'src/shared/ui/atoms/input/index.ts',
+      'src/shared/ui/atoms/input/input.component.tsx',
+      'src/shared/ui/atoms/input/input.mask.ts',
+      'src/shared/ui/brand/brand-issue-notice.component.tsx',
+      'src/shared/ui/brand/brand-issue-notice.css.ts',
+      'src/shared/ui/focus-field.ts',
+      'tests/modules/users/client/my-account/edit-profile-modal.spec.tsx',
+      'tests/modules/users/client/telephone/user-telephone.spec.tsx',
+      'tests/modules/users/server/adapters/core-api/telephone-translation.test.ts',
+      'tests/scripts/**/*.ts',
+      'tests/modules/partners/**/*.{ts,tsx}',
+      'tests/shared/contact/**/*.ts',
+      'tests/shared/payment/**/*.ts',
+      'tests/architecture/bdd-*.test.ts',
+    ],
+    ignores: [...PROSE_COMMENT_DEBT],
+    plugins: { project: { rules: { 'tsdoc-only': tsdocOnly } } },
+    rules: { 'project/tsdoc-only': 'error' },
   },
   // POR ÚLTIMO (G1): desliga as regras de formatação do ESLint que conflitam com o Prettier — o
   // Prettier passa a ser a fonte única de formatação. Só REMOVE regras, nunca adiciona.

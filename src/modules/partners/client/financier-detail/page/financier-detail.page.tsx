@@ -6,6 +6,9 @@
 import { useState, type ReactNode } from 'react'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 
+import type { RegistrationIssue } from '#modules/partners/client/domain/registration-issues.ts'
+import { RegistrationIssueNotice } from '#modules/partners/client/shared/registration-issue-notice.component.tsx'
+import { focusField } from '#shared/ui/focus-field.ts'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { ChevronLeftIcon } from '#shared/ui/icons/index.ts'
@@ -93,6 +96,7 @@ export function FinancierDetailPage(): ReactNode {
     <DetailReady
       key={state.financier.id}
       financier={state.financier}
+      issues={state.issues}
       editing={editing}
       canWrite={canWrite}
       statusCommand={statusCommand}
@@ -108,7 +112,6 @@ export function FinancierDetailPage(): ReactNode {
   )
 }
 
-// Cabeçalho "brand": voltar + título/subtítulo.
 function DetailHead({
   title,
   subtitle,
@@ -133,6 +136,7 @@ function DetailHead({
 
 type DetailReadyProps = Readonly<{
   financier: FinancierDetail
+  issues: readonly RegistrationIssue[]
   editing: boolean
   canWrite: boolean
   statusCommand: FinancierStatusCommand
@@ -147,6 +151,7 @@ function DetailReady(props: DetailReadyProps): ReactNode {
   const [confirming, setConfirming] = useState(false)
   const [pendingEdit, setPendingEdit] = useState<FinancierFormValues | null>(null)
   const c = useFinancierFormController({
+    refusedPixKey: props.saveCommand.refusedPixKey,
     initial: detailToFormValues(financier),
     onSubmit: (values) => {
       setPendingEdit(values)
@@ -172,6 +177,17 @@ function DetailReady(props: DetailReadyProps): ReactNode {
                 {t(errorTag)}
               </div>
             ) : null}
+
+            <RegistrationIssueNotice
+              issues={props.issues}
+              onFix={
+                props.canWrite
+                  ? () => {
+                      focusField('fd-pixKey', props.onEdit)
+                    }
+                  : undefined
+              }
+            />
 
             <FinancierDetailContent controller={c} editing={editing} activation={financier.activation} />
           </div>

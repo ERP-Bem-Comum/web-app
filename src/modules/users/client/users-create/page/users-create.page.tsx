@@ -12,13 +12,17 @@ import { screen } from './users-create.css.ts'
 
 const t = createTranslator(ptBR)
 
+/**
+ * Criação de usuário, com confirmação antes do envio. "Aprovador em Massa" desmarcado vai ausente: o
+ * core-api exigiria `user:assign-role` em toda criação se recebesse `false`.
+ */
 export function UsersCreatePage(): ReactNode {
   const navigate = useNavigate()
   const router = useRouter()
   const { createCommand } = useUsersCreateBinding()
-  // Valores válidos aguardando confirmação no modal (submit valida → abre o modal → confirma → cria).
   const [pending, setPending] = useState<UserFormValues | null>(null)
   const controller = useUserFormController({
+    refusedTelephone: createCommand.refusedTelephone,
     onSubmit: (values) => {
       setPending(values)
     },
@@ -45,9 +49,6 @@ export function UsersCreatePage(): ReactNode {
         running={createCommand.running}
         onConfirm={() => {
           if (pending !== null) {
-            // Envia massApprovalPermission SÓ quando marcado (lido do estado do controller, fora do schema):
-            // `undefined` (ausente) não concede e não dispara o gate `user:assign-role`; enviar `false`
-            // gatearia toda criação. Ver use-case do core-api.
             createCommand.execute({
               ...pending,
               massApprovalPermission: controller.state.massApprovalPermission ? true : undefined,

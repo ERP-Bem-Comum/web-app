@@ -4,6 +4,8 @@
  */
 import * as z from 'zod'
 
+import { TelephoneSchema } from '#shared/contact/telephone.schema.ts'
+
 export type UserActivation = 'active' | 'inactive'
 export type UserStatusFilter = 'active' | 'inactive' | 'all'
 
@@ -19,7 +21,7 @@ export type UserListResponse = Readonly<{
   meta: Readonly<{ page: number; limit: number; total: number }>
 }>
 
-// ── Input enviado pelo repository (a server fn valida no server) ──
+/** Filtros da listagem. A server function os valida. */
 export type UserListInput = Readonly<{
   search?: string
   status: UserStatusFilter
@@ -27,20 +29,22 @@ export type UserListInput = Readonly<{
   pageSize: 5 | 10 | 25
 }>
 
-// Criação (POST /users). Espelha o `CreateUserInput` do server (apenas os campos do body).
+/** Criação (`POST /users`). */
 export type CreateUserInput = Readonly<{
   name: string
   cpf: string
   email: string
   telephone: string
-  // Concede a capacidade "Aprovador em Massa" (role etl:mass-approver). Enviado SÓ quando true — `undefined`
-  // (ausente) não concede E não dispara o gate `user:assign-role`. Setar (true) exige essa permissão no ator.
+  /**
+   * Concede "Aprovador em Massa" (papel `etl:mass-approver`). Enviado só quando `true`, que exige a
+   * permissão `user:assign-role` de quem cria.
+   */
   massApprovalPermission?: boolean
 }>
 
 export type CreatedUser = Readonly<{ id: string }>
 
-// Detalhe (GET /users/:id) — name/cpf/telephone já normalizados ('' quando null no backend).
+/** Detalhe (`GET /users/:id`). Nome, CPF e telefone ausentes no core-api chegam como texto vazio. */
 export type UserDetail = Readonly<{
   id: string
   name: string
@@ -52,7 +56,7 @@ export type UserDetail = Readonly<{
   massApprovalPermission: boolean
 }>
 
-// Edição (PUT /users/:id) — envia os 4 campos do form.
+/** Edição (`PUT /users/:id`). */
 export type UpdateUserInput = Readonly<{
   name: string
   cpf: string
@@ -60,14 +64,14 @@ export type UpdateUserInput = Readonly<{
   telephone: string
 }>
 
-// Minha Conta — PUT /me aceita name + email + telephone (CPF imutável; e-mail editável no autosserviço).
+/** Edição do próprio perfil (`PUT /me`). O CPF é imutável. */
 export type UpdateMeInput = Readonly<{
   name: string
   email: string
   telephone: string
 }>
 
-// Troca de senha autenticada.
+/** Troca de senha autenticada. */
 export type ChangePasswordInput = Readonly<{
   currentPassword: string
   newPassword: string
@@ -82,13 +86,6 @@ export const CpfFieldSchema = z
   .transform(onlyDigits)
   .refine((d) => d.length === 11, { error: 'cpf-invalid' })
 
-/** Telefone: aceita com/sem máscara; normaliza para 10–11 dígitos (fixo/celular). */
-export const TelephoneFieldSchema = z
-  .string()
-  .trim()
-  .transform(onlyDigits)
-  .refine((d) => d.length >= 10 && d.length <= 11, { error: 'telephone-invalid' })
-
 /** Formulário de inclusão de Usuário — campos VALIDADOS que vão ao POST /users (4 campos; compartilhado
  * com a edição). O checkbox "Aprovador em Massa" fica fora daqui (vive no estado do controller do create e
  * é lido direto pela page) para não acoplar a edição. */
@@ -96,6 +93,6 @@ export const UserFormSchema = z.object({
   name: z.string().trim().min(1).max(200),
   cpf: CpfFieldSchema,
   email: z.email(),
-  telephone: TelephoneFieldSchema,
+  telephone: TelephoneSchema,
 })
 export type UserFormValues = z.infer<typeof UserFormSchema>

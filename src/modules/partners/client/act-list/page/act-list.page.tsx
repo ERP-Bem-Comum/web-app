@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 
+import { RegistrationIssueBadge } from '#modules/partners/client/shared/registration-issue-notice.component.tsx'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { PlusIcon, initialsFrom, vars } from '#shared/ui/index.ts'
@@ -87,6 +88,7 @@ export function ActListPage(): ReactNode {
       header: t('partners.acts.columns.partner'),
       cell: (r) => (
         <BrandNameCell
+          note={r.pixKeyNeedsCorrection ? <RegistrationIssueBadge /> : null}
           name={r.corporateName}
           initials={initialsFrom(r.corporateName)}
           bg={AVATAR.bg}

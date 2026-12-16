@@ -22,6 +22,7 @@ export function mapItemToRow(item: ActListItem): ActRow {
     hasFinancialTransfer: item.hasFinancialTransfer,
     active: item.active,
     contractCount: item.contractCount,
+    pixKeyNeedsCorrection: item.pixKeyNeedsCorrection,
   }
 }
 
@@ -38,6 +39,6 @@ export const actListViewModel = {
 }
 
 export type { ActRow } from '#modules/partners/client/domain/act.types.ts'
-// A page (client-ui) consome a lista de áreas POR AQUI (boundary §XI não a deixa tocar `data/`).
+/** Listas reexportadas para a view, que não pode importar `client/data`. */
 export { OCCUPATION_AREAS } from '#modules/partners/client/data/model/act.model.ts'
 export type { OccupationArea } from '#modules/partners/client/data/model/act.model.ts'

@@ -72,11 +72,13 @@ export function SupplierEditPage(): ReactNode {
       <SupplierEditForm
         key={id}
         initial={state.initial}
+        issues={state.issues}
         categories={categories}
         canEditSensitive={canWrite}
         documentLocked={!canEditSensitive}
         running={updateCommand.running}
         errorTag={updateCommand.errorTag}
+        refusedPixKey={updateCommand.refusedPixKey}
         onSubmit={(values) => {
           updateCommand.execute(values)
         }}
@@ -87,7 +89,6 @@ export function SupplierEditPage(): ReactNode {
   )
 }
 
-// Cabeçalho "brand": voltar + título/subtítulo (usado nos estados loading/error).
 function EditHead({
   title,
   subtitle,

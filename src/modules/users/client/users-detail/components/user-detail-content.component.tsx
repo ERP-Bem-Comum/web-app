@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
-import { formatMask, unmask, type InputMask } from '#shared/ui/index.ts'
+import { formatMask, inputModeFor, unmask, type InputMask } from '#shared/ui/index.ts'
 import { Badge } from '#shared/ui/index.ts'
 import { UsersIcon } from '#shared/ui/icons/index.ts'
 import type { UserFormController } from '#modules/users/client/users-create/components/user-form.controller.ts'
@@ -16,6 +16,8 @@ import {
   field,
   fieldLabel,
   input,
+  controlError,
+  fieldError,
 } from '#shared/ui/brand/brand-form.css.ts'
 
 import { statusRow, readonlyRow, readonlyLabel } from './user-detail-content.css.ts'
@@ -29,12 +31,16 @@ export type UserDetailContentProps = Readonly<{
   massApproval: boolean
 }>
 
+/** Dados do usuário. "Aprovador em Massa" é só leitura, porque vem dos perfis de acesso. */
 export function UserDetailContent(props: UserDetailContentProps): ReactNode {
   const { controller: c, editing } = props
-  const invalid = (key: string): string | undefined =>
-    c.errors[key] === true ? t('users.form.invalid') : undefined
+  const invalid = (key: string): string | undefined => {
+    if (key === 'telephone') {
+      return c.telephoneError !== null ? t(`users.telephone.refusal.${c.telephoneError}`) : undefined
+    }
+    return c.errors[key] === true ? t('users.form.invalid') : undefined
+  }
 
-  // Campo de texto "brand" — só os campos de TEXTO (massApproval é boolean, tratado como badge read-only).
   const txt = (
     key: 'name' | 'cpf' | 'email' | 'telephone',
     label: string,
@@ -50,15 +56,16 @@ export function UserDetailContent(props: UserDetailContentProps): ReactNode {
         <input
           id={`ud-${key}`}
           type={opts?.type ?? 'text'}
-          className={input}
+          className={err !== undefined ? `${input} ${controlError}` : input}
+          aria-invalid={err !== undefined || undefined}
           value={display}
           disabled={!editing}
-          inputMode={opts?.mask !== undefined ? 'numeric' : undefined}
+          inputMode={opts?.mask !== undefined ? inputModeFor(opts.mask) : undefined}
           onChange={(e) => {
             c.setField(key, opts?.mask !== undefined ? unmask(e.target.value, opts.mask) : e.target.value)
           }}
         />
-        {err !== undefined ? <span className={readonlyLabel}>{err}</span> : null}
+        {err !== undefined ? <span className={fieldError}>{err}</span> : null}
       </div>
     )
   }
@@ -84,7 +91,6 @@ export function UserDetailContent(props: UserDetailContentProps): ReactNode {
           {txt('email', t('users.form.email'), { type: 'email' })}
           {txt('telephone', t('users.form.telephone'), { mask: 'phone' })}
 
-          {/* Aprovador em Massa — somente leitura (derivado dos perfis de acesso no backend). */}
           <div className={readonlyRow}>
             <span className={readonlyLabel}>{t('users.form.massApproval')}</span>
             <Badge variant={props.massApproval ? 'finished' : 'pending'} uppercase size="sm">

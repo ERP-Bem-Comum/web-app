@@ -6,6 +6,8 @@
  */
 import * as z from 'zod'
 
+import { CoreApiPixKeySchema } from './pix-key.schema.ts'
+
 const BankAccountDtoSchema = z.object({
   bank: z.string().trim(),
   agency: z.string().trim(),
@@ -13,35 +15,31 @@ const BankAccountDtoSchema = z.object({
   checkDigit: z.string().trim(),
 })
 
-const PixKeyDtoSchema = z.object({
-  keyType: z.enum(['cpf', 'cnpj', 'email', 'phone', 'random-key']),
-  key: z.string().trim(),
-})
-
 export const CoreApiActItemSchema = z.object({
   id: z.string().trim(),
   actNumber: z.string().trim(),
   name: z.string().trim(),
-  email: z.string().trim(), // tolerante na borda (core-api usa z.string())
+  email: z.string().trim(),
   cnpj: z.string().trim(),
   corporateName: z.string().trim(),
   fantasyName: z.string().trim(),
-  occupationArea: z.string().trim(), // tolerante: valor legado fora do enum não quebra
+  /** Texto livre: o core-api pode devolver valor legado fora do enum. */
+  occupationArea: z.string().trim(),
   legalRepresentative: z.string().trim(),
   startDate: z.string().trim(),
   endDate: z.string().trim(),
   hasFinancialTransfer: z.boolean(),
   bankAccount: BankAccountDtoSchema.nullable(),
-  pixKey: PixKeyDtoSchema.nullable(),
+  pixKey: CoreApiPixKeySchema.nullable(),
   active: z.boolean(),
   createdAt: z.string().trim(),
   updatedAt: z.string().trim(),
-  // Contratos ativos do parceiro (#46). `.catch(0)` tolera resposta sem o campo (fallback → 0).
+  /** Contratos ativos do parceiro (#46). Resposta sem o campo vira 0. */
   contractCount: z.int().nonnegative().catch(0),
 })
 export type CoreApiActItem = z.infer<typeof CoreApiActItemSchema>
 
-// Paginação legada do core-api (nestjs-typeorm-paginate) — mapeada p/ { page, limit, total } no Model.
+/** Paginação legada do core-api (nestjs-typeorm-paginate), convertida no Model em page, limit e total. */
 export const CoreApiActPaginationMetaSchema = z.object({
   itemCount: z.int(),
   totalItems: z.int(),
@@ -55,6 +53,5 @@ export const CoreApiActListSchema = z.object({
   meta: CoreApiActPaginationMetaSchema,
 })
 
-// O detalhe do Act tem o mesmo shape do item (a lista já entrega tudo).
 export const CoreApiActDetailSchema = CoreApiActItemSchema
 export type CoreApiActDetail = z.infer<typeof CoreApiActDetailSchema>

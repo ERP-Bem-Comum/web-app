@@ -55,6 +55,8 @@ export type SupplierFormProps = Readonly<{
   documentLocked?: boolean
   running: boolean
   errorTag: string | null
+  /** Aviso mostrado acima dos campos. */
+  notice?: ReactNode
   onCancel: () => void
   /** Botão "voltar" do cabeçalho "brand". Omitido (ex.: fluxo de edição) → sem botão de voltar. */
   onBack?: () => void
@@ -62,7 +64,7 @@ export type SupplierFormProps = Readonly<{
   title?: string
 }>
 
-// Wrapper de <select> "brand": appearance:none + chevron desenhado (o mock remove a seta nativa).
+/** Campo de seleção com a seta desenhada, porque a identidade visual remove a seta nativa. */
 function SelectControl({
   id,
   value,
@@ -96,12 +98,19 @@ function SelectControl({
   )
 }
 
+/**
+ * Formulário do fornecedor. Na pessoa física, Razão Social e Nome Fantasia somem (decisão da P.O., 02/10)
+ * e o que foi digitado volta se a pessoa retornar a PJ (#1022).
+ */
 export function SupplierForm(props: SupplierFormProps): ReactNode {
   const { controller: c } = props
   const isInvalid = (key: string): boolean => c.errors[key] === true
-  const invalidMsg = (key: string): string | null =>
-    c.errors[key] === true ? t('partners.suppliers.form.invalid') : null
-  // #1022: o documento, a máscara e os nomes da empresa seguem a chave PJ | PF.
+  const invalidMsg = (key: string): string | null => {
+    if (c.errors[key] !== true) return null
+    return key === 'pixKey.key' && c.pixKeyError !== null
+      ? t(`partners.pixKey.refusal.${c.pixKeyError}`)
+      : t('partners.suppliers.form.invalid')
+  }
   const isPF = c.state.personType === 'PF'
   const docMask = isPF ? 'cpf' : 'cnpj'
 
@@ -115,7 +124,6 @@ export function SupplierForm(props: SupplierFormProps): ReactNode {
     >
       <div className={scrollArea}>
         <div className={content}>
-          {/* Cabeçalho: voltar + título */}
           <div className={head}>
             {props.onBack !== undefined ? (
               <button type="button" className={backBtn} onClick={props.onBack} aria-label={t('common.back')}>
@@ -130,6 +138,8 @@ export function SupplierForm(props: SupplierFormProps): ReactNode {
               {t(props.errorTag)}
             </div>
           ) : null}
+
+          {props.notice}
 
           <section className={sectionCard}>
             <div className={sectionHeader}>
@@ -199,8 +209,6 @@ export function SupplierForm(props: SupplierFormProps): ReactNode {
                   ) : null}
                 </div>
 
-                {/* PF não tem Razão Social nem Nome Fantasia (#1022): os campos SOMEM (decisão da P.O.,
-                    02/10). O que foi digitado fica no estado e volta se a pessoa retornar a PJ. */}
                 {isPF ? null : (
                   <>
                     <div className={field}>
@@ -263,8 +271,6 @@ export function SupplierForm(props: SupplierFormProps): ReactNode {
                   ) : null}
                 </div>
 
-                {/* Avaliação de serviço + comentário (§1.6) — habilitados: o core-api aceita/retorna os 2
-                    campos (#32). Opcionais: "Sem avaliação" = null. */}
                 <div className={field}>
                   <label htmlFor="sup-rating" className={fieldLabel}>
                     {t('partners.suppliers.form.serviceRating')}
@@ -398,7 +404,6 @@ export function SupplierForm(props: SupplierFormProps): ReactNode {
                       onChange={(e) => {
                         if (isPixKeyType(e.target.value)) {
                           c.setField('pixKeyType', e.target.value)
-                          // Auto-preenche a chave com o dado correspondente do form (editável).
                           c.setField(
                             'pixKey',
                             derivePixKey(e.target.value, {
@@ -440,7 +445,6 @@ export function SupplierForm(props: SupplierFormProps): ReactNode {
         </div>
       </div>
 
-      {/* Barra de ações fixa */}
       <div className={actionbar}>
         <div className={actionbarInner}>
           <button type="button" className={btnGhost} onClick={props.onCancel}>

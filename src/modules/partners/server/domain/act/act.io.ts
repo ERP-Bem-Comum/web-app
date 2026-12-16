@@ -3,9 +3,9 @@
  * em `../../adapters/act.io-schemas.ts` (a borda). Nomes/valores alinhados ao contrato REAL do core-api
  * (`/api/v1/acts/*`, #32): Acordo de Cooperação Técnica institucional (CNPJ + vigência + repasse).
  */
+import type { StoredPixKey } from '#shared/payment/pix-key.ts'
 import type { BankAccount, PixKey, OccupationArea } from './act.types.ts'
 
-// ── Input (validado na server fn pelos schemas em adapters) ─────────────────────
 export interface ListActsInput {
   search?: string
   active?: boolean
@@ -29,8 +29,10 @@ export interface CreateActInput {
   fantasyName: string
   occupationArea: OccupationArea
   legalRepresentative: string
-  startDate: string // YYYY-MM-DD
-  endDate: string // YYYY-MM-DD (> startDate)
+  /** Data no formato AAAA-MM-DD. */
+  startDate: string
+  /** Data no formato AAAA-MM-DD, depois do início. */
+  endDate: string
   hasFinancialTransfer: boolean
   bankAccount: BankAccount | null
   pixKey: PixKey | null
@@ -46,7 +48,6 @@ export interface ReactivateActInput {
   id: string
 }
 
-// ── Model (o que a UI consome) ─────────────────────────────────────────────────
 export type ActListItem = Readonly<{
   id: string
   actNumber: string
@@ -54,10 +55,13 @@ export type ActListItem = Readonly<{
   email: string
   corporateName: string
   fantasyName: string
-  occupationArea: string // tolerante: o core-api emite string (valores legados possíveis); a UI mapeia p/ label
+  /** Texto livre: o core-api pode devolver valor legado fora do enum. */
+  occupationArea: string
   hasFinancialTransfer: boolean
   active: boolean
   contractCount: number
+  /** O core-api aponta que a chave Pix gravada precisa de correção. */
+  pixKeyNeedsCorrection: boolean
 }>
 
 export type ActDetail = ActListItem &
@@ -67,7 +71,7 @@ export type ActDetail = ActListItem &
     startDate: string
     endDate: string
     bankAccount: BankAccount | null
-    pixKey: PixKey | null
+    pixKey: StoredPixKey | null
     createdAt: string
     updatedAt: string
   }>

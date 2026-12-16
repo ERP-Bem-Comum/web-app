@@ -6,8 +6,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 
 import { useCurrentUser, safeRedirect } from '#modules/auth/public-api/index.ts'
+import type { PixKey } from '#shared/payment/pix-key.ts'
 import { isOk } from '#shared/primitives/result.ts'
 import { can, grantedPermissions } from '#modules/partners/client/data/helpers/can.ts'
+import { refusedPixKey } from '#modules/partners/client/data/helpers/pix-key-refusal.ts'
 import type { ActWriteInput } from '#modules/partners/client/data/model/act.model.ts'
 
 import { actCreateViewModel } from './act-create.view-model.ts'
@@ -15,6 +17,8 @@ import { actCreateViewModel } from './act-create.view-model.ts'
 export type ActCreateCommand = Readonly<{
   running: boolean
   errorTag: string | null
+  /** Chave Pix que o servidor recusou no último envio. */
+  refusedPixKey: PixKey | null
   execute: (input: ActWriteInput) => void
 }>
 
@@ -33,7 +37,13 @@ export function useActCreateBinding(): ActCreateBinding {
     ...actCreateViewModel.mutation,
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: ['acts'] })
-      if (isOk(res)) void navigate({ to: safeRedirect(typeof search.returnTo === 'string' ? search.returnTo : undefined, '/parceiros/atos') })
+      if (isOk(res))
+        void navigate({
+          to: safeRedirect(
+            typeof search.returnTo === 'string' ? search.returnTo : undefined,
+            '/parceiros/atos',
+          ),
+        })
     },
   })
 
@@ -50,6 +60,7 @@ export function useActCreateBinding(): ActCreateBinding {
     createCommand: {
       running: mutation.isPending,
       errorTag,
+      refusedPixKey: refusedPixKey(mutation, mutation.variables?.pixKey),
       execute: (input) => {
         mutation.mutate(input)
       },

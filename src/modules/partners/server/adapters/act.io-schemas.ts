@@ -6,6 +6,7 @@
  */
 import * as z from 'zod'
 
+import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
 import type * as D from '../domain/act/act.io.ts'
 
 const OccupationAreaSchema = z.enum(['PARC', 'DDI', 'DCE', 'EPV'])
@@ -15,11 +16,6 @@ const BankAccountSchema = z.object({
   agency: z.string().trim().min(1).max(20),
   accountNumber: z.string().trim().min(1).max(30),
   checkDigit: z.string().trim().max(5),
-})
-
-const PixKeySchema = z.object({
-  keyType: z.enum(['cpf', 'cnpj', 'email', 'phone', 'random-key']),
-  key: z.string().trim().min(1).max(140),
 })
 
 export const ListActsInputSchema = z.object({
@@ -34,8 +30,10 @@ export const ListActsInputSchema = z.object({
 
 export const GetActInputSchema = z.object({ id: z.string().trim().min(1).max(64) })
 
-// Regra de repasse + vigência. U2: comparação de datas como string ISO `YYYY-MM-DD` (lexicográfico =
-// cronológico); MESMA forma usada no controller da UI.
+/**
+ * Regra de repasse e de vigência. As datas AAAA-MM-DD são comparadas como texto, na mesma forma do
+ * formulário.
+ */
 const refineAct = (
   data: {
     hasFinancialTransfer: boolean
@@ -59,13 +57,14 @@ export const CreateActInputSchema = z
     actNumber: z.string().trim().min(1).max(120),
     name: z.string().trim().min(1).max(200),
     email: z.email(),
-    cnpj: z.string().trim().min(14).max(18), // aceita máscara; o client normaliza p/ 14 dígitos
+    /** Aceita máscara; o client do core-api normaliza para 14 caracteres. */
+    cnpj: z.string().trim().min(14).max(18),
     corporateName: z.string().trim().min(1).max(200),
     fantasyName: z.string().trim().min(1).max(200),
     occupationArea: OccupationAreaSchema,
     legalRepresentative: z.string().trim().min(1).max(200),
-    startDate: z.iso.date(), // YYYY-MM-DD
-    endDate: z.iso.date(), // YYYY-MM-DD
+    startDate: z.iso.date(),
+    endDate: z.iso.date(),
     hasFinancialTransfer: z.boolean(),
     bankAccount: BankAccountSchema.nullable().default(null),
     pixKey: PixKeySchema.nullable().default(null),

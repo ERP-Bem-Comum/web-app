@@ -21,6 +21,7 @@ export function FinancierCreatePage(): ReactNode {
   const { createCommand } = useFinancierCreateBinding()
   const [pending, setPending] = useState<FinancierFormValues | null>(null)
   const controller = useFinancierFormController({
+    refusedPixKey: createCommand.refusedPixKey,
     onSubmit: (values) => {
       setPending(values)
     },

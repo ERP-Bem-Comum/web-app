@@ -20,6 +20,7 @@ const item: SupplierListItem = {
   serviceCategory: 'Limpeza',
   activation: 'active',
   contractCount: 0,
+  pixKeyNeedsCorrection: false,
 }
 
 describe('supplier-list.view-model — pessoa física (#1022)', () => {
@@ -53,6 +54,7 @@ describe('supplier-list.view-model', () => {
       serviceCategory: 'Limpeza',
       activation: 'active',
       contractCount: 0,
+      pixKeyNeedsCorrection: false,
     })
   })
 

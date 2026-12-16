@@ -7,6 +7,15 @@
  */
 import * as z from 'zod'
 
+import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
+import {
+  PIX_KEY_TYPES,
+  isPixKeyType,
+  type PixKey,
+  type PixKeyType,
+  type StoredPixKey,
+} from '#shared/payment/pix-key.ts'
+
 import { normalizeCnpj, isValidCnpjFormat } from '#shared/document/cnpj.ts'
 import { normalizeCpf, isValidCpf } from '#shared/document/cpf.ts'
 
@@ -19,12 +28,8 @@ export type PersonType = (typeof PERSON_TYPES)[number]
 
 export const isPersonType = (v: string): v is PersonType => (PERSON_TYPES as readonly string[]).includes(v)
 
-/** Tipos de chave PIX aceitos pelo contrato do core-api (client). FONTE ÚNICA: `type`, `z.enum` e a
- * lista de `<option>` derivam daqui — `as const` evita drift entre as 4 materializações anteriores. */
-export const PIX_KEY_TYPES = ['cpf', 'cnpj', 'email', 'phone', 'random-key'] as const
-export type PixKeyType = (typeof PIX_KEY_TYPES)[number]
-
-export const isPixKeyType = (v: string): v is PixKeyType => (PIX_KEY_TYPES as readonly string[]).includes(v)
+export { PIX_KEY_TYPES, isPixKeyType }
+export type { PixKeyType }
 
 /** Níveis de avaliação de serviço (§1.6). Enum FIXO no front (D1) — não consome GET /service-ratings.
  *  `null` = sem avaliação (D2). FONTE ÚNICA: `type`, `z.enum` e a lista de `<option>` derivam daqui. */
@@ -41,31 +46,30 @@ export type BankAccount = Readonly<{
   checkDigit: string
 }>
 
-export type SupplierPixKey = Readonly<{
-  keyType: PixKeyType
-  key: string
-}>
+export type SupplierPixKey = PixKey
 
 export type SupplierListItem = Readonly<{
   id: string
   name: string
   email: string
-  // CPF (11) ou CNPJ (14), sem máscara.
+  /** CPF (11) ou CNPJ (14), sem máscara. */
   document: string
   personType: PersonType
-  // `null` na pessoa física.
+  /** `null` na pessoa física. */
   corporateName: string | null
   fantasyName: string | null
   serviceCategory: string
   activation: ActivationStatus
   contractCount: number
+  /** O core-api aponta que a chave Pix gravada precisa de correção. */
+  pixKeyNeedsCorrection: boolean
 }>
 
 export type SupplierDetail = SupplierListItem &
   Readonly<{
     bankAccount: BankAccount | null
-    pixKey: SupplierPixKey | null
-    // Avaliação de serviço (§1.6) — null = sem avaliação (D2).
+    pixKey: StoredPixKey | null
+    /** Avaliação de serviço (§1.6); `null` é sem avaliação. */
     serviceRating: ServiceRating | null
     ratingComment: string | null
   }>
@@ -75,11 +79,10 @@ export type SupplierListResponse = Readonly<{
   meta: Readonly<{ page: number; limit: number; total: number }>
 }>
 
-// ── Inputs enviados pelo repository (a server fn valida no server) ──
 export type SupplierListInput = Readonly<{
   search?: string
   active?: boolean
-  // mutável: a server fn (Zod) espera string[]; é input efêmero, não estado.
+  /** Mutável porque a server function espera `string[]`. */
   categories?: string[]
   order: 'ASC' | 'DESC'
   page: number
@@ -88,21 +91,20 @@ export type SupplierListInput = Readonly<{
 
 export type SupplierWriteInput = Readonly<{
   name: string
-  // `null` na pessoa física (o core-api recusa PF com esses campos preenchidos).
+  /** `null` na pessoa física, que o core-api recusa com este campo preenchido. */
   corporateName: string | null
   fantasyName: string | null
   email: string
-  // CPF ou CNPJ, sem máscara.
+  /** CPF (11) ou CNPJ (14), sem máscara. */
   document: string
   serviceCategory: string
   bankAccount: BankAccount | null
   pixKey: SupplierPixKey | null
-  // Avaliação de serviço (§1.6) — null = sem avaliação (D2).
+  /** Avaliação de serviço (§1.6); `null` é sem avaliação. */
   serviceRating: ServiceRating | null
   ratingComment: string | null
 }>
 
-// ── Schema do formulário (validação na borda do cliente) ──
 /** CNPJ (Serpro/2026): aceita com/sem máscara; normaliza p/ 14 alfanuméricos maiúsculos e valida formato. */
 export const CnpjFieldSchema = z
   .string()
@@ -115,11 +117,6 @@ export const BankAccountFormSchema = z.object({
   agency: z.string().trim().min(1).max(20),
   accountNumber: z.string().trim().min(1).max(30),
   checkDigit: z.string().trim().max(5),
-})
-
-export const PixKeyFormSchema = z.object({
-  keyType: z.enum(PIX_KEY_TYPES),
-  key: z.string().trim().min(1).max(140),
 })
 
 const NAME_MAX = 200
@@ -141,9 +138,8 @@ export const SupplierFormSchema = z
     document: z.string().trim(),
     serviceCategory: z.string().trim().min(1).max(80),
     bankAccount: BankAccountFormSchema.nullable().default(null),
-    pixKey: PixKeyFormSchema.nullable().default(null),
-    // Avaliação de serviço (§1.6) — opcionais; null = sem avaliação (D2). Comentário só faz sentido com
-    // nível, mas não obrigamos (defesa no backend); o textarea vira null quando vazio.
+    pixKey: PixKeySchema.nullable().default(null),
+    /** `null` é sem avaliação. O comentário não exige nível. */
     serviceRating: z.enum(SERVICE_RATINGS).nullable().default(null),
     ratingComment: z.string().trim().max(500).nullable().default(null),
   })

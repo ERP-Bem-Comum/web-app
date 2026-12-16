@@ -31,6 +31,7 @@
     "typecheck": "tsc --noEmit",
     "verify": "pnpm typecheck && pnpm lint && pnpm test",
     "prepare": "husky",
+    "bdd:flow": "node scripts/bdd/generate-flows.ts",
     "test": "node --test \"tests/**/*.test.ts\"",
     "test:watch": "node --test --watch \"tests/**/*.test.ts\"",
     "test:dom": "vitest run",

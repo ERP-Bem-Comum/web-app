@@ -335,6 +335,15 @@ describe('toPreviewView — a pendência nomeia o dado DAQUELA forma de pagament
     )
   })
 
+  for (const reason of ['malformed', 'unmappable']) {
+    it(`[135 @CT-107] PIX com a chave em motivo ${reason} diz que ela é inválida, não que falta`, () => {
+      assert.equal(
+        blocked('pix', 'pix-key', reason)?.pendencyTag,
+        'financial.remittance.preview.pendency.invalidPixKey',
+      )
+    })
+  }
+
   it('PIX aponta a chave, não a conta', () => {
     assert.equal(
       blocked('pix', 'pix-key')?.pendencyTag,

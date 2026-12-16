@@ -40,6 +40,7 @@ const detail = (p: Pwd | undefined): CollaboratorDetail => ({
   registration: 'complete',
   activation: 'active',
   contractCount: 0,
+  pixKeyNeedsCorrection: false,
   cpf: '12345678901',
   startOfContract: '2024-01-01T00:00:00.000Z',
   employmentRelationship: 'CLT',

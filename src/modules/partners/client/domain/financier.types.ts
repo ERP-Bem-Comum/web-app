@@ -16,6 +16,7 @@ export type FinancierRow = Readonly<{
   telephone: string
   activation: ActivationStatus
   contractCount: number
+  pixKeyNeedsCorrection: boolean
 }>
 
 /** Ação de ciclo de vida no detalhe. */

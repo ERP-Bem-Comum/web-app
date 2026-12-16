@@ -4,6 +4,7 @@
  */
 import * as z from 'zod'
 
+import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
 import type * as D from '../domain/financier/financier.io.ts'
 
 export const ListFinanciersInputSchema = z.object({
@@ -16,27 +17,22 @@ export const ListFinanciersInputSchema = z.object({
 
 export const GetFinancierInputSchema = z.object({ id: z.string().trim().min(1).max(64) })
 
-// Payment-target (banco/PIX) — opcionais (#40), mesmo shape do Fornecedor.
 const BankAccountInputSchema = z.object({
   bank: z.string().trim().min(1).max(20),
   agency: z.string().trim().min(1).max(20),
   accountNumber: z.string().trim().min(1).max(30),
   checkDigit: z.string().trim().max(5),
 })
-const PixKeyInputSchema = z.object({
-  keyType: z.enum(['cpf', 'cnpj', 'email', 'phone', 'random-key']),
-  key: z.string().trim().min(1).max(140),
-})
-
 export const CreateFinancierInputSchema = z.object({
   name: z.string().trim().min(1).max(200),
   corporateName: z.string().trim().min(1).max(200),
   legalRepresentative: z.string().trim().min(1).max(200),
-  cnpj: z.string().trim().min(14).max(18), // aceita máscara; o client normaliza p/ 14 dígitos
+  /** Aceita máscara; o client do core-api normaliza para 14 caracteres. */
+  cnpj: z.string().trim().min(14).max(18),
   telephone: z.string().trim().min(1).max(20),
   address: z.string().trim().min(1).max(300),
   bankAccount: BankAccountInputSchema.nullable(),
-  pixKey: PixKeyInputSchema.nullable(),
+  pixKey: PixKeySchema.nullable(),
 })
 
 export const UpdateFinancierInputSchema = CreateFinancierInputSchema.extend({

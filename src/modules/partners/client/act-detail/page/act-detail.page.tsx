@@ -7,6 +7,9 @@
 import { useState, type ReactNode } from 'react'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 
+import type { RegistrationIssue } from '#modules/partners/client/domain/registration-issues.ts'
+import { RegistrationIssueNotice } from '#modules/partners/client/shared/registration-issue-notice.component.tsx'
+import { focusField } from '#shared/ui/focus-field.ts'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { ChevronLeftIcon } from '#shared/ui/icons/index.ts'
@@ -89,6 +92,7 @@ export function ActDetailPage(): ReactNode {
     <DetailReady
       key={state.act.id}
       act={state.act}
+      issues={state.issues}
       editing={editing}
       canWrite={canWrite}
       statusCommand={statusCommand}
@@ -104,7 +108,6 @@ export function ActDetailPage(): ReactNode {
   )
 }
 
-// Cabeçalho "brand": voltar + título/subtítulo.
 function DetailHead({
   title,
   subtitle,
@@ -129,6 +132,7 @@ function DetailHead({
 
 type DetailReadyProps = Readonly<{
   act: ActDetail
+  issues: readonly RegistrationIssue[]
   editing: boolean
   canWrite: boolean
   statusCommand: ActStatusCommand
@@ -143,6 +147,7 @@ function DetailReady(props: DetailReadyProps): ReactNode {
   const [confirming, setConfirming] = useState(false)
   const [pendingEdit, setPendingEdit] = useState<ActFormValues | null>(null)
   const c = useActFormController({
+    refusedPixKey: props.saveCommand.refusedPixKey,
     initial: detailToFormValues(act),
     onSubmit: (values) => {
       setPendingEdit(values)
@@ -166,6 +171,17 @@ function DetailReady(props: DetailReadyProps): ReactNode {
                 {t(errorTag)}
               </div>
             ) : null}
+
+            <RegistrationIssueNotice
+              issues={c.state.hasFinancialTransfer ? props.issues : []}
+              onFix={
+                props.canWrite
+                  ? () => {
+                      focusField('ad-pixKey', props.onEdit)
+                    }
+                  : undefined
+              }
+            />
 
             <ActDetailContent controller={c} editing={editing} active={act.active} />
           </div>

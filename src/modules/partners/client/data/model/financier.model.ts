@@ -10,19 +10,18 @@
  */
 import * as z from 'zod'
 
+import { type BankAccount, BankAccountFormSchema } from './supplier.model.ts'
+import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
 import {
-  type BankAccount,
-  type SupplierPixKey as PixKey,
-  type PixKeyType,
   PIX_KEY_TYPES,
   isPixKeyType,
-  BankAccountFormSchema,
-  PixKeyFormSchema,
-} from './supplier.model.ts'
+  type PixKey,
+  type PixKeyType,
+  type StoredPixKey,
+} from '#shared/payment/pix-key.ts'
 import { normalizeCnpj, isValidCnpjFormat } from '#shared/document/cnpj.ts'
 
 export type ActivationStatus = 'active' | 'inactive'
-// Reuso (DRY) dos tipos/enum de payment-target do Fornecedor (#40).
 export type { BankAccount, PixKey, PixKeyType }
 export { PIX_KEY_TYPES, isPixKeyType }
 
@@ -35,6 +34,8 @@ export type FinancierListItem = Readonly<{
   telephone: string
   activation: ActivationStatus
   contractCount: number
+  /** O core-api aponta que a chave Pix gravada precisa de correção. */
+  pixKeyNeedsCorrection: boolean
 }>
 
 export type FinancierDetail = FinancierListItem &
@@ -42,7 +43,7 @@ export type FinancierDetail = FinancierListItem &
     legalRepresentative: string
     address: string
     bankAccount: BankAccount | null
-    pixKey: PixKey | null
+    pixKey: StoredPixKey | null
   }>
 
 export type FinancierListResponse = Readonly<{
@@ -50,7 +51,6 @@ export type FinancierListResponse = Readonly<{
   meta: Readonly<{ page: number; limit: number; total: number }>
 }>
 
-// ── Inputs enviados pelo repository (a server fn valida no server) ──
 export type FinancierListInput = Readonly<{
   search?: string
   active?: boolean
@@ -70,7 +70,6 @@ export type FinancierWriteInput = Readonly<{
   pixKey: PixKey | null
 }>
 
-// ── Schema do formulário (validação na borda do cliente) ──
 /** CNPJ (Serpro/2026): aceita com/sem máscara; normaliza p/ 14 alfanuméricos maiúsculos e valida formato. */
 export const CnpjFieldSchema = z
   .string()
@@ -87,6 +86,6 @@ export const FinancierFormSchema = z.object({
   telephone: z.string().trim().min(1).max(20),
   address: z.string().trim().min(1).max(300),
   bankAccount: BankAccountFormSchema.nullable().default(null),
-  pixKey: PixKeyFormSchema.nullable().default(null),
+  pixKey: PixKeySchema.nullable().default(null),
 })
 export type FinancierFormValues = z.infer<typeof FinancierFormSchema>

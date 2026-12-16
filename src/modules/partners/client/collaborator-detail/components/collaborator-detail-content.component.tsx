@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
-import { formatMask, unmask, type InputMask } from '#shared/ui/index.ts'
+import { formatMask, inputModeFor, unmask, type InputMask } from '#shared/ui/index.ts'
 import { BankSelect, isUnknownBank } from '#shared/ui/brand/bank-select.component.tsx'
 import { BANK_LABELS, BANK_UNKNOWN_HINT } from '#modules/partners/client/shared/bank-select-labels.ts'
 import { derivePixKey } from '#modules/partners/client/domain/derive-pix-key.ts'
@@ -62,7 +62,7 @@ import {
 
 const t = createTranslator(ptBR)
 
-// Campos de TEXTO do form — os únicos que `txt`/`sel` desenham (os tipos de PcD são lista: checklist própria).
+/** Campos de texto do formulário. Os tipos de deficiência são lista e têm controle próprio. */
 type TextKey = {
   [K in keyof CollaboratorDetailFormState]: CollaboratorDetailFormState[K] extends string ? K : never
 }[keyof CollaboratorDetailFormState]
@@ -81,7 +81,7 @@ export type CollaboratorDetailContentProps = Readonly<{
   lockedPersonal?: LockedPersonalFields
 }>
 
-// Wrapper de <select> "brand": appearance:none + chevron desenhado (o mock remove a seta nativa).
+/** Campo de seleção com a seta desenhada, porque a identidade visual remove a seta nativa. */
 function SelectControl({
   id,
   value,
@@ -119,6 +119,16 @@ function SelectControl({
   )
 }
 
+/**
+ * Dados do colaborador, editáveis no modo de edição.
+ *
+ * Decisões da P.O.: o CPF não se edita depois do cadastro, nem com `collaborator:edit-sensitive` (05/10);
+ * o território pode ser substituído, mas não apagado; Identidade de Gênero fica por último nos dados
+ * pessoais, para o texto de "Outra" não empurrar os outros campos (16/10); a resposta de PcD incompleta
+ * continua aberta, e a completa trava (23/10).
+ *
+ * "Educação Infantil" saiu das opções, e quem já a tem gravada continua a vê-la (spec 126).
+ */
 export function CollaboratorDetailContent({
   controller: c,
   editing,
@@ -127,11 +137,14 @@ export function CollaboratorDetailContent({
   lockedPersonal,
 }: CollaboratorDetailContentProps): ReactNode {
   const isInvalid = (key: string): boolean => c.errors[key] === true
-  const invalidMsg = (key: string): string | null =>
-    c.errors[key] === true ? t('partners.collaborators.form.invalid') : null
+  const invalidMsg = (key: string): string | null => {
+    if (c.errors[key] !== true) return null
+    return key === 'pixKey.key' && c.pixKeyError !== null
+      ? t(`partners.pixKey.refusal.${c.pixKeyError}`)
+      : t('partners.collaborators.form.invalid')
+  }
 
-  // Campo de texto. `readOnly` força desabilitado (ex.: CPF travado); senão segue `editing`.
-  // `errorKey` liga o campo ao erro de validação do controller (banco/PIX spec 120, território spec 121).
+  /** Campo de texto. `readOnly` o mantém desabilitado em edição; `errorKey` o liga ao erro do controller. */
   const txt = (
     key: TextKey,
     label: string,
@@ -161,7 +174,7 @@ export function CollaboratorDetailContent({
           placeholder={opts?.placeholder}
           value={display}
           disabled={disabled}
-          inputMode={opts?.mask !== undefined ? 'numeric' : undefined}
+          inputMode={opts?.mask !== undefined ? inputModeFor(opts.mask) : undefined}
           onChange={(e) => {
             c.setField(key, opts?.mask !== undefined ? unmask(e.target.value, opts.mask) : e.target.value)
           }}
@@ -216,7 +229,7 @@ export function CollaboratorDetailContent({
     )
   }
 
-  // Dado pessoal já gravado (spec 124): mesmo tratamento do CPF — desativado e dizendo o porquê. Vazio segue livre.
+  /** Trava e explica o dado pessoal já gravado (spec 124); vazio continua editável. */
   const immutable = (locked: boolean | undefined) =>
     locked === true
       ? { readOnly: true, lockedHint: t('partners.collaborators.form.personalLocked') }
@@ -235,12 +248,10 @@ export function CollaboratorDetailContent({
     { value: 'sim', label: t('partners.collaborators.detail.experience.yes') },
     { value: 'nao', label: t('partners.collaborators.detail.experience.no') },
   ]
-  // Raça: só as 5 categorias do IBGE (trim de PREFIRO_NAO_RESPONDER) — front-only, enum não muda.
   const raceOptions = RACES.filter((v) => v !== 'PREFIRO_NAO_RESPONDER').map((v) => ({
     value: v,
     label: t(`partners.collaborators.race.${v}`),
   }))
-  // "Educação Infantil" saiu do seletor (spec 126); quem já tem o valor gravado continua vendo ele.
   const educationOptions = selectableWithCurrent(
     EDUCATION_LEVEL_OPTIONS,
     EDUCATION_LEVELS,
@@ -250,7 +261,6 @@ export function CollaboratorDetailContent({
     label: t(`partners.collaborators.education.${v}`),
   }))
   const foodOptions = FOOD_CATEGORIES.map((v) => ({ value: v, label: t(`partners.collaborators.food.${v}`) }))
-  // Identidade de Gênero substitui o antigo "Sexo (F/M)" na tela (spec 122). Opções na redação do cliente.
   const genderOptions = GENDER_IDENTITY_OPTIONS.map((v) => ({
     value: v,
     label: t(`partners.collaborators.gender.${v}`),
@@ -259,7 +269,6 @@ export function CollaboratorDetailContent({
     value: v,
     label: t(`partners.collaborators.detail.marital.${v}`),
   }))
-  // Pessoa com Deficiência (spec 131) — redação do cliente.
   const pwdAnswerOptions = PWD_ANSWERS.map((v) => ({
     value: v,
     label: t(`partners.collaborators.pwd.answer.${v}`),
@@ -294,9 +303,6 @@ export function CollaboratorDetailContent({
               t('partners.collaborators.form.employmentRelationship'),
               vinculoOptions,
             )}
-            {/* CPF travado no detalhe (decisão da P.O., 05/10): é a identidade do colaborador e não se edita
-                depois do cadastro — nem por quem tem `collaborator:edit-sensitive`. O save segue enviando o CPF
-                original, que o PUT total exige. */}
             {txt('cpf', t('partners.collaborators.form.cpf'), {
               mask: 'cpf',
               readOnly: true,
@@ -306,8 +312,6 @@ export function CollaboratorDetailContent({
         </div>
       </section>
 
-      {/* Território (#42) — editável no modo Editar (spec 121, core-api#1053), em pré-cadastrado e
-          cadastrado. Substituir pode; apagar não (decisão da P.O.) — esvaziar os dois marca o grupo. */}
       <section className={sectionCard}>
         <div className={sectionHeader}>
           <span className={sectionIcon}>
@@ -330,9 +334,6 @@ export function CollaboratorDetailContent({
         </div>
       </section>
 
-      {/* Dados Bancários + PIX (#40) — editáveis no modo Editar (spec 120, core-api#1029), como no
-          Fornecedor. Banco pelo CÓDIGO (a remessa CNAB precisa dos 3 dígitos). Fora do modo Editar
-          ficam somente leitura (vazios quando o colaborador não tem payment-target). */}
       <section className={sectionCard}>
         <div className={sectionHeader}>
           <span className={sectionIcon}>
@@ -395,7 +396,6 @@ export function CollaboratorDetailContent({
                 onChange={(e) => {
                   if (isPixKeyType(e.target.value)) {
                     c.setField('pixKeyType', e.target.value)
-                    // A chave vem do dado correspondente do colaborador (CPF travado → sempre o do cadastro).
                     c.setField(
                       'pixKey',
                       derivePixKey(e.target.value, {
@@ -421,7 +421,6 @@ export function CollaboratorDetailContent({
 
       {showComplete ? (
         <>
-          {/* Bloco 1 — Dados Pessoais. Sexo/Estado Civil/Experiência(duração) = GATED (ticket PROFILE-FIELDS). */}
           <section className={sectionCard}>
             <div className={sectionHeader}>
               <span className={sectionIcon}>
@@ -455,8 +454,6 @@ export function CollaboratorDetailContent({
                   'publicSectorExperienceDuration',
                   t('partners.collaborators.detail.field.experienceDuration'),
                 )}
-                {/* Identidade de Gênero fica por ÚLTIMO (P.O., 16/10): o texto de "Outra" (core-api#1054)
-                    entra na vaga ao lado sem empurrar nenhum campo da seção, e chega com um destaque. */}
                 {sel(
                   'genderIdentity',
                   t('partners.collaborators.detail.field.genderIdentity'),
@@ -473,7 +470,6 @@ export function CollaboratorDetailContent({
             </div>
           </section>
 
-          {/* Bloco 2 — Informações Familiares. */}
           <section className={sectionCard}>
             <div className={sectionHeader}>
               <span className={sectionIcon}>
@@ -492,7 +488,6 @@ export function CollaboratorDetailContent({
             </div>
           </section>
 
-          {/* Bloco 3 — Saúde e Acessibilidade. PCD = GATED. */}
           <section className={sectionCard}>
             <div className={sectionHeader}>
               <span className={sectionIcon}>
@@ -508,9 +503,6 @@ export function CollaboratorDetailContent({
                   'foodCategoryDescription',
                   t('partners.collaborators.detail.field.foodCategoryDescription'),
                 )}
-                {/* Pessoa com Deficiência (spec 131): tipos só com "Sim"; o texto só com "Outra" (molde de
-                    Identidade de Gênero). Trava quando a resposta gravada está COMPLETA; incompleta segue
-                    aberta para completar (P.O., 23/10). */}
                 {sel(
                   'pwdAnswer',
                   t('partners.collaborators.detail.field.pwdAnswer'),
@@ -530,7 +522,6 @@ export function CollaboratorDetailContent({
                       if (type !== undefined)
                         c.setField('pwdTypes', togglePwdType(c.state.pwdTypes, type, checked))
                     }}
-                    // O texto de "Outra" entra na MESMA linha das opções (P.O., 23/10).
                     trailing={
                       c.state.pwdTypes.includes(PWD_TYPE_OTHER)
                         ? txt(
@@ -546,7 +537,6 @@ export function CollaboratorDetailContent({
             </div>
           </section>
 
-          {/* Bloco 4 — Informações Contratuais. */}
           <section className={sectionCard}>
             <div className={sectionHeader}>
               <span className={sectionIcon}>
@@ -564,7 +554,6 @@ export function CollaboratorDetailContent({
             </div>
           </section>
 
-          {/* Fim — Biografia + Contato de emergência. */}
           <section className={sectionCard}>
             <div className={sectionHeader}>
               <span className={sectionIcon}>

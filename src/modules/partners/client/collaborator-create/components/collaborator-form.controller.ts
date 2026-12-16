@@ -5,6 +5,9 @@
  */
 import { useCallback, useState } from 'react'
 
+import { revisePixKey, type PixKey, type PixKeyError } from '#shared/payment/pix-key.ts'
+import { isErr } from '#shared/primitives/result.ts'
+import { pixKeyFeedback } from '#modules/partners/client/data/helpers/pix-key-refusal.ts'
 import {
   CollaboratorFormSchema,
   type CollaboratorFormValues,
@@ -13,7 +16,7 @@ import {
 
 export type { CollaboratorFormValues } from '#modules/partners/client/data/model/collaborator.model.ts'
 export type { PixKeyType } from '#modules/partners/client/data/model/collaborator.model.ts'
-// A view (client-ui) consome as listas de enum POR AQUI — o boundary §XI não a deixa tocar `data/`.
+/** Listas e tipos reexportados para a view, que não pode importar `client/data`. */
 export {
   OCCUPATION_AREAS,
   EMPLOYMENT_RELATIONSHIPS,
@@ -31,9 +34,9 @@ export type CollaboratorFormState = Readonly<{
   role: string
   startOfContract: string
   employmentRelationship: string
-  uf: string // '' = sem UF
+  /** Sigla da UF; vazio é sem UF. */
+  uf: string
   municipality: string
-  // Banco/PIX (#40) — create-only.
   bank: string
   agency: string
   accountNumber: string
@@ -86,27 +89,32 @@ function stateFromValues(v: CollaboratorFormValues | undefined): CollaboratorFor
 export type CollaboratorFormController = Readonly<{
   state: CollaboratorFormState
   errors: CollaboratorFormErrors
+  /** Motivo da recusa da chave Pix no último envio. */
+  pixKeyError: PixKeyError | null
   setField: <K extends keyof CollaboratorFormState>(key: K, value: CollaboratorFormState[K]) => void
   submit: () => void
 }>
 
 export function useCollaboratorFormController(
-  opts: Readonly<{ initial?: CollaboratorFormValues; onSubmit: (values: CollaboratorFormValues) => void }>,
+  opts: Readonly<{
+    initial?: CollaboratorFormValues
+    /** Chave Pix que o servidor recusou no último envio. */
+    refusedPixKey?: PixKey | null
+    onSubmit: (values: CollaboratorFormValues) => void
+  }>,
 ): CollaboratorFormController {
   const [state, setState] = useState<CollaboratorFormState>(() => stateFromValues(opts.initial))
   const [errors, setErrors] = useState<CollaboratorFormErrors>({})
+  const [pixKeyError, setPixKeyError] = useState<PixKeyError | null>(null)
 
   const setField = useCallback<CollaboratorFormController['setField']>((key, value) => {
     setState((s) => ({ ...s, [key]: value }))
   }, [])
 
   const submit = useCallback(() => {
-    // Território (#42): UF/município vazios → null; objeto null quando ambos vazios.
     const uf = state.uf.trim() !== '' ? state.uf.trim() : null
     const municipality = state.municipality.trim() !== '' ? state.municipality.trim() : null
     const territory = uf === null && municipality === null ? null : { uf, municipality }
-    // Banco/PIX (#40): presença inferida do que foi preenchido (sem checkbox). Banco parcial cai no
-    // schema (campos min(1)) e bloqueia o submit. Espelha o Fornecedor.
     const hasBank = [state.bank, state.agency, state.accountNumber, state.checkDigit].some(
       (v) => v.trim() !== '',
     )
@@ -130,16 +138,28 @@ export function useCollaboratorFormController(
         : null,
       pixKey: hasPix ? { keyType: state.pixKeyType, key: state.pixKey } : null,
     }
+    const pixKey = revisePixKey(candidate.pixKey, opts.initial?.pixKey ?? null)
+    setPixKeyError(isErr(pixKey) ? pixKey.error : null)
     const parsed = CollaboratorFormSchema.safeParse(candidate)
-    if (!parsed.success) {
+    if (!parsed.success || isErr(pixKey)) {
       const next: Record<string, boolean> = {}
-      for (const issue of parsed.error.issues) next[issue.path.join('.')] = true
+      for (const issue of parsed.error?.issues ?? []) next[issue.path.join('.')] = true
+      if (isErr(pixKey)) next['pixKey.key'] = true
       setErrors(next)
       return
     }
     setErrors({})
-    opts.onSubmit(parsed.data)
+    opts.onSubmit({ ...parsed.data, pixKey: pixKey.value })
   }, [state, opts])
 
-  return { state, errors, setField, submit }
+  const feedback = pixKeyFeedback(
+    { errors, pixKeyError },
+    {
+      informed: { keyType: state.pixKeyType, key: state.pixKey },
+      stored: opts.initial?.pixKey ?? null,
+      refused: opts.refusedPixKey ?? null,
+    },
+  )
+
+  return { state, ...feedback, setField, submit }
 }

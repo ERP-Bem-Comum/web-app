@@ -19,6 +19,7 @@ const item: ActListItem = {
   hasFinancialTransfer: false,
   active: true,
   contractCount: 0,
+  pixKeyNeedsCorrection: false,
 }
 
 describe('act-list.view-model', () => {

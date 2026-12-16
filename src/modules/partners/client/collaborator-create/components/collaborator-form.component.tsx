@@ -61,7 +61,7 @@ export type CollaboratorFormProps = Readonly<{
   onBack: () => void
 }>
 
-// Wrapper de <select> "brand": appearance:none + chevron desenhado (o mock remove a seta nativa).
+/** Campo de seleção com a seta desenhada, porque a identidade visual remove a seta nativa. */
 function SelectControl({
   id,
   value,
@@ -98,8 +98,12 @@ function SelectControl({
 export function CollaboratorForm(props: CollaboratorFormProps): ReactNode {
   const { controller: c } = props
   const isInvalid = (key: string): boolean => c.errors[key] === true
-  const invalidMsg = (key: string): string | null =>
-    c.errors[key] === true ? t('partners.collaborators.form.invalid') : null
+  const invalidMsg = (key: string): string | null => {
+    if (c.errors[key] !== true) return null
+    return key === 'pixKey.key' && c.pixKeyError !== null
+      ? t(`partners.pixKey.refusal.${c.pixKeyError}`)
+      : t('partners.collaborators.form.invalid')
+  }
 
   return (
     <form
@@ -111,7 +115,6 @@ export function CollaboratorForm(props: CollaboratorFormProps): ReactNode {
     >
       <div className={scrollArea}>
         <div className={content}>
-          {/* Cabeçalho: voltar + título */}
           <div className={head}>
             <button type="button" className={backBtn} onClick={props.onBack} aria-label={t('common.back')}>
               <ChevronLeftIcon size={18} />
@@ -125,7 +128,6 @@ export function CollaboratorForm(props: CollaboratorFormProps): ReactNode {
             </div>
           ) : null}
 
-          {/* Pré-cadastro de colaborador(a) */}
           <section className={sectionCard}>
             <div className={sectionHeader}>
               <span className={sectionIcon}>
@@ -135,7 +137,6 @@ export function CollaboratorForm(props: CollaboratorFormProps): ReactNode {
             </div>
             <div className={sectionBody}>
               <div className={grid}>
-                {/* Ordem espelhando o print: Nome · Email · Área · Função · Início · Vínculo · CPF */}
                 <div className={`${field} ${colSpan2}`}>
                   <label htmlFor="collab-name" className={fieldLabel}>
                     {t('partners.collaborators.form.name')}
@@ -275,7 +276,6 @@ export function CollaboratorForm(props: CollaboratorFormProps): ReactNode {
             </div>
           </section>
 
-          {/* Território (#42) — UF (27 siglas) + município (texto livre). Opcionais. Entra no create. */}
           <section className={sectionCard}>
             <div className={sectionHeader}>
               <span className={sectionIcon}>
@@ -322,8 +322,6 @@ export function CollaboratorForm(props: CollaboratorFormProps): ReactNode {
             </div>
           </section>
 
-          {/* Dados bancários + PIX (#40) — opcionais. Presença inferida do preenchimento (sem checkbox);
-              banco parcial é bloqueado pelo schema. Espelha o Fornecedor. Create-only (o PUT omite). */}
           <section className={sectionCard}>
             <div className={sectionHeader}>
               <span className={sectionIcon}>
@@ -417,7 +415,6 @@ export function CollaboratorForm(props: CollaboratorFormProps): ReactNode {
                     onChange={(e) => {
                       if (isPixKeyType(e.target.value)) {
                         c.setField('pixKeyType', e.target.value)
-                        // Auto-preenche a chave com o dado correspondente do form (editável).
                         c.setField(
                           'pixKey',
                           derivePixKey(e.target.value, { document: c.state.cpf, email: c.state.email }),
@@ -455,7 +452,6 @@ export function CollaboratorForm(props: CollaboratorFormProps): ReactNode {
         </div>
       </div>
 
-      {/* Barra de ações fixa */}
       <div className={actionbar}>
         <div className={actionbarInner}>
           <button type="button" className={btnGhost} onClick={props.onCancel}>

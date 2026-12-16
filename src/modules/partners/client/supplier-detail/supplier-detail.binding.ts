@@ -5,15 +5,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useCurrentUser } from '#modules/auth/public-api/index.ts'
+import type { PixKey } from '#shared/payment/pix-key.ts'
 import { isOk } from '#shared/primitives/result.ts'
 import { can, grantedPermissions } from '#modules/partners/client/data/helpers/can.ts'
+import { refusedPixKey } from '#modules/partners/client/data/helpers/pix-key-refusal.ts'
 import { partnersErrorTag } from '#modules/partners/client/data/helpers/partners-error-tag.ts'
 import type { StatusAction } from '#modules/partners/client/domain/supplier.types.ts'
 import type { SupplierFormValues } from '#modules/partners/client/data/model/supplier.model.ts'
 import { serviceCategoriesQueryOptions } from '#modules/partners/client/supplier-list/supplier-list.query.ts'
 import { supplierUpdateMutationOptions } from '#modules/partners/client/supplier-edit/supplier-edit.mutation.ts'
 
-import { deriveDetailState, supplierDetailViewModel, type SupplierDetailState } from './supplier-detail.view-model.ts'
+import {
+  deriveDetailState,
+  supplierDetailViewModel,
+  type SupplierDetailState,
+} from './supplier-detail.view-model.ts'
 import { supplierStatusMutationOptions } from './supplier-status.mutation.ts'
 
 export type SupplierStatusCommand = Readonly<{
@@ -25,6 +31,8 @@ export type SupplierStatusCommand = Readonly<{
 export type SupplierSaveCommand = Readonly<{
   running: boolean
   errorTag: string | null
+  /** Chave Pix que o servidor recusou no último envio. */
+  refusedPixKey: PixKey | null
   execute: (values: SupplierFormValues) => void
 }>
 
@@ -96,6 +104,7 @@ export function useSupplierDetailBinding(id: string, onSaved?: () => void): Supp
     saveCommand: {
       running: saveMutation.isPending,
       errorTag: saveErrorTag,
+      refusedPixKey: refusedPixKey(saveMutation, saveMutation.variables?.pixKey),
       execute: (values) => {
         saveMutation.mutate({ ...values, id })
       },

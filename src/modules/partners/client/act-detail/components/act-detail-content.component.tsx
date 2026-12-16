@@ -38,7 +38,7 @@ export type ActDetailContentProps = Readonly<{
   active: boolean
 }>
 
-// Wrapper de <select> "brand": appearance:none + chevron desenhado (o mock remove a seta nativa).
+/** Campo de seleção com a seta desenhada, porque a identidade visual remove a seta nativa. */
 function SelectControl({
   id,
   value,
@@ -77,10 +77,13 @@ function SelectControl({
 
 export function ActDetailContent(props: ActDetailContentProps): ReactNode {
   const { controller: c, editing } = props
-  const invalidMsg = (key: string): string | null =>
-    c.errors[key] === true ? t('partners.acts.form.invalid') : null
+  const invalidMsg = (key: string): string | null => {
+    if (c.errors[key] !== true) return null
+    return key === 'pixKey.key' && c.pixKeyError !== null
+      ? t(`partners.pixKey.refusal.${c.pixKeyError}`)
+      : t('partners.acts.form.invalid')
+  }
 
-  // Só campos string do estado (exclui o boolean `hasFinancialTransfer` e o enum `pixKeyType`).
   type TextKey = {
     [K in keyof ActFormState]: ActFormState[K] extends string ? K : never
   }[keyof ActFormState]
@@ -207,9 +210,6 @@ export function ActDetailContent(props: ActDetailContentProps): ReactNode {
 
             {c.state.hasFinancialTransfer ? (
               <>
-                {/* Banco: seletor pelo código FEBRABAN, e não `txt`, porque o campo deixou de ser texto
-                    livre. Fora do modo de edição o seletor fica desabilitado, mas continua mostrando
-                    "237 · Bradesco" — o código sozinho não diz nada a quem está conferindo. */}
                 <div className={field}>
                   <label htmlFor="ad-bank" className={fieldLabel}>
                     {t('partners.acts.form.bank')}

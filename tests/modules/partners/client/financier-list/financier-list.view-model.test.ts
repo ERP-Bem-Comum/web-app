@@ -17,6 +17,7 @@ const item: FinancierListItem = {
   telephone: '1140000000',
   activation: 'active',
   contractCount: 0,
+  pixKeyNeedsCorrection: false,
 }
 
 describe('financier-list.view-model', () => {
@@ -31,6 +32,7 @@ describe('financier-list.view-model', () => {
       telephone: '1140000000',
       activation: 'active',
       contractCount: 0,
+      pixKeyNeedsCorrection: false,
     })
   })
 
