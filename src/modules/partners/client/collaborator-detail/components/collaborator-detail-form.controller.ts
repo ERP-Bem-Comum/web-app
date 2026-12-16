@@ -41,7 +41,6 @@ import {
   type PixKeyType,
 } from '#modules/partners/client/data/model/collaborator.model.ts'
 
-// Núcleo PURO dos campos da 2ª etapa — extraído p/ reuso pelo Autocadastro (#040) sem mudar comportamento.
 import {
   parseChildrenAges,
   formatChildrenAges,
@@ -59,7 +58,7 @@ import {
   type CollaboratorCompleteFieldsState,
 } from './collaborator-complete-fields.ts'
 
-// Re-export p/ a view burra (component) consumir os enums sem importar `data/` direto (boundary §XI).
+/** Listas e tipos reexportados para a view, que não pode importar `client/data`. */
 export {
   OCCUPATION_AREAS,
   EMPLOYMENT_RELATIONSHIPS,
@@ -83,15 +82,14 @@ export {
   BR_UF,
 }
 
-// Re-export dos helpers puros de "Idade dos filhos" (agora em `children-ages.ts`) — API estável p/ quem
-// já importava daqui (detail component + testes). Comportamento idêntico.
 export { parseChildrenAges, formatChildrenAges }
 
-// O estado do form do detalhe = os campos da 2ª etapa (núcleo puro reusável) + pré-cadastro + território
-// (editável, spec 121) + banco/PIX (editáveis, spec 120). `CollaboratorCompleteFieldsState` vem do módulo puro.
+/**
+ * Estado do formulário do detalhe: os campos da 2ª etapa, o pré-cadastro, o território (spec 121) e o
+ * destino de pagamento (spec 120).
+ */
 export type CollaboratorDetailFormState = CollaboratorCompleteFieldsState &
   Readonly<{
-    // pré-cadastro
     name: string
     email: string
     cpf: string
@@ -99,10 +97,10 @@ export type CollaboratorDetailFormState = CollaboratorCompleteFieldsState &
     role: string
     startOfContract: string
     employmentRelationship: string
-    // Território (#42) — editável no modo Editar (spec 121, core-api#1053). `uf` = sigla IBGE.
+    /** Sigla da UF no IBGE. */
     uf: string
     municipality: string
-    // Banco/PIX (#40) — editáveis no modo Editar (spec 120). `bank` = código COMPE (ou texto legado).
+    /** Código COMPE do banco, ou o texto livre do cadastro legado. */
     bank: string
     agency: string
     accountNumber: string
@@ -124,7 +122,7 @@ const fromDetail = (c: CollaboratorDetail): CollaboratorDetailFormState => ({
   cpf: c.cpf,
   occupationArea: c.occupationArea,
   role: c.role,
-  // Datas chegam do backend como ISO datetime (…T00:00:00.000Z); o form/`z.iso.date()` exige YYYY-MM-DD.
+  /** O core-api devolve data e hora em ISO; o formulário usa só AAAA-MM-DD. */
   startOfContract: c.startOfContract.slice(0, 10),
   employmentRelationship: c.employmentRelationship,
   rg: c.rg ?? '',
@@ -142,7 +140,6 @@ const fromDetail = (c: CollaboratorDetail): CollaboratorDetailFormState => ({
   education: c.education ?? '',
   biography: c.biography ?? '',
   experienceInThePublicSector: boolToTri(c.experienceInThePublicSector),
-  // Perfil completo (US2).
   sex: c.sex ?? '',
   maritalStatus: c.maritalStatus ?? '',
   publicSectorExperienceDuration: c.publicSectorExperienceDuration ?? '',
@@ -221,8 +218,10 @@ const hasBankData = (s: CollaboratorDetailFormState): boolean =>
   [s.bank, s.agency, s.accountNumber, s.checkDigit].some(filled)
 const hasPixData = (s: CollaboratorDetailFormState): boolean => filled(s.pixKey)
 
-// Agência: 4 dígitos + DV opcional, o mesmo critério do core-api (`^\d{4}(-?\d)?$`). O estado guarda só
-// dígitos (máscara), mas um valor legado pode chegar com hífen ("1234-5"): o hífen só vale na 5ª posição.
+/**
+ * Confere a agência com o critério do core-api: 4 dígitos e DV opcional. O valor legado pode trazer hífen,
+ * aceito só antes do DV.
+ */
 const isValidAgency = (v: string): boolean => {
   const digits = v.replace('-', '')
   if (!/^\d{4,5}$/.test(digits)) return false
@@ -366,23 +365,25 @@ export function useCollaboratorDetailFormController(
       name: state.name.trim(),
       email: state.email.trim(),
       cpf: state.cpf.trim(),
-      // valores vêm do <select> dos enums — cast seguro (são membros do enum). Validação real no server.
       occupationArea: state.occupationArea as OccupationArea,
       role: state.role.trim(),
       startOfContract: state.startOfContract,
       employmentRelationship: state.employmentRelationship as EmploymentRelationship,
-      // Território (spec 121, core-api#1053) e banco/PIX (spec 120, core-api#1029): objeto substitui,
-      // `null` mantém o gravado.
+      /** Objeto substitui; `null` mantém o gravado (spec 121, core-api#1053). */
       territory: buildTerritory(state),
       ...paymentTarget,
       ...(isErr(pixKey) ? {} : { pixKey: pixKey.value }),
-      // RG, nascimento e raça (spec 124, core-api#1070): vão sempre — o backend preenche o que está vazio
-      // e trata o valor igual ao gravado como "mantém"; vazio → ausente → mantém.
+      /**
+       * RG, nascimento e raça vão sempre: o core-api preenche o vazio e mantém o igual (spec 124,
+       * core-api#1070).
+       */
       rg: blank(state.rg),
       dateOfBirth: blank(state.dateOfBirth),
       race: blank(state.race),
-      // PcD (spec 131): vai sempre que respondido — o core-api grava enquanto o gravado estiver vazio ou
-      // incompleto e trata o igual como "mantém"; sem resposta → ausente → mantém.
+      /**
+       * Vai sempre que respondido: o core-api grava enquanto o gravado estiver vazio ou incompleto (spec
+       * 131).
+       */
       pwd: buildPwdInput(state),
     }
   }, [state, initial])

@@ -28,16 +28,15 @@ export const GetSupplierInputSchema = z.object({ id: z.string().trim().min(1).ma
 export const CreateSupplierInputSchema = z.object({
   name: z.string().trim().min(1).max(200),
   email: z.email(),
-  // CPF (11) ou CNPJ (14), com ou sem máscara (até 18 = CNPJ mascarado); o client do core-api normaliza.
-  // A escolha CPF × CNPJ e o DV são do use-case (#1022).
+  /** CPF ou CNPJ, com ou sem máscara. A escolha entre os dois e o DV são do use-case (#1022). */
   document: z.string().trim().min(11).max(18),
-  // `null` na pessoa física; a coerência com o documento é do use-case.
+  /** `null` na pessoa física; a coerência com o documento é do use-case. */
   corporateName: z.string().trim().min(1).max(200).nullable(),
   fantasyName: z.string().trim().min(1).max(200).nullable(),
   serviceCategory: z.string().trim().min(1).max(80),
   bankAccount: BankAccountSchema.nullable().default(null),
   pixKey: PixKeySchema.nullable().default(null),
-  // Avaliação de serviço (§1.6) — enum FIXO (D1) + comentário; ambos opcionais (null = sem avaliação).
+  /** Avaliação de serviço (§1.6); `null` é sem avaliação. */
   serviceRating: z.enum(['RUIM', 'REGULAR', 'BOM', 'OTIMO']).nullable().default(null),
   ratingComment: z.string().trim().max(500).nullable().default(null),
 })

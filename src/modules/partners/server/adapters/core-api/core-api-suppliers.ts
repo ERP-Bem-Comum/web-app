@@ -30,25 +30,23 @@ import {
   type CoreApiSupplierItem,
 } from './supplier.schema.ts'
 
-// Exportado p/ teste (supplier-individual.test), no padrão do `core-api-acts`.
+/** Códigos de erro do core-api e o erro de parceiros correspondente. */
 export const SLUG_TO_ERROR: Partial<Record<string, PartnersError>> = {
   unauthorized: 'unauthorized',
   forbidden: 'forbidden',
   'invalid-pix-key': 'invalid-pix-key',
   'invalid-service-category': 'invalid-service-category',
-  // Fornecedor PF (#1022): documento que não é CPF nem CNPJ válido (422) e documento já cadastrado (409).
+  /** Documento que não é CPF nem CNPJ válido (422, #1022). */
   'invalid-supplier-document': 'invalid-supplier-document',
   'register-supplier-document-duplicate': 'supplier-document-duplicate',
   'edit-supplier-document-duplicate': 'supplier-document-duplicate',
   'supplier-document-duplicate': 'supplier-document-duplicate',
-  // PF com razão social/nome fantasia (422). A UI não envia esses campos na PF (defesa).
   'supplier-corporate-name-not-allowed-for-pf': 'validation',
   'supplier-fantasy-name-not-allowed-for-pf': 'validation',
-  // Avaliação de serviço (§1.6): nível fora do enum → 422. A UI já restringe ao enum (defesa).
   'invalid-service-rating': 'validation',
 }
 
-// Níveis canônicos de avaliação (§1.6, D1). Leitura TOLERANTE (D2): valor desconhecido/null → null.
+/** Níveis de avaliação (§1.6). */
 const SERVICE_RATINGS = ['RUIM', 'REGULAR', 'BOM', 'OTIMO'] as const
 export const parseServiceRating = (raw: string | null | undefined): ServiceRating | null =>
   raw != null && (SERVICE_RATINGS as readonly string[]).includes(raw) ? (raw as ServiceRating) : null
@@ -94,8 +92,7 @@ const mapResponseError = async (response: Response): Promise<PartnersError> => {
 
 const activationFromApi = (active: boolean): ActivationStatus => (active ? 'active' : 'inactive')
 
-// Sem `personType` (core-api anterior à #1022), o tipo sai do documento: 11 dígitos = CPF. Nunca do
-// tipo de parceiro.
+/** Sem `personType`, de um core-api anterior à #1022, o tipo sai do documento: 11 dígitos é CPF. */
 const personTypeOf = (document: string): PersonType => (/^\d{11}$/.test(document) ? 'PF' : 'PJ')
 
 const itemToModel = (s: CoreApiSupplierItem): SupplierListItem => {
@@ -106,7 +103,6 @@ const itemToModel = (s: CoreApiSupplierItem): SupplierListItem => {
     email: s.email,
     document,
     personType: s.personType ?? personTypeOf(document),
-    // `""` também é ausência (o core-api trata branco como ausente).
     corporateName: s.corporateName === '' ? null : s.corporateName,
     fantasyName: s.fantasyName === '' ? null : s.fantasyName,
     serviceCategory: s.serviceCategory,
@@ -115,7 +111,7 @@ const itemToModel = (s: CoreApiSupplierItem): SupplierListItem => {
   }
 }
 
-// Exportado p/ teste (supplier-rating.test): leitura tolerante da avaliação (§1.6, D2).
+/** Converte o detalhe do core-api no Model. Avaliação desconhecida vira `null`. */
 export const detailToModel = (raw: unknown): Result<SupplierDetail, PartnersError> => {
   const parsed = CoreApiSupplierDetailSchema.safeParse(raw)
   if (!parsed.success) return err('server')
@@ -150,15 +146,14 @@ const buildListQuery = (input: ListSuppliersInput): string => {
   return p.toString()
 }
 
-// Normaliza o documento (CPF 11 / CNPJ 14, sem máscara) no corpo de escrita. Na PF, razão social/nome
-// fantasia vão `null`. Avaliação de serviço (§1.6): serviceRating/ratingComment vão como null quando sem
-// avaliação. Exportado p/ teste.
-//
-// ⚠️ TEMPORÁRIO (#1022): o documento vai em `document` E no alias deprecated `cnpj`, com o MESMO valor. O
-// core-api com a #1025 aceita os dois quando iguais; o core-api ANTERIOR só lê `cnpj` e recusaria (400) um
-// corpo sem ele — o que quebraria o cadastro de QUALQUER fornecedor num ambiente cujo backend ainda não
-// subiu (front e back deployam por esteiras separadas). Remover o `cnpj` daqui quando o core-api retirar o
-// alias (core-api#1022).
+/**
+ * Corpo de escrita do fornecedor, com o documento sem máscara e `null` nos nomes da empresa na pessoa
+ * física.
+ *
+ * Temporário (#1022): o documento vai em `document` e no alias `cnpj`, com o mesmo valor. O core-api
+ * anterior à #1025 só lê `cnpj` e recusaria o corpo sem ele. Remover o `cnpj` quando o core-api retirar o
+ * alias.
+ */
 export const toWriteBody = (input: CreateSupplierInput): Record<string, unknown> => {
   const document = normalizeCnpj(input.document)
   return {
@@ -203,7 +198,10 @@ export const createCoreApiSuppliersClient = (baseUrl: string): SupplierClient =>
 
     getById: fetchDetailById,
 
-    // create: 201 + Location, corpo vazio → fetch nativo + refetch do detalhe.
+    /**
+     * O core-api responde 201 com `Location` e corpo vazio; o `resultFetch` descarta os cabeçalhos, por
+     * isso o `fetch` nativo e a releitura do detalhe.
+     */
     create: async (input, token) => {
       let response: Response
       try {
@@ -222,7 +220,7 @@ export const createCoreApiSuppliersClient = (baseUrl: string): SupplierClient =>
       return fetchDetailById(id, token)
     },
 
-    // PUT → 200 vazio → refetch.
+    /** O core-api responde 200 com corpo vazio; o detalhe é relido. */
     update: async (input, token) => {
       const { id } = input
       const r = await resultFetch<unknown>(`${baseUrl}/suppliers/${id}`, {
@@ -234,7 +232,7 @@ export const createCoreApiSuppliersClient = (baseUrl: string): SupplierClient =>
       return fetchDetailById(id, token)
     },
 
-    // deactivate/reactivate: POST SEM body → 200 vazio → refetch.
+    /** Vai sem corpo; o core-api responde 200 vazio e o detalhe é relido. */
     deactivate: async (id, token) => {
       const r = await resultFetch<unknown>(`${baseUrl}/suppliers/${id}/deactivate`, {
         method: 'POST',

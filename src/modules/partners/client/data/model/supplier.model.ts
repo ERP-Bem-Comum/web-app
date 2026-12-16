@@ -52,10 +52,10 @@ export type SupplierListItem = Readonly<{
   id: string
   name: string
   email: string
-  // CPF (11) ou CNPJ (14), sem máscara.
+  /** CPF (11) ou CNPJ (14), sem máscara. */
   document: string
   personType: PersonType
-  // `null` na pessoa física.
+  /** `null` na pessoa física. */
   corporateName: string | null
   fantasyName: string | null
   serviceCategory: string
@@ -67,7 +67,7 @@ export type SupplierDetail = SupplierListItem &
   Readonly<{
     bankAccount: BankAccount | null
     pixKey: StoredPixKey | null
-    // Avaliação de serviço (§1.6) — null = sem avaliação (D2).
+    /** Avaliação de serviço (§1.6); `null` é sem avaliação. */
     serviceRating: ServiceRating | null
     ratingComment: string | null
   }>
@@ -77,11 +77,10 @@ export type SupplierListResponse = Readonly<{
   meta: Readonly<{ page: number; limit: number; total: number }>
 }>
 
-// ── Inputs enviados pelo repository (a server fn valida no server) ──
 export type SupplierListInput = Readonly<{
   search?: string
   active?: boolean
-  // mutável: a server fn (Zod) espera string[]; é input efêmero, não estado.
+  /** Mutável porque a server function espera `string[]`. */
   categories?: string[]
   order: 'ASC' | 'DESC'
   page: number
@@ -90,21 +89,20 @@ export type SupplierListInput = Readonly<{
 
 export type SupplierWriteInput = Readonly<{
   name: string
-  // `null` na pessoa física (o core-api recusa PF com esses campos preenchidos).
+  /** `null` na pessoa física, que o core-api recusa com este campo preenchido. */
   corporateName: string | null
   fantasyName: string | null
   email: string
-  // CPF ou CNPJ, sem máscara.
+  /** CPF (11) ou CNPJ (14), sem máscara. */
   document: string
   serviceCategory: string
   bankAccount: BankAccount | null
   pixKey: SupplierPixKey | null
-  // Avaliação de serviço (§1.6) — null = sem avaliação (D2).
+  /** Avaliação de serviço (§1.6); `null` é sem avaliação. */
   serviceRating: ServiceRating | null
   ratingComment: string | null
 }>
 
-// ── Schema do formulário (validação na borda do cliente) ──
 /** CNPJ (Serpro/2026): aceita com/sem máscara; normaliza p/ 14 alfanuméricos maiúsculos e valida formato. */
 export const CnpjFieldSchema = z
   .string()
@@ -139,8 +137,7 @@ export const SupplierFormSchema = z
     serviceCategory: z.string().trim().min(1).max(80),
     bankAccount: BankAccountFormSchema.nullable().default(null),
     pixKey: PixKeySchema.nullable().default(null),
-    // Avaliação de serviço (§1.6) — opcionais; null = sem avaliação (D2). Comentário só faz sentido com
-    // nível, mas não obrigamos (defesa no backend); o textarea vira null quando vazio.
+    /** `null` é sem avaliação. O comentário não exige nível. */
     serviceRating: z.enum(SERVICE_RATINGS).nullable().default(null),
     ratingComment: z.string().trim().max(500).nullable().default(null),
   })

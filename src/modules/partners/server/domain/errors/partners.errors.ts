@@ -4,33 +4,43 @@
  * borda do client (ver `client/data/helpers/partners-error-tag.ts`).
  */
 export type PartnersError =
-  // genéricos / borda
-  | 'not-found' // 404
-  | 'validation' // 400/422 input inválido
-  | 'unauthorized' // 401 (sessão) — signOut
-  | 'forbidden' // 403 (sem permissão RBAC)
-  | 'conflict' // 409
-  | 'connectivity' // backend fora / timeout
-  | 'server' // 5xx / inesperado
-  // colaboradores
-  | 'collaborator-import-malformed' // CSV malformado
-  | 'invalid-registration-transition' // situação cadastral só avança Pré → Cadastrado
-  | 'deactivation-reason-required' // desativar colaborador exige motivo
-  | 'collaborator-personal-data-immutable' // 409 — RG/nascimento/raça já gravados não mudam (core-api#1070)
-  // autocadastro (#040) — rota pública token-based da 2ª fase do cadastro
-  | 'autocadastro-invalid' // token desconhecido/expirado/usado (404) — anti-enumeração
-  | 'autocadastro-cpf-mismatch' // 400 collaborator-autocadastro-cpf-mismatch — token preservado
-  // fornecedores
-  | 'invalid-service-category' // categoria fora do catálogo (39)
-  | 'invalid-supplier-document' // 422 — não é CPF nem CNPJ válido (#1022)
-  | 'supplier-document-duplicate' // 409 — CPF/CNPJ já cadastrado em outro fornecedor (#1022)
-  // acordos (ACT)
-  | 'act-number-duplicate' // 409 register/edit/act-number-duplicate
-  | 'invalid-cnpj' // 422 invalid-cnpj
-  | 'invalid-act-period' // 422 period-end-before-start / period-zero-duration
-  | 'act-payment-target-required' // 422 act-payment-target-required
-  // comum aos parceiros com destino de pagamento
+  | 'not-found'
+  /** Dado inválido (400 ou 422). */
+  | 'validation'
+  /** Sessão inválida (401); encerra a sessão. */
+  | 'unauthorized'
+  /** Sem permissão (403). */
+  | 'forbidden'
+  | 'conflict'
+  /** Back fora do ar ou tempo esgotado. */
+  | 'connectivity'
+  /** Falha do servidor (5xx) ou resposta inesperada. */
+  | 'server'
+  | 'collaborator-import-malformed'
+  /** A situação cadastral só avança de pré-cadastro para cadastrado. */
+  | 'invalid-registration-transition'
+  | 'deactivation-reason-required'
+  /** RG, nascimento ou raça já gravados não mudam (409, core-api#1070). */
+  | 'collaborator-personal-data-immutable'
+  /** Convite desconhecido, expirado ou usado (404), sem dizer qual para não revelar cadastros. */
+  | 'autocadastro-invalid'
+  /** CPF não confere com o do convite (400); o convite continua válido. */
+  | 'autocadastro-cpf-mismatch'
+  /** Categoria fora do catálogo. */
+  | 'invalid-service-category'
+  /** Não é CPF nem CNPJ válido (422, #1022). */
+  | 'invalid-supplier-document'
+  /** CPF ou CNPJ já cadastrado em outro fornecedor (409, #1022). */
+  | 'supplier-document-duplicate'
+  | 'act-number-duplicate'
+  | 'invalid-cnpj'
+  /** Fim da vigência igual ou anterior ao início (422). */
+  | 'invalid-act-period'
+  /** Repasse sem conta nem chave Pix (422). */
+  | 'act-payment-target-required'
+  /** Chave Pix que o core-api não aceita (422). */
   | 'invalid-pix-key'
-  // geografia
-  | 'invalid-state' // UF fora do catálogo
-  | 'invalid-ibge-code' // município fora do catálogo
+  /** UF fora do catálogo. */
+  | 'invalid-state'
+  /** Município fora do catálogo. */
+  | 'invalid-ibge-code'

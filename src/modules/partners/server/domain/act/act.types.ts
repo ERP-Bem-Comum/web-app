@@ -12,7 +12,6 @@ import type { Email } from '../value-objects/email.value-object.ts'
 export const OCCUPATION_AREAS = ['PARC', 'DDI', 'DCE', 'EPV'] as const
 export type OccupationArea = (typeof OCCUPATION_AREAS)[number]
 
-// ⚠️ O contrato do core-api usa `random-key` (com hífen), igual ao Fornecedor.
 export type { PixKeyType }
 
 export type BankAccount = Readonly<{

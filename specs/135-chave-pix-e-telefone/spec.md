@@ -16,7 +16,8 @@
 1. O front pode recusar mais que o core, usando os códigos de erro do core como vocabulário.
 2. Informação já cadastrada que precisa de correção é indicada ao usuário.
 3. Gherkin sem dependência nova; um gerador simples e determinístico produz os fluxogramas.
-4. "Somente TSDoc" vale a partir dos arquivos novos.
+4. "Somente TSDoc" vale para os arquivos novos e para os existentes que a spec toca. O lint cobre o módulo `partners`,
+   menos os arquivos listados em `scripts/eslint/prose-comment-debt.ts`.
 5. Pendência de cadastro em dois níveis: obrigatória e recomendada.
 6. Telefone de financiador e de colaborador fica fora: o core ainda não o valida (passo 4 do ADR-0081).
 
@@ -89,4 +90,4 @@ Cada fatia segue vermelho, verde e refatoração, com `pnpm verify` verde no fim
 
 - Duplicidade de documento fiscal (spec própria, a seguir).
 - Filtro da grade por pendência.
-- Limpeza dos comentários dos arquivos existentes.
+- Limpeza dos comentários do catálogo de textos e dos arquivos que a spec não toca.

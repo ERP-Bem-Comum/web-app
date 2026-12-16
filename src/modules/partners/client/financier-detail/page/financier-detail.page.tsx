@@ -108,7 +108,6 @@ export function FinancierDetailPage(): ReactNode {
   )
 }
 
-// Cabeçalho "brand": voltar + título/subtítulo.
 function DetailHead({
   title,
   subtitle,

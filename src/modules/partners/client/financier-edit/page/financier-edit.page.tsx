@@ -85,7 +85,6 @@ export function FinancierEditPage(): ReactNode {
   )
 }
 
-// Cabeçalho "brand": voltar + título/subtítulo (usado nos estados loading/error).
 function EditHead({
   title,
   subtitle,

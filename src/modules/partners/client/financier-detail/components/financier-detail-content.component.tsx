@@ -38,7 +38,7 @@ export type FinancierDetailContentProps = Readonly<{
   activation: ActivationStatus
 }>
 
-// Wrapper de <select> "brand": appearance:none + chevron desenhado (o mock remove a seta nativa).
+/** Campo de seleção com a seta desenhada, porque a identidade visual remove a seta nativa. */
 function SelectControl({
   id,
   value,
@@ -136,7 +136,6 @@ export function FinancierDetailContent(props: FinancierDetailContentProps): Reac
         </div>
       </section>
 
-      {/* Dados bancários + PIX (#40) — exibe/edita; vazios quando o financiador não tem payment-target. */}
       <section className={sectionCard}>
         <div className={sectionHeader}>
           <span className={sectionIcon}>
@@ -146,9 +145,6 @@ export function FinancierDetailContent(props: FinancierDetailContentProps): Reac
         </div>
         <div className={sectionBody}>
           <div className={grid}>
-            {/* Banco: seletor pelo código FEBRABAN, e não `txt`, porque o campo deixou de ser texto
-                livre. Fora do modo de edição o seletor fica desabilitado, mas continua mostrando
-                "237 · Bradesco" — o código sozinho não diz nada a quem está conferindo. */}
             <div className={field}>
               <label htmlFor="fd-bank" className={fieldLabel}>
                 {t('partners.financiers.form.bank')}

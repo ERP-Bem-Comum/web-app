@@ -6,7 +6,6 @@
 import type { StoredPixKey } from '#shared/payment/pix-key.ts'
 import type { ActivationStatus, BankAccount, FinancierPixKey } from './financier.types.ts'
 
-// ── Input (validado na server fn pelos schemas em adapters) ─────────────────────
 export interface ListFinanciersInput {
   search?: string
   active?: boolean
@@ -40,7 +39,6 @@ export interface ReactivateFinancierInput {
   id: string
 }
 
-// ── Model (o que a UI consome) ─────────────────────────────────────────────────
 export type FinancierListItem = Readonly<{
   id: string
   name: string

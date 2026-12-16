@@ -46,7 +46,6 @@ describe('CNPJ', () => {
     assert.equal(isOk(r), true)
     if (isOk(r)) assert.equal(r.value, '11222333000181')
   })
-  // CNPJ alfanumérico (Serpro/2026) — feature 027. DV pela fórmula Serpro (charCodeAt−48).
   it('alfanumérico válido → ok(normalizado uppercase)', () => {
     const r = CNPJ('12ABC34501DE35')
     assert.equal(isOk(r), true)

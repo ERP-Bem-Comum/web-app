@@ -30,7 +30,7 @@ import {
 
 const SLUG_TO_ERROR: Partial<Record<string, PartnersError>> = {
   'collaborator-import-malformed': 'collaborator-import-malformed',
-  // 409 — trocar RG/nascimento/raça já gravados (core-api#1070); não é "registro duplicado".
+  /** Chega como 409, mas não é registro duplicado (core-api#1070). */
   'collaborator-personal-data-immutable': 'collaborator-personal-data-immutable',
   unauthorized: 'unauthorized',
   forbidden: 'forbidden',
@@ -65,7 +65,7 @@ const mapHttpError = (e: HttpError): PartnersError => {
   }
 }
 
-// Erro de uma Response do `fetch` nativo (usado onde o resultFetch não serve: import text/csv, create 201).
+/** Traduz o erro de uma resposta do `fetch` nativo, usado onde o `resultFetch` não serve. */
 const mapResponseError = async (response: Response): Promise<PartnersError> => {
   const text = await response.text().catch(() => '')
   let body: unknown
@@ -77,7 +77,6 @@ const mapResponseError = async (response: Response): Promise<PartnersError> => {
   return statusToError(response.status, parseErrorEnvelope(body)?.error.code)
 }
 
-// ── Mappers: API → Model (errors-as-values: retornam Result, sem throw) ─────────────
 const registrationFromApi = (s: 'PreRegistration' | 'Complete'): RegistrationStatus =>
   s === 'Complete' ? 'complete' : 'pre-registration'
 const activationFromApi = (active: boolean): ActivationStatus => (active ? 'active' : 'inactive')
@@ -95,7 +94,7 @@ const itemToModel = (c: CoreApiCollaboratorItem): CollaboratorListItem => ({
 
 const detailToModel = (raw: unknown): Result<CollaboratorDetail, PartnersError> => {
   const parsed = CoreApiCollaboratorDetailSchema.safeParse(raw)
-  if (!parsed.success) return err('server') // drift de contrato — diagnóstico via parsed.error se necessário
+  if (!parsed.success) return err('server')
   const c = parsed.data
   const u = (v: string | null | undefined): string | undefined => (v === null || v === '' ? undefined : v)
   return ok({
@@ -103,7 +102,6 @@ const detailToModel = (raw: unknown): Result<CollaboratorDetail, PartnersError> 
     cpf: c.cpf,
     startOfContract: c.startOfContract,
     employmentRelationship: c.employmentRelationship,
-    // Dados do cadastro completo (null/'' legado → undefined).
     rg: u(c.rg),
     dateOfBirth: u(c.dateOfBirth),
     completeAddress: u(c.completeAddress),
@@ -119,13 +117,11 @@ const detailToModel = (raw: unknown): Result<CollaboratorDetail, PartnersError> 
     education: u(c.education),
     biography: u(c.biography),
     experienceInThePublicSector: c.experienceInThePublicSector ?? undefined,
-    // Perfil completo (US2) — null/'' legado → undefined; arrays/numbers/bools → undefined quando ausentes.
     sex: u(c.sex),
     maritalStatus: u(c.maritalStatus),
     hasChildren: c.hasChildren ?? undefined,
     childrenCount: c.childrenCount ?? undefined,
     childrenAges: c.childrenAges ?? undefined,
-    // Spec 131: resposta + tipos + texto de "Outra"; não respondeu → undefined.
     pwd:
       c.pwd === null
         ? undefined
@@ -135,9 +131,9 @@ const detailToModel = (raw: unknown): Result<CollaboratorDetail, PartnersError> 
     leaveRenewable: c.leaveRenewable ?? undefined,
     leaveRenewalDuration: u(c.leaveRenewalDuration),
     publicSectorExperienceDuration: u(c.publicSectorExperienceDuration),
-    territory: c.territory, // #42
-    bankAccount: c.bankAccount, // #40; editável no detalhe (spec 120)
-    pixKey: c.pixKey, // #40; editável no detalhe (spec 120)
+    territory: c.territory,
+    bankAccount: c.bankAccount,
+    pixKey: c.pixKey,
   })
 }
 
@@ -151,7 +147,7 @@ const listToModel = (raw: unknown): Result<CollaboratorListResponse, PartnersErr
   })
 }
 
-// status do Model → status da API (filtro de lista)
+/** Converte a situação do Model no filtro da API. */
 const registrationToApi = (s: RegistrationStatus): 'PreRegistration' | 'Complete' =>
   s === 'complete' ? 'Complete' : 'PreRegistration'
 
@@ -161,7 +157,7 @@ const buildListQuery = (input: ListCollaboratorsInput): string => {
   p.set('limit', String(input.limit))
   if (input.search !== undefined && input.search !== '') p.set('search', input.search)
   if (input.active !== undefined) p.set('active', input.active ? '1' : '0')
-  if (input.status !== undefined) p.append('status', registrationToApi(input.status)) // core-api: status é array
+  if (input.status !== undefined) p.append('status', registrationToApi(input.status))
   for (const oa of input.occupationAreas ?? []) p.append('occupationAreas', oa)
   for (const er of input.employmentRelationships ?? []) p.append('employmentRelationships', er)
   for (const r of input.roles ?? []) p.append('roles', r)
@@ -196,8 +192,10 @@ export const createCoreApiCollaboratorsClient = (baseUrl: string): CollaboratorC
 
     getById: fetchDetailById,
 
-    // create: o core-api responde 201 + header `Location` com CORPO VAZIO (não o recurso). `resultFetch`
-    // descarta headers, então usamos `fetch` nativo, lemos o `Location` e fazemos refetch do detalhe.
+    /**
+     * O core-api responde 201 com `Location` e corpo vazio; o `resultFetch` descarta os cabeçalhos, por
+     * isso o `fetch` nativo e a releitura do detalhe.
+     */
     create: async (input, token) => {
       let response: Response
       try {
@@ -246,7 +244,6 @@ export const createCoreApiCollaboratorsClient = (baseUrl: string): CollaboratorC
         headers: auth(token),
       })
       if (isErr(r)) return err(mapHttpError(r.error))
-      // deactivate não retorna corpo útil → busca o estado atualizado.
       return fetchDetailById(id, token)
     },
 
@@ -259,8 +256,10 @@ export const createCoreApiCollaboratorsClient = (baseUrl: string): CollaboratorC
       return fetchDetailById(id, token)
     },
 
-    // Import em lote: o core-api aceita `text/csv` cru (NÃO multipart). `resultFetch` força JSON, então
-    // aqui usamos `fetch` nativo direto. Resposta sempre 200 com o relatório parcial { created, failed }.
+    /**
+     * O core-api aceita só `text/csv` cru, e o `resultFetch` força JSON. A resposta é sempre 200, com o
+     * relatório parcial.
+     */
     importCsv: async (input, token) => {
       let response: Response
       try {

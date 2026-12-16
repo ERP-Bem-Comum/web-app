@@ -77,7 +77,7 @@ export function useCollaboratorDetailBinding(
 
   const mutation = useMutation({
     mutationKey: ['collaborators', 'save'],
-    // Salva o pré (update); se houver dados do cadastro completo, também persiste a 2ª etapa.
+    /** Salva o pré-cadastro e, quando há dados da 2ª etapa, completa o cadastro em seguida. */
     mutationFn: async (vars: SaveCollaboratorArgs): Promise<Result<CollaboratorDetail, PartnersError>> => {
       const updated = await collaboratorRepository.update({ id: vars.id, ...vars.pre })
       if (!isOk(updated) || !vars.includeComplete) return updated

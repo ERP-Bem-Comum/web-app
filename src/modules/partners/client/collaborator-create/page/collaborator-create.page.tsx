@@ -23,7 +23,6 @@ export function CollaboratorCreatePage(): ReactNode {
   const search = useSearch({ strict: false })
   const { createCommand } = useCollaboratorCreateBinding()
   const [pending, setPending] = useState<CollaboratorFormValues | null>(null)
-  // Modal de sucesso DERIVADO do comando (sem setState em efeito); `dismissed` fecha ao clicar "Entendi".
   const [dismissed, setDismissed] = useState(false)
   const controller = useCollaboratorFormController({
     refusedPixKey: createCommand.refusedPixKey,

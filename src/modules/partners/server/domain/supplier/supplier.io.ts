@@ -12,7 +12,6 @@ import type {
   ServiceRating,
 } from './supplier.types.ts'
 
-// ── Input (validado na server fn pelos schemas em adapters) ─────────────────────
 export interface ListSuppliersInput {
   search?: string
   active?: boolean
@@ -29,15 +28,15 @@ export interface GetSupplierInput {
 export interface CreateSupplierInput {
   name: string
   email: string
-  // CPF (PF) ou CNPJ (PJ), com ou sem máscara — o client do core-api normaliza (#1022).
+  /** CPF ou CNPJ, com ou sem máscara; o client do core-api normaliza (#1022). */
   document: string
-  // `null` na pessoa física: o campo não existe para PF (o core-api recusa preenchido com 422).
+  /** `null` na pessoa física, que o core-api recusa com este campo preenchido (422). */
   corporateName: string | null
   fantasyName: string | null
   serviceCategory: string
   bankAccount: BankAccount | null
   pixKey: SupplierPixKey | null
-  // Avaliação de serviço (§1.6) — opcionais; null = sem avaliação (D2).
+  /** Avaliação de serviço (§1.6); `null` é sem avaliação. */
   serviceRating: ServiceRating | null
   ratingComment: string | null
 }
@@ -52,12 +51,11 @@ export interface ReactivateSupplierInput {
   id: string
 }
 
-// ── Model (o que a UI consome) ─────────────────────────────────────────────────
 export type SupplierListItem = Readonly<{
   id: string
   name: string
   email: string
-  // CPF (11) ou CNPJ (14), sem máscara. `personType` é a leitura do core-api, nunca deduzida do tipo de parceiro.
+  /** CPF (11) ou CNPJ (14), sem máscara. */
   document: string
   personType: PersonType
   corporateName: string | null
@@ -71,7 +69,7 @@ export type SupplierDetail = SupplierListItem &
   Readonly<{
     bankAccount: BankAccount | null
     pixKey: StoredPixKey | null
-    // Avaliação de serviço (§1.6) — leitura tolerante: desconhecido → null (D2).
+    /** Avaliação de serviço (§1.6); nível desconhecido vira `null`. */
     serviceRating: ServiceRating | null
     ratingComment: string | null
   }>

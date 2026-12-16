@@ -6,7 +6,6 @@ import * as z from 'zod'
 
 import { CoreApiPixKeySchema } from './pix-key.schema.ts'
 
-// Payment-target (banco/PIX) no detalhe do Financiador (#40) — mesmo shape do Fornecedor.
 const BankAccountDtoSchema = z.object({
   bank: z.string().trim(),
   agency: z.string().trim(),
@@ -22,7 +21,7 @@ export const CoreApiFinancierItemSchema = z.object({
   telephone: z.string().trim(),
   address: z.string().trim(),
   active: z.boolean(),
-  // Contratos ativos do parceiro (#46). `.catch(0)` tolera resposta sem o campo (fallback → 0).
+  /** Contratos ativos do parceiro (#46). Resposta sem o campo vira 0. */
   contractCount: z.int().nonnegative().catch(0),
 })
 export type CoreApiFinancierItem = z.infer<typeof CoreApiFinancierItemSchema>
@@ -40,7 +39,7 @@ export const CoreApiFinancierListSchema = z.object({
   meta: CoreApiFinancierPaginationMetaSchema,
 })
 
-// Detalhe enriquece o item com banco/PIX (#40). `.catch(null)` tolera ausência (consistência/legado).
+/** Detalhe do financiador: o item da lista com o destino de pagamento (#40), que pode faltar no legado. */
 export const CoreApiFinancierDetailSchema = CoreApiFinancierItemSchema.extend({
   bankAccount: BankAccountDtoSchema.nullable().catch(null),
   pixKey: CoreApiPixKeySchema.nullable().catch(null),

@@ -17,9 +17,7 @@ import {
   type ServiceRating,
 } from '#modules/partners/client/data/model/supplier.model.ts'
 
-// Reexporta a partir da fonte única (`data/model`) — antes eram cópias da mesma união/lista. A view
-// (client-ui) consome PIX_KEY_TYPES/isPixKeyType e SERVICE_RATINGS/isServiceRating POR AQUI, pois o
-// boundary não a deixa tocar data/.
+/** Listas e tipos reexportados para a view, que não pode importar `client/data`. */
 export type {
   SupplierFormValues,
   PersonType,
@@ -36,14 +34,14 @@ export {
 } from '#modules/partners/client/data/model/supplier.model.ts'
 
 export type SupplierFormState = Readonly<{
-  // PJ | PF (#1022). Na edição, vem do `personType` do cadastro.
+  /** Na edição, vem do `personType` do cadastro. */
   personType: PersonType
   name: string
-  // Guardados na TELA mesmo em PF (voltar para PJ os devolve); o schema os zera na PF ao enviar.
+  /** Guardado na tela mesmo na pessoa física, para voltar com a PJ; o schema o zera ao enviar. */
   corporateName: string
   fantasyName: string
   email: string
-  // CPF ou CNPJ cru (sem máscara), conforme o `personType`.
+  /** CPF ou CNPJ sem máscara, conforme o `personType`. */
   document: string
   serviceCategory: string
   bank: string
@@ -52,7 +50,7 @@ export type SupplierFormState = Readonly<{
   checkDigit: string
   pixKeyType: PixKeyType
   pixKey: string
-  // Avaliação de serviço (§1.6). '' no select = sem avaliação (→ null no submit).
+  /** Vazio é sem avaliação, enviado como `null`. */
   serviceRating: ServiceRating | ''
   ratingComment: string
 }>
@@ -154,7 +152,6 @@ export function useSupplierFormController(
 
   const setPersonType = useCallback((next: PersonType) => {
     setState((s) => switchPersonType(s, next))
-    // Erros do documento/nomes eram da pessoa anterior.
     setErrors({})
     setPixKeyError(null)
   }, [])
@@ -166,8 +163,6 @@ export function useSupplierFormController(
   }, [])
 
   const submit = useCallback(() => {
-    // Sem checkbox de "habilitar": a presença de banco/PIX é inferida do que foi preenchido.
-    // Banco parcialmente preenchido cai no schema (campos min(1)) e bloqueia o submit.
     const hasBank = [state.bank, state.agency, state.accountNumber, state.checkDigit].some(
       (v) => v.trim() !== '',
     )
@@ -189,7 +184,6 @@ export function useSupplierFormController(
           }
         : null,
       pixKey: hasPix ? { keyType: state.pixKeyType, key: state.pixKey } : null,
-      // Avaliação (§1.6): '' = sem avaliação → null. Comentário vazio → null.
       serviceRating: state.serviceRating === '' ? null : state.serviceRating,
       ratingComment: state.ratingComment.trim() !== '' ? state.ratingComment : null,
     }

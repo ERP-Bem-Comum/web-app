@@ -12,13 +12,13 @@ import { screen } from './supplier-create.css.ts'
 
 const t = createTranslator(ptBR)
 
+/**
+ * Cadastro de fornecedor. O core-api exige conta ou chave Pix e aceita os dois de quem tem
+ * `supplier:write`; `supplier:edit-sensitive` só protege o documento, e só na edição.
+ */
 export function SupplierCreatePage(): ReactNode {
   const navigate = useNavigate()
   const router = useRouter()
-  // Banco/PIX (payment target) é editável por `supplier:write` no core-api (supplier-plugin.ts) e é
-  // OBRIGATÓRIO (invariante "≥1 payment target" → CHECK no MySQL): sem banco nem PIX o create dá 422
-  // ("Há campos inválidos"). Por isso liberamos as seções para quem tem ESCRITA (canWrite), não só
-  // `supplier:edit-sensitive` (que no backend só protege o campo VITAL, o CNPJ, e só na edição).
   const { createCommand, canWrite, categories } = useSupplierCreateBinding()
   const [pending, setPending] = useState<SupplierFormValues | null>(null)
   const controller = useSupplierFormController({

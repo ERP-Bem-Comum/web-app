@@ -15,6 +15,5 @@ export const CNPJ = (raw: string): Result<CNPJ, CNPJError> => {
   if (value === '') return err('empty')
   if (value.length !== 14) return err('invalid-length')
   if (!isValidCnpj(value)) return err('invalid-check-digit')
-  // Cast permitido só dentro do smart constructor (§IV).
   return ok(value as CNPJ)
 }

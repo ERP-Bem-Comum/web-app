@@ -16,8 +16,7 @@ import {
   type PixKeyType,
 } from '#modules/partners/client/data/model/act.model.ts'
 
-// A view (client-ui) consome PIX_KEY_TYPES/isPixKeyType e a lista de áreas POR AQUI — o boundary §XI não
-// a deixa tocar `data/`.
+/** Listas e tipos reexportados para a view, que não pode importar `client/data`. */
 export type { ActFormValues, PixKeyType } from '#modules/partners/client/data/model/act.model.ts'
 export {
   OCCUPATION_AREAS,
@@ -139,7 +138,6 @@ export function useActFormController(
       startDate: state.startDate,
       endDate: state.endDate,
       hasFinancialTransfer: state.hasFinancialTransfer,
-      // Repasse off ⇒ conta/PIX null (mesmo que campos ocultos tenham resíduo).
       bankAccount:
         state.hasFinancialTransfer && hasBank
           ? {
@@ -161,11 +159,9 @@ export function useActFormController(
     }
     if (isErr(pixKey)) next['pixKey.key'] = true
 
-    // Regra de repasse (UI bloqueia): true ⇒ conta|pix.
     if (state.hasFinancialTransfer && candidate.bankAccount === null && candidate.pixKey === null) {
       next.hasFinancialTransfer = true
     }
-    // Vigência: endDate > startDate estrito (comparação string ISO, U2). Só checa quando ambos válidos.
     if (candidate.startDate !== '' && candidate.endDate !== '' && candidate.endDate <= candidate.startDate) {
       next.endDate = true
     }

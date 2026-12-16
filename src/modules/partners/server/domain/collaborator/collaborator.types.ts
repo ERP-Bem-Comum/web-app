@@ -12,11 +12,10 @@ export type ActivationStatus = 'active' | 'inactive'
 export type OccupationArea = 'PARC' | 'DDI' | 'DCE' | 'EPV'
 export type EmploymentRelationship = 'CLT' | 'PJ'
 
-// Território (#42) — UF (sigla IBGE) + município (texto livre). Ambos opcionais. Type-alias puro.
+/** UF (sigla do IBGE) e município em texto livre, ambos opcionais (#42). */
 export type Territory = Readonly<{ uf: string | null; municipality: string | null }>
 
-// Payment-target (banco/PIX) — mesmo shape do Fornecedor (#40). Type-aliases puros (sem lógica
-// divergente). Create-only: entram no create + detalhe; o PUT omite (igual ao território).
+/** Conta bancária, na mesma forma da do fornecedor (#40). */
 export type BankAccount = Readonly<{
   bank: string
   agency: string
@@ -26,7 +25,7 @@ export type BankAccount = Readonly<{
 export type CollaboratorPixKeyType = PixKeyType
 export type CollaboratorPixKey = PixKey
 
-// Pessoa com Deficiência (spec 131, core-api) — códigos do core-api; o rótulo PT é do client (i18n).
+/** Códigos do core-api para Pessoa com Deficiência (spec 131); o rótulo vem do i18n. */
 export type PwdAnswer = 'SIM' | 'NAO' | 'PREFIRO_NAO_RESPONDER'
 export type PwdType = 'FISICA' | 'VISUAL' | 'AUDITIVA' | 'INTELECTUAL_MENTAL' | 'TEA' | 'MULTIPLA' | 'OUTRA'
 /** Resposta gravada. "Sim" sem tipo = dado anterior à spec 131, incompleto (fica aberto para preencher). */
@@ -36,7 +35,7 @@ export type Pwd = Readonly<{
   otherDescription: string | null
 }>
 
-// Valores REAIS do enum `disableBy` do core-api (códigos legados). A UI mapeia para labels via i18n.
+/** Valores do `disableBy` do core-api; o rótulo vem do i18n. */
 export type DeactivationReason =
   'DESLIGAMENTO_ABC' | 'FALECIMENTO' | 'TEMPO_CONTRATO_FINALIZADO' | 'SOLICITACAO_RESCISAO_CONTRATUAL'
 

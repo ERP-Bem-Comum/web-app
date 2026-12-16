@@ -11,11 +11,10 @@ import type { Email } from '../value-objects/email.value-object.ts'
 
 export type ActivationStatus = 'active' | 'inactive'
 
-// Tipo de pessoa (#1022) — LEITURA do documento (CPF → PF, CNPJ → PJ), nunca gravado à parte.
+/** Tipo de pessoa, lido do documento e nunca gravado à parte (#1022). */
 export type PersonType = 'PF' | 'PJ'
 
-// Avaliação de serviço do fornecedor (§1.6, #32). Enum FIXO no front (D1) — não consumimos
-// GET /suppliers/service-ratings. `null` = sem avaliação (D2).
+/** Avaliação de serviço (§1.6). Enum fixo no front, que não consulta `GET /suppliers/service-ratings`. */
 export type ServiceRating = 'RUIM' | 'REGULAR' | 'BOM' | 'OTIMO'
 
 export type BankAccount = Readonly<{
@@ -32,7 +31,7 @@ export type SupplierInput = Readonly<{
   name: string
   email: Email
   document: CPF | CNPJ
-  // `null` na pessoa física (PF não tem razão social nem nome fantasia).
+  /** `null` na pessoa física. */
   corporateName: string | null
   fantasyName: string | null
   serviceCategory: string

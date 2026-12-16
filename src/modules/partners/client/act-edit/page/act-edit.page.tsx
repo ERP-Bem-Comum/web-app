@@ -81,7 +81,6 @@ export function ActEditPage(): ReactNode {
   )
 }
 
-// Cabeçalho "brand": voltar + título/subtítulo (usado nos estados loading/error).
 function EditHead({
   title,
   subtitle,

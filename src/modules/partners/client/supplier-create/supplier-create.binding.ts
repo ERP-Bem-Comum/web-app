@@ -44,7 +44,6 @@ export function useSupplierCreateBinding(): SupplierCreateBinding {
     ...supplierCreateViewModel.mutation,
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: ['suppliers'] })
-      // Se veio da inclusão de contrato (?returnTo), volta para lá; senão, para a lista. safeRedirect anti open-redirect.
       if (isOk(res))
         void navigate({
           to: safeRedirect(
@@ -56,7 +55,6 @@ export function useSupplierCreateBinding(): SupplierCreateBinding {
   })
 
   const data = mutation.data
-  // `isPending` zera a tag enquanto roda — evita piscar o erro da tentativa anterior numa re-execução.
   const errorTag = mutation.isPending
     ? null
     : data !== undefined && !isOk(data)

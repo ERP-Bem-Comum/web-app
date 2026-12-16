@@ -16,7 +16,7 @@ import {
 
 export type { CollaboratorFormValues } from '#modules/partners/client/data/model/collaborator.model.ts'
 export type { PixKeyType } from '#modules/partners/client/data/model/collaborator.model.ts'
-// A view (client-ui) consome as listas de enum POR AQUI — o boundary §XI não a deixa tocar `data/`.
+/** Listas e tipos reexportados para a view, que não pode importar `client/data`. */
 export {
   OCCUPATION_AREAS,
   EMPLOYMENT_RELATIONSHIPS,
@@ -34,9 +34,9 @@ export type CollaboratorFormState = Readonly<{
   role: string
   startOfContract: string
   employmentRelationship: string
-  uf: string // '' = sem UF
+  /** Sigla da UF; vazio é sem UF. */
+  uf: string
   municipality: string
-  // Banco/PIX (#40) — create-only.
   bank: string
   agency: string
   accountNumber: string
@@ -112,12 +112,9 @@ export function useCollaboratorFormController(
   }, [])
 
   const submit = useCallback(() => {
-    // Território (#42): UF/município vazios → null; objeto null quando ambos vazios.
     const uf = state.uf.trim() !== '' ? state.uf.trim() : null
     const municipality = state.municipality.trim() !== '' ? state.municipality.trim() : null
     const territory = uf === null && municipality === null ? null : { uf, municipality }
-    // Banco/PIX (#40): presença inferida do que foi preenchido (sem checkbox). Banco parcial cai no
-    // schema (campos min(1)) e bloqueia o submit. Espelha o Fornecedor.
     const hasBank = [state.bank, state.agency, state.accountNumber, state.checkDigit].some(
       (v) => v.trim() !== '',
     )

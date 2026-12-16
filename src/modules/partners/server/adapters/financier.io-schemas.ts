@@ -17,7 +17,6 @@ export const ListFinanciersInputSchema = z.object({
 
 export const GetFinancierInputSchema = z.object({ id: z.string().trim().min(1).max(64) })
 
-// Payment-target (banco/PIX) — opcionais (#40), mesmo shape do Fornecedor.
 const BankAccountInputSchema = z.object({
   bank: z.string().trim().min(1).max(20),
   agency: z.string().trim().min(1).max(20),
@@ -28,7 +27,8 @@ export const CreateFinancierInputSchema = z.object({
   name: z.string().trim().min(1).max(200),
   corporateName: z.string().trim().min(1).max(200),
   legalRepresentative: z.string().trim().min(1).max(200),
-  cnpj: z.string().trim().min(14).max(18), // aceita máscara; o client normaliza p/ 14 dígitos
+  /** Aceita máscara; o client do core-api normaliza para 14 caracteres. */
+  cnpj: z.string().trim().min(14).max(18),
   telephone: z.string().trim().min(1).max(20),
   address: z.string().trim().min(1).max(300),
   bankAccount: BankAccountInputSchema.nullable(),

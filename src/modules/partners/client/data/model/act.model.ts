@@ -37,7 +37,8 @@ export type ActListItem = Readonly<{
   email: string
   corporateName: string
   fantasyName: string
-  occupationArea: string // tolerante a valores legados fora do enum (a UI mapeia p/ label quando casa)
+  /** Texto livre: o core-api pode devolver valor legado fora do enum. */
+  occupationArea: string
   hasFinancialTransfer: boolean
   active: boolean
   contractCount: number
@@ -60,7 +61,6 @@ export type ActListResponse = Readonly<{
   meta: Readonly<{ page: number; limit: number; total: number }>
 }>
 
-// ── Inputs enviados pelo repository (a server fn valida no server) ──
 export type ActListInput = Readonly<{
   search?: string
   active?: boolean
@@ -87,7 +87,6 @@ export type ActWriteInput = Readonly<{
   pixKey: PixKey | null
 }>
 
-// ── Schema do formulário (validação na borda do cliente) ──
 /** CNPJ (Serpro/2026): aceita com/sem máscara; normaliza p/ 14 alfanuméricos maiúsculos e valida formato. */
 export const CnpjFieldSchema = z
   .string()
@@ -112,8 +111,10 @@ export const ActFormSchema = z.object({
   fantasyName: z.string().trim().min(1).max(200),
   occupationArea: z.enum(OCCUPATION_AREAS),
   legalRepresentative: z.string().trim().min(1).max(200),
-  startDate: z.iso.date(), // YYYY-MM-DD
-  endDate: z.iso.date(), // YYYY-MM-DD
+  /** Data no formato AAAA-MM-DD. */
+  startDate: z.iso.date(),
+  /** Data no formato AAAA-MM-DD. */
+  endDate: z.iso.date(),
   hasFinancialTransfer: z.boolean(),
   bankAccount: BankAccountFormSchema.nullable().default(null),
   pixKey: PixKeySchema.nullable().default(null),

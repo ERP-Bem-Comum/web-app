@@ -13,6 +13,7 @@ import i18next from 'eslint-plugin-i18next'
 import eslintConfigPrettier from 'eslint-config-prettier'
 import globals from 'globals'
 
+import { PROSE_COMMENT_DEBT } from './scripts/eslint/prose-comment-debt.ts'
 import { tsdocOnly } from './scripts/eslint/tsdoc-only.ts'
 
 // Camadas da constituição v1.2.0 (ADR-0004) → tipos de elemento p/ eslint-plugin-boundaries.
@@ -541,19 +542,17 @@ export default defineConfig(
   {
     files: [
       'scripts/**/*.ts',
-      'src/modules/partners/client/data/helpers/pix-key-refusal.ts',
-      'src/modules/partners/client/data/model/collaborator.model.ts',
-      'src/modules/partners/server/adapters/core-api/pix-key.schema.ts',
+      'src/modules/partners/**/*.{ts,tsx}',
       'src/shared/contact/**/*.ts',
+      'src/shared/document/cnpj.ts',
       'src/shared/payment/**/*.ts',
       'tests/scripts/**/*.ts',
+      'tests/modules/partners/**/*.{ts,tsx}',
       'tests/shared/contact/**/*.ts',
       'tests/shared/payment/**/*.ts',
-      'tests/modules/partners/client/pix-key/**/*.tsx',
-      'tests/modules/partners/client/data/pix-key-refusal.test.ts',
-      'tests/modules/partners/server/adapters/core-api/pix-key-translation.test.ts',
       'tests/architecture/bdd-*.test.ts',
     ],
+    ignores: [...PROSE_COMMENT_DEBT],
     plugins: { project: { rules: { 'tsdoc-only': tsdocOnly } } },
     rules: { 'project/tsdoc-only': 'error' },
   },

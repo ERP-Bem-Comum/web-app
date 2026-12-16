@@ -110,7 +110,6 @@ export function SupplierDetailPage(): ReactNode {
   )
 }
 
-// Cabeçalho "brand": voltar + título/subtítulo.
 function DetailHead({
   title,
   subtitle,
@@ -185,7 +184,6 @@ function DetailReady(props: DetailReadyProps): ReactNode {
           <div className={content}>
             <DetailHead
               title={supplier.name}
-              // PF não tem nome fantasia (#1022): o subtítulo diz o tipo de pessoa.
               subtitle={supplier.fantasyName ?? t('partners.suppliers.personType.PF')}
               onBack={props.onBack}
             />

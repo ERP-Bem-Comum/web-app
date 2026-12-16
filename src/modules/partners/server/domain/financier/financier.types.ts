@@ -9,7 +9,7 @@ import type { CNPJ } from '../value-objects/cnpj.value-object.ts'
 
 export type ActivationStatus = 'active' | 'inactive'
 
-// Payment-target (banco/PIX) — mesmo shape do Fornecedor (#40). Type-aliases puros (sem lógica divergente).
+/** Conta bancária, na mesma forma da do fornecedor (#40). */
 export type BankAccount = Readonly<{
   bank: string
   agency: string

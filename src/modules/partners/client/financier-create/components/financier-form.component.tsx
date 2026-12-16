@@ -50,7 +50,7 @@ export type FinancierFormProps = Readonly<{
   title?: string
 }>
 
-// Wrapper de <select> "brand": appearance:none + chevron desenhado (o mock remove a seta nativa).
+/** Campo de seleção com a seta desenhada, porque a identidade visual remove a seta nativa. */
 function SelectControl({
   id,
   value,
@@ -104,7 +104,6 @@ export function FinancierForm(props: FinancierFormProps): ReactNode {
     >
       <div className={scrollArea}>
         <div className={content}>
-          {/* Cabeçalho: voltar + título */}
           <div className={head}>
             <button type="button" className={backBtn} onClick={props.onBack} aria-label={t('common.back')}>
               <ChevronLeftIcon size={18} />
@@ -118,7 +117,6 @@ export function FinancierForm(props: FinancierFormProps): ReactNode {
             </div>
           ) : null}
 
-          {/* Dados do financiador */}
           <section className={sectionCard}>
             <div className={sectionHeader}>
               <span className={sectionIcon}>
@@ -234,8 +232,6 @@ export function FinancierForm(props: FinancierFormProps): ReactNode {
             </div>
           </section>
 
-          {/* Dados bancários + PIX (#40) — opcionais. Presença inferida do preenchimento (sem checkbox);
-              banco parcial é bloqueado pelo schema. Espelha o Fornecedor. */}
           <section className={sectionCard}>
             <div className={sectionHeader}>
               <span className={sectionIcon}>
@@ -329,7 +325,6 @@ export function FinancierForm(props: FinancierFormProps): ReactNode {
                     onChange={(e) => {
                       if (isPixKeyType(e.target.value)) {
                         c.setField('pixKeyType', e.target.value)
-                        // Auto-preenche a chave com o dado correspondente do form (editável).
                         c.setField(
                           'pixKey',
                           derivePixKey(e.target.value, {
@@ -370,7 +365,6 @@ export function FinancierForm(props: FinancierFormProps): ReactNode {
         </div>
       </div>
 
-      {/* Barra de ações fixa */}
       <div className={actionbar}>
         <div className={actionbarInner}>
           <button type="button" className={btnGhost} onClick={props.onCancel}>

@@ -19,8 +19,7 @@ export type CollaboratorCreateCommand = Readonly<{
   errorTag: string | null
   /** Chave Pix que o servidor recusou no último envio. */
   refusedPixKey: PixKey | null
-  // DERIVADO do resultado da mutation: true quando o pré-cadastro concluiu com sucesso (sem erro).
-  // A página usa isso para abrir o modal de sucesso (sem setState em efeito).
+  /** `true` quando o pré-cadastro foi salvo; abre o modal de sucesso. */
   succeeded: boolean
   execute: (input: CollaboratorWriteInput) => void
 }>

@@ -20,7 +20,6 @@ import {
 } from '#modules/partners/client/collaborator-detail/components/collaborator-detail-form.controller.ts'
 import type { CollaboratorDetail } from '#modules/partners/client/data/model/collaborator.model.ts'
 
-// Estado vazio (todos os campos em branco) — base para variações nos casos.
 const emptyState: CollaboratorDetailFormState = {
   name: '',
   email: '',
@@ -244,8 +243,6 @@ describe('stateFromDetail — hidratação a partir do detalhe', () => {
   })
 })
 
-// ── Spec 120 — dados bancários e PIX editáveis no detalhe ─────────────────────────────────────────
-
 const detailBase: CollaboratorDetail = {
   id: 'c-1',
   name: 'Ana',
@@ -343,8 +340,6 @@ describe('validatePaymentTarget — antes do salvar (spec 120)', () => {
     assert.deepEqual(validatePaymentTarget(s, withBank), {})
   })
 })
-
-// ── Spec 121 — território editável no detalhe (core-api#1053) ────────────────────────────────────
 
 const withTerritory: CollaboratorDetail = {
   ...detailBase,

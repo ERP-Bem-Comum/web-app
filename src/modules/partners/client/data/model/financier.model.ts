@@ -22,7 +22,6 @@ import {
 import { normalizeCnpj, isValidCnpjFormat } from '#shared/document/cnpj.ts'
 
 export type ActivationStatus = 'active' | 'inactive'
-// Reuso (DRY) dos tipos/enum de payment-target do Fornecedor (#40).
 export type { BankAccount, PixKey, PixKeyType }
 export { PIX_KEY_TYPES, isPixKeyType }
 
@@ -50,7 +49,6 @@ export type FinancierListResponse = Readonly<{
   meta: Readonly<{ page: number; limit: number; total: number }>
 }>
 
-// ── Inputs enviados pelo repository (a server fn valida no server) ──
 export type FinancierListInput = Readonly<{
   search?: string
   active?: boolean
@@ -70,7 +68,6 @@ export type FinancierWriteInput = Readonly<{
   pixKey: PixKey | null
 }>
 
-// ── Schema do formulário (validação na borda do cliente) ──
 /** CNPJ (Serpro/2026): aceita com/sem máscara; normaliza p/ 14 alfanuméricos maiúsculos e valida formato. */
 export const CnpjFieldSchema = z
   .string()

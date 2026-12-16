@@ -28,7 +28,6 @@ export interface PwdInput {
   otherDescription?: string
 }
 
-// ── Input (validado na server fn pelos schemas em adapters) ─────────────────────
 export interface ListCollaboratorsInput {
   search?: string
   active?: boolean
@@ -51,11 +50,15 @@ export interface CreateCollaboratorInput {
   cpf: string
   occupationArea: OccupationArea
   role: string
-  startOfContract: string // YYYY-MM-DD
+  /** Data no formato AAAA-MM-DD. */
+  startOfContract: string
   employmentRelationship: EmploymentRelationship
-  territory: Territory | null // #42; editável no PUT desde a spec 121 (core-api#1053)
-  bankAccount: BankAccount | null // #40; editável no PUT desde a spec 120 (core-api#1029)
-  pixKey: CollaboratorPixKey | null // #40; editável no PUT desde a spec 120 (core-api#1029)
+  /** Na edição, `null` mantém o gravado; objeto valida e substitui. */
+  territory: Territory | null
+  /** Na edição, `null` mantém o gravado; objeto valida e substitui. */
+  bankAccount: BankAccount | null
+  /** Na edição, `null` mantém o gravado; objeto valida e substitui. */
+  pixKey: CollaboratorPixKey | null
 }
 
 export interface CompleteCollaboratorRegistrationInput {
@@ -63,7 +66,8 @@ export interface CompleteCollaboratorRegistrationInput {
   rg?: string
   dateOfBirth?: string
   genderIdentity?: string
-  genderIdentityDescription?: string // core-api#1054; só com genderIdentity = 'OUTRO'
+  /** Só com `genderIdentity` igual a `'OUTRO'` (core-api#1054). */
+  genderIdentityDescription?: string
   race?: string
   education?: string
   foodCategory?: string
@@ -75,13 +79,14 @@ export interface CompleteCollaboratorRegistrationInput {
   allergies?: string
   biography?: string
   experienceInThePublicSector?: boolean
-  // Perfil completo (US2) — valores das enums (sex/maritalStatus) validados no core-api.
+  /** O enum é conferido no core-api. */
   sex?: string
   maritalStatus?: string
   hasChildren?: boolean
   childrenCount?: number
   childrenAges?: number[]
-  pwd?: PwdInput // spec 131 — ausente mantém o que o PUT já gravou
+  /** Ausente mantém o gravado (spec 131). */
+  pwd?: PwdInput
   isOnLeave?: boolean
   leaveDuration?: string
   leaveRenewable?: boolean
@@ -89,11 +94,11 @@ export interface CompleteCollaboratorRegistrationInput {
   publicSectorExperienceDuration?: string
 }
 
-// Banco/PIX (spec 120, core-api#1029) e território (spec 121, core-api#1053) entram no PUT: `null` MANTÉM
-// o que está gravado (não remove); objeto valida e substitui.
-// RG, nascimento e raça (spec 124, core-api#1070): preenchidos UMA vez — ausente mantém, vazio grava,
-// igual mantém, diferente do gravado é recusado (409).
-// PcD (spec 131): preenche enquanto vazio ou incompleto; completo, trava (mesmo 409).
+/**
+ * Corpo do PUT. Destino de pagamento (spec 120) e território (spec 121): `null` mantém o gravado e objeto
+ * substitui. RG, nascimento e raça (spec 124) são preenchidos uma vez: ausente ou igual mantém, diferente
+ * é recusado (409). A resposta de PcD (spec 131) é aceita enquanto a gravada estiver vazia ou incompleta.
+ */
 export type UpdateCollaboratorInput = CreateCollaboratorInput & {
   id: string
   rg?: string
@@ -116,18 +121,18 @@ export interface ImportCollaboratorsInput {
   csv: string
 }
 
-// Resultado parcial (sucesso COM relatório, não erro): linhas válidas criadas + inválidas reportadas.
+/** Resultado da importação: as linhas criadas e as recusadas, com o motivo. */
 export type CollaboratorImportResult = Readonly<{
   created: number
   failed: readonly Readonly<{ line: number; error: string }>[]
 }>
 
-// ── Model (o que a UI consome) ─────────────────────────────────────────────────
 export type CollaboratorListItem = Readonly<{
   id: string
   name: string
   email: string
-  occupationArea: string // tolerante: o core-api emite string (valores legados possíveis); a UI mapeia p/ label
+  /** Texto livre: o core-api pode devolver valor legado fora do enum. */
+  occupationArea: string
   role: string
   registration: RegistrationStatus
   activation: ActivationStatus
@@ -139,7 +144,7 @@ export type CollaboratorDetail = CollaboratorListItem &
     cpf: string
     startOfContract: string
     employmentRelationship: EmploymentRelationship
-    // Dados do cadastro completo (2ª etapa) — opcionais: ausentes enquanto só pré-cadastrado.
+    /** Os dados da 2ª etapa ficam ausentes enquanto o cadastro não é completado. */
     rg?: string
     dateOfBirth?: string
     completeAddress?: string
@@ -147,7 +152,8 @@ export type CollaboratorDetail = CollaboratorListItem &
     emergencyContactName?: string
     emergencyContactTelephone?: string
     genderIdentity?: string
-    genderIdentityDescription?: string // core-api#1054; só com genderIdentity = 'OUTRO'
+    /** Só com `genderIdentity` igual a `'OUTRO'` (core-api#1054). */
+    genderIdentityDescription?: string
     race?: string
     allergies?: string
     foodCategory?: string
@@ -155,21 +161,21 @@ export type CollaboratorDetail = CollaboratorListItem &
     education?: string
     biography?: string
     experienceInThePublicSector?: boolean
-    // Perfil completo (US2).
     sex?: string
     maritalStatus?: string
     hasChildren?: boolean
     childrenCount?: number
     childrenAges?: number[]
-    pwd?: Pwd // spec 131; ausente = não respondeu
+    /** Ausente quando a pergunta não foi respondida (spec 131). */
+    pwd?: Pwd
     isOnLeave?: boolean
     leaveDuration?: string
     leaveRenewable?: boolean
     leaveRenewalDuration?: string
     publicSectorExperienceDuration?: string
     territory: Territory | null
-    bankAccount: BankAccount | null // #40; editável no detalhe (spec 120)
-    pixKey: StoredPixKey | null // #40; editável no detalhe (spec 120)
+    bankAccount: BankAccount | null
+    pixKey: StoredPixKey | null
   }>
 
 export type CollaboratorListResponse = Readonly<{

@@ -16,7 +16,7 @@ import {
 
 export type { FinancierFormValues } from '#modules/partners/client/data/model/financier.model.ts'
 export type { PixKeyType } from '#modules/partners/client/data/model/financier.model.ts'
-// A view (client-ui) consome PIX_KEY_TYPES/isPixKeyType POR AQUI (boundary não a deixa tocar data/).
+/** Listas e tipos reexportados para a view, que não pode importar `client/data`. */
 export { PIX_KEY_TYPES, isPixKeyType } from '#modules/partners/client/data/model/financier.model.ts'
 
 export type FinancierFormState = Readonly<{
@@ -102,8 +102,6 @@ export function useFinancierFormController(
   }, [])
 
   const submit = useCallback(() => {
-    // Banco/PIX (#40): presença inferida do que foi preenchido (sem checkbox). Banco parcial cai no
-    // schema (campos min(1)) e bloqueia o submit. Espelha o Fornecedor.
     const hasBank = [state.bank, state.agency, state.accountNumber, state.checkDigit].some(
       (v) => v.trim() !== '',
     )
