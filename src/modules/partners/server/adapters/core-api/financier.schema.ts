@@ -4,7 +4,7 @@
  */
 import * as z from 'zod'
 
-import { PIX_KEY_TYPES } from '#shared/payment/pix-key.ts'
+import { CoreApiPixKeySchema } from './pix-key.schema.ts'
 
 // Payment-target (banco/PIX) no detalhe do Financiador (#40) — mesmo shape do Fornecedor.
 const BankAccountDtoSchema = z.object({
@@ -13,11 +13,6 @@ const BankAccountDtoSchema = z.object({
   accountNumber: z.string().trim(),
   checkDigit: z.string().trim(),
 })
-const PixKeyDtoSchema = z.object({
-  keyType: z.enum(PIX_KEY_TYPES),
-  key: z.string().trim(),
-})
-
 export const CoreApiFinancierItemSchema = z.object({
   id: z.string().trim(),
   name: z.string().trim(),
@@ -48,6 +43,6 @@ export const CoreApiFinancierListSchema = z.object({
 // Detalhe enriquece o item com banco/PIX (#40). `.catch(null)` tolera ausência (consistência/legado).
 export const CoreApiFinancierDetailSchema = CoreApiFinancierItemSchema.extend({
   bankAccount: BankAccountDtoSchema.nullable().catch(null),
-  pixKey: PixKeyDtoSchema.nullable().catch(null),
+  pixKey: CoreApiPixKeySchema.nullable().catch(null),
 })
 export type CoreApiFinancierDetail = z.infer<typeof CoreApiFinancierDetailSchema>

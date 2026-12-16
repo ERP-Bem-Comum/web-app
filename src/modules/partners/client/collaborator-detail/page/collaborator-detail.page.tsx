@@ -162,7 +162,7 @@ function DetailReady({
   onCancel,
   onBack,
 }: DetailReadyProps): ReactNode {
-  const c = useCollaboratorDetailFormController(collaborator)
+  const c = useCollaboratorDetailFormController(collaborator, saveCommand.refusedPixKey)
   const [confirmingEdit, setConfirmingEdit] = useState(false)
   // Em edição mostramos sempre as 2 seções (permite completar o cadastro); em leitura, a 2ª só se já completo.
   const showComplete = editing || collaborator.registration === 'complete'

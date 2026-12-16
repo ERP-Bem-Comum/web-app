@@ -6,8 +6,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useCurrentUser } from '#modules/auth/public-api/index.ts'
+import type { PixKey } from '#shared/payment/pix-key.ts'
 import { isOk } from '#shared/primitives/result.ts'
 import { can, grantedPermissions } from '#modules/partners/client/data/helpers/can.ts'
+import { refusedPixKey } from '#modules/partners/client/data/helpers/pix-key-refusal.ts'
 import type { CollaboratorWriteInput } from '#modules/partners/client/data/model/collaborator.model.ts'
 
 import { collaboratorCreateViewModel } from './collaborator-create.view-model.ts'
@@ -15,6 +17,8 @@ import { collaboratorCreateViewModel } from './collaborator-create.view-model.ts
 export type CollaboratorCreateCommand = Readonly<{
   running: boolean
   errorTag: string | null
+  /** Chave Pix que o servidor recusou no último envio. */
+  refusedPixKey: PixKey | null
   // DERIVADO do resultado da mutation: true quando o pré-cadastro concluiu com sucesso (sem erro).
   // A página usa isso para abrir o modal de sucesso (sem setState em efeito).
   succeeded: boolean
@@ -52,6 +56,7 @@ export function useCollaboratorCreateBinding(): CollaboratorCreateBinding {
     createCommand: {
       running: mutation.isPending,
       errorTag,
+      refusedPixKey: refusedPixKey(mutation, mutation.variables?.pixKey),
       succeeded,
       execute: (input) => {
         mutation.mutate(input)

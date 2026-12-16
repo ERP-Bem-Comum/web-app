@@ -6,8 +6,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 
 import { useCurrentUser } from '#modules/auth/public-api/index.ts'
+import type { PixKey } from '#shared/payment/pix-key.ts'
 import { isOk } from '#shared/primitives/result.ts'
 import { can, grantedPermissions } from '#modules/partners/client/data/helpers/can.ts'
+import { refusedPixKey } from '#modules/partners/client/data/helpers/pix-key-refusal.ts'
 import { partnersErrorTag } from '#modules/partners/client/data/helpers/partners-error-tag.ts'
 import type { SupplierFormValues } from '#modules/partners/client/data/model/supplier.model.ts'
 import { supplierDetailQueryOptions } from '#modules/partners/client/supplier-detail/supplier-detail.query.ts'
@@ -19,6 +21,8 @@ import { deriveEditState, type SupplierEditState } from './supplier-edit.view-mo
 export type SupplierUpdateCommand = Readonly<{
   running: boolean
   errorTag: string | null
+  /** Chave Pix que o servidor recusou no último envio. */
+  refusedPixKey: PixKey | null
   execute: (values: SupplierFormValues) => void
 }>
 
@@ -68,6 +72,7 @@ export function useSupplierEditBinding(id: string): SupplierEditBinding {
     updateCommand: {
       running: mutation.isPending,
       errorTag,
+      refusedPixKey: refusedPixKey(mutation, mutation.variables?.pixKey),
       execute: (values) => {
         mutation.mutate({ ...values, id })
       },

@@ -18,6 +18,7 @@ export function ActCreatePage(): ReactNode {
   const { createCommand } = useActCreateBinding()
   const [pending, setPending] = useState<ActFormValues | null>(null)
   const controller = useActFormController({
+    refusedPixKey: createCommand.refusedPixKey,
     onSubmit: (values) => {
       setPending(values)
     },

@@ -6,7 +6,7 @@
  */
 import * as z from 'zod'
 
-import { PIX_KEY_TYPES } from '#shared/payment/pix-key.ts'
+import { CoreApiPixKeySchema } from './pix-key.schema.ts'
 
 export const CoreApiCollaboratorItemSchema = z.object({
   id: z.string().trim(),
@@ -44,11 +44,6 @@ const BankAccountDtoSchema = z.object({
   accountNumber: z.string().trim(),
   checkDigit: z.string().trim(),
 })
-const PixKeyDtoSchema = z.object({
-  keyType: z.enum(PIX_KEY_TYPES),
-  key: z.string().trim(),
-})
-
 // Detalhe: pré-cadastro (7) + dados do cadastro completo (2ª etapa). Campos completos são `nullish`
 // (a base legada/pré-cadastro pode trazê-los null/ausentes). Extras não listados são descartados (strip).
 export const CoreApiCollaboratorDetailSchema = CoreApiCollaboratorItemSchema.extend({
@@ -100,7 +95,7 @@ export const CoreApiCollaboratorDetailSchema = CoreApiCollaboratorItemSchema.ext
     .catch(null),
   // Banco/PIX (#40) — lidos no detalhe, editáveis no PUT (spec 120). `.catch(null)` tolera ausência/legado.
   bankAccount: BankAccountDtoSchema.nullable().catch(null),
-  pixKey: PixKeyDtoSchema.nullable().catch(null),
+  pixKey: CoreApiPixKeySchema.nullable().catch(null),
 })
 export type CoreApiCollaboratorDetail = z.infer<typeof CoreApiCollaboratorDetailSchema>
 

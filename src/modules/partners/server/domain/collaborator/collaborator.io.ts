@@ -3,6 +3,7 @@
  * vivem em `../../adapters/collaborator.io-schemas.ts` (a borda). Nomes de campos do complete-registration
  * e valores de `disableBy` alinhados ao contrato REAL do core-api.
  */
+import type { StoredPixKey } from '#shared/payment/pix-key.ts'
 import type {
   RegistrationStatus,
   ActivationStatus,
@@ -168,7 +169,7 @@ export type CollaboratorDetail = CollaboratorListItem &
     publicSectorExperienceDuration?: string
     territory: Territory | null
     bankAccount: BankAccount | null // #40; editável no detalhe (spec 120)
-    pixKey: CollaboratorPixKey | null // #40; editável no detalhe (spec 120)
+    pixKey: StoredPixKey | null // #40; editável no detalhe (spec 120)
   }>
 
 export type CollaboratorListResponse = Readonly<{

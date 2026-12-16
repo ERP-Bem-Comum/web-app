@@ -36,7 +36,7 @@ Funcionalidade: Chave Pix do parceiro
     Quando escolho a chave Pix do tipo telefone
     Então o campo da chave Pix fica vazio
 
-  @CT-004 @pendente
+  @CT-004
   Cenário: O servidor recusa uma chave que a tela aceitou
     Quando o servidor recusa a chave Pix informada
     Então o campo da chave Pix mostra o motivo "invalid-pix-key"

@@ -34,6 +34,7 @@ import {
 export const SLUG_TO_ERROR: Partial<Record<string, PartnersError>> = {
   unauthorized: 'unauthorized',
   forbidden: 'forbidden',
+  'invalid-pix-key': 'invalid-pix-key',
   'invalid-service-category': 'invalid-service-category',
   // Fornecedor PF (#1022): documento que não é CPF nem CNPJ válido (422) e documento já cadastrado (409).
   'invalid-supplier-document': 'invalid-supplier-document',

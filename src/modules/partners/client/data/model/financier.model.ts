@@ -12,7 +12,13 @@ import * as z from 'zod'
 
 import { type BankAccount, BankAccountFormSchema } from './supplier.model.ts'
 import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
-import { PIX_KEY_TYPES, isPixKeyType, type PixKey, type PixKeyType } from '#shared/payment/pix-key.ts'
+import {
+  PIX_KEY_TYPES,
+  isPixKeyType,
+  type PixKey,
+  type PixKeyType,
+  type StoredPixKey,
+} from '#shared/payment/pix-key.ts'
 import { normalizeCnpj, isValidCnpjFormat } from '#shared/document/cnpj.ts'
 
 export type ActivationStatus = 'active' | 'inactive'
@@ -36,7 +42,7 @@ export type FinancierDetail = FinancierListItem &
     legalRepresentative: string
     address: string
     bankAccount: BankAccount | null
-    pixKey: PixKey | null
+    pixKey: StoredPixKey | null
   }>
 
 export type FinancierListResponse = Readonly<{

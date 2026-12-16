@@ -7,7 +7,13 @@
 import * as z from 'zod'
 
 import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
-import { PIX_KEY_TYPES, isPixKeyType, type PixKey, type PixKeyType } from '#shared/payment/pix-key.ts'
+import {
+  PIX_KEY_TYPES,
+  isPixKeyType,
+  type PixKey,
+  type PixKeyType,
+  type StoredPixKey,
+} from '#shared/payment/pix-key.ts'
 
 import { normalizeCnpj, isValidCnpjFormat } from '#shared/document/cnpj.ts'
 
@@ -44,7 +50,7 @@ export type ActDetail = ActListItem &
     startDate: string
     endDate: string
     bankAccount: BankAccount | null
-    pixKey: PixKey | null
+    pixKey: StoredPixKey | null
     createdAt: string
     updatedAt: string
   }>

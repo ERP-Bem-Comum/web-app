@@ -5,8 +5,9 @@
  */
 import { useCallback, useState } from 'react'
 
-import { revisePixKey, type PixKeyError } from '#shared/payment/pix-key.ts'
+import { revisePixKey, type PixKey, type PixKeyError } from '#shared/payment/pix-key.ts'
 import { isErr } from '#shared/primitives/result.ts'
+import { pixKeyFeedback } from '#modules/partners/client/data/helpers/pix-key-refusal.ts'
 import {
   CollaboratorFormSchema,
   type CollaboratorFormValues,
@@ -95,7 +96,12 @@ export type CollaboratorFormController = Readonly<{
 }>
 
 export function useCollaboratorFormController(
-  opts: Readonly<{ initial?: CollaboratorFormValues; onSubmit: (values: CollaboratorFormValues) => void }>,
+  opts: Readonly<{
+    initial?: CollaboratorFormValues
+    /** Chave Pix que o servidor recusou no último envio. */
+    refusedPixKey?: PixKey | null
+    onSubmit: (values: CollaboratorFormValues) => void
+  }>,
 ): CollaboratorFormController {
   const [state, setState] = useState<CollaboratorFormState>(() => stateFromValues(opts.initial))
   const [errors, setErrors] = useState<CollaboratorFormErrors>({})
@@ -149,5 +155,14 @@ export function useCollaboratorFormController(
     opts.onSubmit({ ...parsed.data, pixKey: pixKey.value })
   }, [state, opts])
 
-  return { state, errors, pixKeyError, setField, submit }
+  const feedback = pixKeyFeedback(
+    { errors, pixKeyError },
+    {
+      informed: { keyType: state.pixKeyType, key: state.pixKey },
+      stored: opts.initial?.pixKey ?? null,
+      refused: opts.refusedPixKey ?? null,
+    },
+  )
+
+  return { state, ...feedback, setField, submit }
 }

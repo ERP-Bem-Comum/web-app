@@ -398,6 +398,7 @@ export const ptBR: Catalog = {
   'partners.error.invalid-act-period': 'A data de fim da vigência deve ser posterior à de início.',
   'partners.error.act-payment-target-required':
     'Informe ao menos uma conta bancária ou chave PIX para o repasse.',
+  'partners.error.invalid-pix-key': 'A chave Pix foi recusada. Corrija o campo e salve de novo.',
   'partners.error.collaborator-import-malformed': 'Arquivo de importação malformado.',
   'partners.error.invalid-registration-transition': 'Transição de situação cadastral inválida.',
   'partners.error.deactivation-reason-required': 'Informe o motivo da desativação.',

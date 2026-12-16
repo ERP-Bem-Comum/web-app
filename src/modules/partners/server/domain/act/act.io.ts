@@ -3,6 +3,7 @@
  * em `../../adapters/act.io-schemas.ts` (a borda). Nomes/valores alinhados ao contrato REAL do core-api
  * (`/api/v1/acts/*`, #32): Acordo de Cooperação Técnica institucional (CNPJ + vigência + repasse).
  */
+import type { StoredPixKey } from '#shared/payment/pix-key.ts'
 import type { BankAccount, PixKey, OccupationArea } from './act.types.ts'
 
 // ── Input (validado na server fn pelos schemas em adapters) ─────────────────────
@@ -67,7 +68,7 @@ export type ActDetail = ActListItem &
     startDate: string
     endDate: string
     bankAccount: BankAccount | null
-    pixKey: PixKey | null
+    pixKey: StoredPixKey | null
     createdAt: string
     updatedAt: string
   }>

@@ -1,6 +1,6 @@
 # 135 — Chave Pix, telefone e pendências de cadastro (front)
 
-**Tamanho:** M · **Status:** em andamento (fatias 0, 1 e 2 feitas) · **Data:** 2026-12-15
+**Tamanho:** M · **Status:** em andamento (fatias 0 a 3 feitas) · **Data:** 2026-12-15
 **Backend:** core-api ADR-0081 (#1148) e ADR-0082 (#1149), na `dev` em `342e01fc`. Nada muda no core.
 
 ## Problema
@@ -77,7 +77,9 @@ Saem os VOs `PixKey` e `Phone` de `partners/server/domain`, usados só por teste
 1. **Feita.** VO de telefone, verificado pelo contrato do core.
 2. **Feita.** VO de chave Pix, no lugar dos seis schemas. A tela mostra o motivo da recusa, a chave nova de CPF e de
    CNPJ é gravada sem pontuação (o core a envia ao banco como foi gravada) e telefone fixo não é mais sugerido.
-3. Tradução dos erros e de `needsCorrection`.
+3. **Feita.** Tradução de `invalid-pix-key` e, no detalhe, de `needsCorrection`. A recusa do servidor marca o campo
+   enquanto ele tiver a chave recusada. Os cadastros de parceiros não devolvem `telephone-*`: esses códigos são da
+   fatia 5. `needsCorrection` da lista entra na fatia 4, com o selo da grade.
 4. Pendências: domínio, grade, cadastro e pré-voo.
 5. Telefone do usuário.
 

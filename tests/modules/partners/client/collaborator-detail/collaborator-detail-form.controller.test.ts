@@ -265,7 +265,7 @@ const detailBase: CollaboratorDetail = {
 const withBank: CollaboratorDetail = {
   ...detailBase,
   bankAccount: { bank: '237', agency: '1234', accountNumber: '5678', checkDigit: '9' },
-  pixKey: { keyType: 'email', key: 'ana@x.org' },
+  pixKey: { keyType: 'email', key: 'ana@x.org', needsCorrection: false },
 }
 const filledBank = { bank: '001', agency: '4321', accountNumber: '98765', checkDigit: '1' }
 

@@ -6,8 +6,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 
 import { useCurrentUser } from '#modules/auth/public-api/index.ts'
+import type { PixKey } from '#shared/payment/pix-key.ts'
 import { isOk } from '#shared/primitives/result.ts'
 import { can, grantedPermissions } from '#modules/partners/client/data/helpers/can.ts'
+import { refusedPixKey } from '#modules/partners/client/data/helpers/pix-key-refusal.ts'
 import { partnersErrorTag } from '#modules/partners/client/data/helpers/partners-error-tag.ts'
 import type { ActFormValues } from '#modules/partners/client/data/model/act.model.ts'
 import { actDetailQueryOptions } from '#modules/partners/client/act-detail/act-detail.query.ts'
@@ -18,6 +20,8 @@ import { deriveEditState, type ActEditState } from './act-edit.view-model.ts'
 export type ActUpdateCommand = Readonly<{
   running: boolean
   errorTag: string | null
+  /** Chave Pix que o servidor recusou no último envio. */
+  refusedPixKey: PixKey | null
   execute: (values: ActFormValues) => void
 }>
 
@@ -64,6 +68,7 @@ export function useActEditBinding(id: string): ActEditBinding {
     updateCommand: {
       running: mutation.isPending,
       errorTag,
+      refusedPixKey: refusedPixKey(mutation, mutation.variables?.pixKey),
       execute: (values) => {
         mutation.mutate({ ...values, id })
       },

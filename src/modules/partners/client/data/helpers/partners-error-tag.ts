@@ -46,6 +46,8 @@ export const partnersErrorTag = (e: PartnersError): string => {
       return 'partners.error.invalid-act-period'
     case 'act-payment-target-required':
       return 'partners.error.act-payment-target-required'
+    case 'invalid-pix-key':
+      return 'partners.error.invalid-pix-key'
     case 'invalid-state':
       return 'partners.error.invalid-state'
     case 'invalid-ibge-code':

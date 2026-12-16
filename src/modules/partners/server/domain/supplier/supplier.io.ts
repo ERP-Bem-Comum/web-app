@@ -3,6 +3,7 @@
  * vivem em `../../adapters/supplier.io-schemas.ts` (a borda). Alinhado ao contrato REAL: query
  * page/limit/order/search/active/categories; create/update = PUT total; bankAccount/pixKey coesos (ou null).
  */
+import type { StoredPixKey } from '#shared/payment/pix-key.ts'
 import type {
   ActivationStatus,
   BankAccount,
@@ -69,7 +70,7 @@ export type SupplierListItem = Readonly<{
 export type SupplierDetail = SupplierListItem &
   Readonly<{
     bankAccount: BankAccount | null
-    pixKey: SupplierPixKey | null
+    pixKey: StoredPixKey | null
     // Avaliação de serviço (§1.6) — leitura tolerante: desconhecido → null (D2).
     serviceRating: ServiceRating | null
     ratingComment: string | null

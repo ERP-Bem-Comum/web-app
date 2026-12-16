@@ -75,7 +75,7 @@ const rawDetail = {
   endDate: '2026-12-31',
   hasFinancialTransfer: true,
   bankAccount: { bank: '001', agency: '1234', accountNumber: '5678', checkDigit: '9' },
-  pixKey: { keyType: 'email' as const, key: 'pix@org.dev' },
+  pixKey: { keyType: 'email' as const, key: 'pix@org.dev', needsCorrection: true },
   active: true,
   contractCount: 0,
   createdAt: '2026-01-01T00:00:00Z',
@@ -95,7 +95,7 @@ describe('core-api-acts detailToModel / itemToModel', () => {
     assert.equal(d.endDate, '2026-12-31')
     assert.equal(d.hasFinancialTransfer, true)
     assert.deepEqual(d.bankAccount, { bank: '001', agency: '1234', accountNumber: '5678', checkDigit: '9' })
-    assert.deepEqual(d.pixKey, { keyType: 'email', key: 'pix@org.dev' })
+    assert.deepEqual(d.pixKey, { keyType: 'email', key: 'pix@org.dev', needsCorrection: true })
   })
 
   it('detailToModel tolera occupationArea legada', () => {

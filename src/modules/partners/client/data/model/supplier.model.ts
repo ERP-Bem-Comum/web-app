@@ -8,7 +8,13 @@
 import * as z from 'zod'
 
 import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
-import { PIX_KEY_TYPES, isPixKeyType, type PixKey, type PixKeyType } from '#shared/payment/pix-key.ts'
+import {
+  PIX_KEY_TYPES,
+  isPixKeyType,
+  type PixKey,
+  type PixKeyType,
+  type StoredPixKey,
+} from '#shared/payment/pix-key.ts'
 
 import { normalizeCnpj, isValidCnpjFormat } from '#shared/document/cnpj.ts'
 import { normalizeCpf, isValidCpf } from '#shared/document/cpf.ts'
@@ -60,7 +66,7 @@ export type SupplierListItem = Readonly<{
 export type SupplierDetail = SupplierListItem &
   Readonly<{
     bankAccount: BankAccount | null
-    pixKey: SupplierPixKey | null
+    pixKey: StoredPixKey | null
     // Avaliação de serviço (§1.6) — null = sem avaliação (D2).
     serviceRating: ServiceRating | null
     ratingComment: string | null

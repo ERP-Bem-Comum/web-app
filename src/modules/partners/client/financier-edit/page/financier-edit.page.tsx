@@ -74,6 +74,7 @@ export function FinancierEditPage(): ReactNode {
         initial={state.initial}
         running={updateCommand.running}
         errorTag={updateCommand.errorTag}
+        refusedPixKey={updateCommand.refusedPixKey}
         onSubmit={(values) => {
           updateCommand.execute(values)
         }}

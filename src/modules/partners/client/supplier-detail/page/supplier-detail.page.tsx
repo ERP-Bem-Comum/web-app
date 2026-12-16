@@ -164,6 +164,7 @@ function DetailReady(props: DetailReadyProps): ReactNode {
     ratingComment: supplier.ratingComment,
   }
   const c = useSupplierFormController({
+    refusedPixKey: props.saveCommand.refusedPixKey,
     initial,
     onSubmit: (values) => {
       setPendingEdit(values)

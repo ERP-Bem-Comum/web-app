@@ -26,6 +26,7 @@ export function CollaboratorCreatePage(): ReactNode {
   // Modal de sucesso DERIVADO do comando (sem setState em efeito); `dismissed` fecha ao clicar "Entendi".
   const [dismissed, setDismissed] = useState(false)
   const controller = useCollaboratorFormController({
+    refusedPixKey: createCommand.refusedPixKey,
     onSubmit: (values) => {
       setPending(values)
     },

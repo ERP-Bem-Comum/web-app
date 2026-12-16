@@ -25,6 +25,7 @@ export type PartnersError =
   | 'invalid-cnpj'
   | 'invalid-act-period'
   | 'act-payment-target-required'
+  | 'invalid-pix-key'
   | 'invalid-state'
   | 'invalid-ibge-code'
 

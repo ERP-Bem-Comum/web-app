@@ -146,6 +146,7 @@ for (const [name, useForm] of Object.entries(FORMS)) {
 describe('chave Pix no detalhe do colaborador', () => {
   const detail = (pixKey: PixKey | null): CollaboratorDetail => ({
     ...collaborator(pixKey),
+    pixKey: pixKey === null ? null : { ...pixKey, needsCorrection: false },
     id: 'c1',
     registration: 'complete',
     activation: 'active',

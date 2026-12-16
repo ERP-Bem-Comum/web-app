@@ -7,10 +7,11 @@
  */
 import { useCallback, useState } from 'react'
 
-import { revisePixKey, type PixKeyError } from '#shared/payment/pix-key.ts'
+import { revisePixKey, type PixKey, type PixKeyError } from '#shared/payment/pix-key.ts'
 import { isErr } from '#shared/primitives/result.ts'
 import { toBankCode } from '#shared/banking/febraban-banks.ts'
 
+import { pixKeyFeedback } from '#modules/partners/client/data/helpers/pix-key-refusal.ts'
 import {
   OCCUPATION_AREAS,
   EMPLOYMENT_RELATIONSHIPS,
@@ -31,7 +32,6 @@ import {
   BR_UF,
   BankAccountFormSchema,
   type BankAccount,
-  type PixKey,
   type Territory,
   type CollaboratorDetail,
   type CollaboratorUpdateInput,
@@ -328,6 +328,7 @@ export interface CollaboratorDetailFormController {
 
 export function useCollaboratorDetailFormController(
   initial: CollaboratorDetail,
+  refusedPixKey: PixKey | null = null,
 ): CollaboratorDetailFormController {
   const [state, setState] = useState<CollaboratorDetailFormState>(() => fromDetail(initial))
   const [errors, setErrors] = useState<CollaboratorDetailFormErrors>({})
@@ -393,5 +394,10 @@ export function useCollaboratorDetailFormController(
 
   const hasCompleteData = useCallback((): boolean => computeHasCompleteData(state), [state])
 
-  return { state, errors, pixKeyError, setField, reset, validate, buildPre, buildComplete, hasCompleteData }
+  const feedback = pixKeyFeedback(
+    { errors, pixKeyError },
+    { informed: buildPaymentTarget(state).pixKey, stored: initial.pixKey, refused: refusedPixKey },
+  )
+
+  return { state, ...feedback, setField, reset, validate, buildPre, buildComplete, hasCompleteData }
 }

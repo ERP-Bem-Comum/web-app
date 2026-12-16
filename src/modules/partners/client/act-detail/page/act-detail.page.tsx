@@ -143,6 +143,7 @@ function DetailReady(props: DetailReadyProps): ReactNode {
   const [confirming, setConfirming] = useState(false)
   const [pendingEdit, setPendingEdit] = useState<ActFormValues | null>(null)
   const c = useActFormController({
+    refusedPixKey: props.saveCommand.refusedPixKey,
     initial: detailToFormValues(act),
     onSubmit: (values) => {
       setPendingEdit(values)

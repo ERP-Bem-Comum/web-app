@@ -9,7 +9,13 @@ import * as z from 'zod'
 
 import { type BankAccount, BankAccountFormSchema } from './supplier.model.ts'
 import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
-import { PIX_KEY_TYPES, isPixKeyType, type PixKey, type PixKeyType } from '#shared/payment/pix-key.ts'
+import {
+  PIX_KEY_TYPES,
+  isPixKeyType,
+  type PixKey,
+  type PixKeyType,
+  type StoredPixKey,
+} from '#shared/payment/pix-key.ts'
 
 export type RegistrationStatus = 'pre-registration' | 'complete'
 export type ActivationStatus = 'active' | 'inactive'
@@ -217,7 +223,7 @@ export type CollaboratorDetail = CollaboratorListItem &
     publicSectorExperienceDuration?: string
     territory: Territory | null
     bankAccount: BankAccount | null
-    pixKey: PixKey | null
+    pixKey: StoredPixKey | null
   }>
 
 export type CollaboratorListResponse = Readonly<{

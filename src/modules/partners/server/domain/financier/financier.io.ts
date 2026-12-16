@@ -3,6 +3,7 @@
  * vivem em `../../adapters/financier.io-schemas.ts` (a borda). Alinhado ao contrato REAL: PJ-only
  * (6 campos obrigatórios), query page/limit/order/search/active, create/update = PUT total.
  */
+import type { StoredPixKey } from '#shared/payment/pix-key.ts'
 import type { ActivationStatus, BankAccount, FinancierPixKey } from './financier.types.ts'
 
 // ── Input (validado na server fn pelos schemas em adapters) ─────────────────────
@@ -55,7 +56,7 @@ export type FinancierDetail = FinancierListItem &
   Readonly<{
     address: string
     bankAccount: BankAccount | null
-    pixKey: FinancierPixKey | null
+    pixKey: StoredPixKey | null
   }>
 
 export type FinancierListResponse = Readonly<{

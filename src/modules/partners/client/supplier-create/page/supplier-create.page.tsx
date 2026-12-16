@@ -22,6 +22,7 @@ export function SupplierCreatePage(): ReactNode {
   const { createCommand, canWrite, categories } = useSupplierCreateBinding()
   const [pending, setPending] = useState<SupplierFormValues | null>(null)
   const controller = useSupplierFormController({
+    refusedPixKey: createCommand.refusedPixKey,
     onSubmit: (values) => {
       setPending(values)
     },

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import type { PixKey } from '#shared/payment/pix-key.ts'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import {
@@ -14,6 +15,8 @@ export type FinancierEditFormProps = Readonly<{
   initial: FinancierFormValues
   running: boolean
   errorTag: string | null
+  /** Chave Pix que o servidor recusou no último envio. */
+  refusedPixKey: PixKey | null
   onSubmit: (values: FinancierFormValues) => void
   onCancel: () => void
   onBack: () => void
@@ -24,7 +27,11 @@ export type FinancierEditFormProps = Readonly<{
  * `useFinancierFormController` (que captura `initial` na montagem) só rode quando os dados chegaram.
  */
 export function FinancierEditForm(props: FinancierEditFormProps): ReactNode {
-  const controller = useFinancierFormController({ initial: props.initial, onSubmit: props.onSubmit })
+  const controller = useFinancierFormController({
+    initial: props.initial,
+    refusedPixKey: props.refusedPixKey,
+    onSubmit: props.onSubmit,
+  })
   return (
     <FinancierForm
       controller={controller}

@@ -29,6 +29,8 @@ export type PartnersError =
   | 'invalid-cnpj' // 422 invalid-cnpj
   | 'invalid-act-period' // 422 period-end-before-start / period-zero-duration
   | 'act-payment-target-required' // 422 act-payment-target-required
+  // comum aos parceiros com destino de pagamento
+  | 'invalid-pix-key'
   // geografia
   | 'invalid-state' // UF fora do catálogo
   | 'invalid-ibge-code' // município fora do catálogo

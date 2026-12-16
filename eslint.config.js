@@ -541,13 +541,17 @@ export default defineConfig(
   {
     files: [
       'scripts/**/*.ts',
+      'src/modules/partners/client/data/helpers/pix-key-refusal.ts',
       'src/modules/partners/client/data/model/collaborator.model.ts',
+      'src/modules/partners/server/adapters/core-api/pix-key.schema.ts',
       'src/shared/contact/**/*.ts',
       'src/shared/payment/**/*.ts',
       'tests/scripts/**/*.ts',
       'tests/shared/contact/**/*.ts',
       'tests/shared/payment/**/*.ts',
       'tests/modules/partners/client/pix-key/**/*.tsx',
+      'tests/modules/partners/client/data/pix-key-refusal.test.ts',
+      'tests/modules/partners/server/adapters/core-api/pix-key-translation.test.ts',
       'tests/architecture/bdd-*.test.ts',
     ],
     plugins: { project: { rules: { 'tsdoc-only': tsdocOnly } } },

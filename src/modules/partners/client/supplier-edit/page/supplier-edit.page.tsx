@@ -77,6 +77,7 @@ export function SupplierEditPage(): ReactNode {
         documentLocked={!canEditSensitive}
         running={updateCommand.running}
         errorTag={updateCommand.errorTag}
+        refusedPixKey={updateCommand.refusedPixKey}
         onSubmit={(values) => {
           updateCommand.execute(values)
         }}

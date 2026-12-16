@@ -6,18 +6,13 @@
  */
 import * as z from 'zod'
 
-import { PIX_KEY_TYPES } from '#shared/payment/pix-key.ts'
+import { CoreApiPixKeySchema } from './pix-key.schema.ts'
 
 const BankAccountDtoSchema = z.object({
   bank: z.string().trim(),
   agency: z.string().trim(),
   accountNumber: z.string().trim(),
   checkDigit: z.string().trim(),
-})
-
-const PixKeyDtoSchema = z.object({
-  keyType: z.enum(PIX_KEY_TYPES),
-  key: z.string().trim(),
 })
 
 export const CoreApiActItemSchema = z.object({
@@ -34,7 +29,7 @@ export const CoreApiActItemSchema = z.object({
   endDate: z.string().trim(),
   hasFinancialTransfer: z.boolean(),
   bankAccount: BankAccountDtoSchema.nullable(),
-  pixKey: PixKeyDtoSchema.nullable(),
+  pixKey: CoreApiPixKeySchema.nullable(),
   active: z.boolean(),
   createdAt: z.string().trim(),
   updatedAt: z.string().trim(),

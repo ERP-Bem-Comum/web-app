@@ -5,8 +5,9 @@
  */
 import { useCallback, useState } from 'react'
 
-import { revisePixKey, type PixKeyError } from '#shared/payment/pix-key.ts'
+import { revisePixKey, type PixKey, type PixKeyError } from '#shared/payment/pix-key.ts'
 import { isErr } from '#shared/primitives/result.ts'
+import { pixKeyFeedback } from '#modules/partners/client/data/helpers/pix-key-refusal.ts'
 import {
   FinancierFormSchema,
   type FinancierFormValues,
@@ -79,7 +80,12 @@ export type FinancierFormController = Readonly<{
 }>
 
 export function useFinancierFormController(
-  opts: Readonly<{ initial?: FinancierFormValues; onSubmit: (values: FinancierFormValues) => void }>,
+  opts: Readonly<{
+    initial?: FinancierFormValues
+    /** Chave Pix que o servidor recusou no último envio. */
+    refusedPixKey?: PixKey | null
+    onSubmit: (values: FinancierFormValues) => void
+  }>,
 ): FinancierFormController {
   const [state, setState] = useState<FinancierFormState>(() => stateFromValues(opts.initial))
   const [errors, setErrors] = useState<FinancierFormErrors>({})
@@ -133,5 +139,14 @@ export function useFinancierFormController(
     opts.onSubmit({ ...parsed.data, pixKey: pixKey.value })
   }, [state, opts])
 
-  return { state, errors, pixKeyError, setField, reset, submit }
+  const feedback = pixKeyFeedback(
+    { errors, pixKeyError },
+    {
+      informed: { keyType: state.pixKeyType, key: state.pixKey },
+      stored: opts.initial?.pixKey ?? null,
+      refused: opts.refusedPixKey ?? null,
+    },
+  )
+
+  return { state, ...feedback, setField, reset, submit }
 }

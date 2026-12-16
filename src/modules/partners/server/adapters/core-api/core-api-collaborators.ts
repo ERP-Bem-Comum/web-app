@@ -34,6 +34,7 @@ const SLUG_TO_ERROR: Partial<Record<string, PartnersError>> = {
   'collaborator-personal-data-immutable': 'collaborator-personal-data-immutable',
   unauthorized: 'unauthorized',
   forbidden: 'forbidden',
+  'invalid-pix-key': 'invalid-pix-key',
 }
 
 const statusToError = (status: number, slug: string | undefined): PartnersError => {

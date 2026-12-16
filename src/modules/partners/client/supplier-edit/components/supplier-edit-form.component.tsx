@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import type { PixKey } from '#shared/payment/pix-key.ts'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import {
@@ -17,6 +18,8 @@ export type SupplierEditFormProps = Readonly<{
   documentLocked: boolean
   running: boolean
   errorTag: string | null
+  /** Chave Pix que o servidor recusou no último envio. */
+  refusedPixKey: PixKey | null
   onSubmit: (values: SupplierFormValues) => void
   onCancel: () => void
   onBack: () => void
@@ -27,7 +30,11 @@ export type SupplierEditFormProps = Readonly<{
  * `useSupplierFormController` (que captura `initial` na montagem) só rode quando os dados chegaram.
  */
 export function SupplierEditForm(props: SupplierEditFormProps): ReactNode {
-  const controller = useSupplierFormController({ initial: props.initial, onSubmit: props.onSubmit })
+  const controller = useSupplierFormController({
+    initial: props.initial,
+    refusedPixKey: props.refusedPixKey,
+    onSubmit: props.onSubmit,
+  })
   return (
     <SupplierForm
       controller={controller}

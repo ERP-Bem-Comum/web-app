@@ -12,6 +12,9 @@ export type PixKeyType = (typeof PIX_KEY_TYPES)[number]
 /** Chave Pix com o seu tipo. */
 export type PixKey = Readonly<{ keyType: PixKeyType; key: string }>
 
+/** Chave Pix gravada, com o aviso do core-api de que o usuário precisa corrigi-la. */
+export type StoredPixKey = PixKey & Readonly<{ needsCorrection: boolean }>
+
 /** Motivo da recusa de uma chave Pix, com os códigos do core-api. */
 export type PixKeyError =
   TelephoneError | 'invalid-cpf' | 'invalid-cnpj' | 'email-invalid-format' | 'invalid-pix-key'
@@ -43,7 +46,15 @@ const TYPE_RULES: Readonly<Record<PixKeyType, KeyRule>> = {
   'random-key': (key) => (UUID.test(key) ? ok(key) : err('invalid-pix-key')),
 }
 
-const isSameKey = (a: PixKey, b: PixKey): boolean => a.keyType === b.keyType && a.key.trim() === b.key.trim()
+/**
+ * Compara duas chaves Pix pelo tipo e pelo texto, sem contar espaço nas pontas.
+ *
+ * @param a - Uma das chaves.
+ * @param b - A outra chave.
+ * @returns `true` quando são a mesma chave.
+ */
+export const isSamePixKey = (a: PixKey, b: PixKey): boolean =>
+  a.keyType === b.keyType && a.key.trim() === b.key.trim()
 
 /**
  * Diz se o texto é um tipo de chave Pix.
@@ -98,5 +109,5 @@ export const revisePixKey = (
   stored: PixKey | null,
 ): Result<PixKey | null, PixKeyError> => {
   if (informed === null) return ok(null)
-  return stored !== null && isSameKey(informed, stored) ? parsePixKey(informed) : parseNewPixKey(informed)
+  return stored !== null && isSamePixKey(informed, stored) ? parsePixKey(informed) : parseNewPixKey(informed)
 }

@@ -24,6 +24,7 @@ import { CoreApiActListSchema, CoreApiActDetailSchema, type CoreApiActItem } fro
 export const SLUG_TO_ERROR: Partial<Record<string, PartnersError>> = {
   unauthorized: 'unauthorized',
   forbidden: 'forbidden',
+  'invalid-pix-key': 'invalid-pix-key',
   'register-act-number-duplicate': 'act-number-duplicate',
   'edit-act-number-duplicate': 'act-number-duplicate',
   'act-number-duplicate': 'act-number-duplicate',

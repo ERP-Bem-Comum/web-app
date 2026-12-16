@@ -7,8 +7,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 
 import { useCurrentUser, safeRedirect } from '#modules/auth/public-api/index.ts'
+import type { PixKey } from '#shared/payment/pix-key.ts'
 import { isOk } from '#shared/primitives/result.ts'
 import { can, grantedPermissions } from '#modules/partners/client/data/helpers/can.ts'
+import { refusedPixKey } from '#modules/partners/client/data/helpers/pix-key-refusal.ts'
 import type { SupplierWriteInput } from '#modules/partners/client/data/model/supplier.model.ts'
 
 import { serviceCategoriesQueryOptions } from '#modules/partners/client/supplier-list/supplier-list.query.ts'
@@ -18,6 +20,8 @@ import { supplierCreateViewModel } from './supplier-create.view-model.ts'
 export type SupplierCreateCommand = Readonly<{
   running: boolean
   errorTag: string | null
+  /** Chave Pix que o servidor recusou no último envio. */
+  refusedPixKey: PixKey | null
   execute: (input: SupplierWriteInput) => void
 }>
 
@@ -41,7 +45,13 @@ export function useSupplierCreateBinding(): SupplierCreateBinding {
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: ['suppliers'] })
       // Se veio da inclusão de contrato (?returnTo), volta para lá; senão, para a lista. safeRedirect anti open-redirect.
-      if (isOk(res)) void navigate({ to: safeRedirect(typeof search.returnTo === 'string' ? search.returnTo : undefined, '/parceiros/fornecedores') })
+      if (isOk(res))
+        void navigate({
+          to: safeRedirect(
+            typeof search.returnTo === 'string' ? search.returnTo : undefined,
+            '/parceiros/fornecedores',
+          ),
+        })
     },
   })
 
@@ -59,6 +69,7 @@ export function useSupplierCreateBinding(): SupplierCreateBinding {
     createCommand: {
       running: mutation.isPending,
       errorTag,
+      refusedPixKey: refusedPixKey(mutation, mutation.variables?.pixKey),
       execute: (input) => {
         mutation.mutate(input)
       },

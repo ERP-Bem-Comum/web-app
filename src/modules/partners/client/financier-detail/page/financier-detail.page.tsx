@@ -147,6 +147,7 @@ function DetailReady(props: DetailReadyProps): ReactNode {
   const [confirming, setConfirming] = useState(false)
   const [pendingEdit, setPendingEdit] = useState<FinancierFormValues | null>(null)
   const c = useFinancierFormController({
+    refusedPixKey: props.saveCommand.refusedPixKey,
     initial: detailToFormValues(financier),
     onSubmit: (values) => {
       setPendingEdit(values)
