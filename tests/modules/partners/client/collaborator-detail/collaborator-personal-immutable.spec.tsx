@@ -61,7 +61,6 @@ function Harness(props: Readonly<{ editing: boolean; detail: CollaboratorDetail 
         preTitle=""
         lockedPersonal={lockedPersonalFrom(props.detail)}
       />
-      {/* O que o PUT levaria agora — lido pelo teste do `buildPre`. */}
       <output data-testid="pre">{JSON.stringify(controller.buildPre())}</output>
     </>
   )

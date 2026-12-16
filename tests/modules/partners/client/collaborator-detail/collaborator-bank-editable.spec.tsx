@@ -43,7 +43,7 @@ const detail: CollaboratorDetail = {
 
 const BANK_IDS = ['cd-bank', 'cd-agency', 'cd-accountNumber', 'cd-checkDigit', 'cd-pix-type', 'cd-pixKey']
 
-// O teste lê o controller vivo por aqui (o efeito roda a cada render, então é sempre o mais recente).
+/** Controller da última renderização. */
 const sink: { current: CollaboratorDetailFormController | null } = { current: null }
 
 function Harness(props: Readonly<{ editing: boolean; initial?: CollaboratorDetail }>): ReactNode {

@@ -546,6 +546,7 @@ export default defineConfig(
       'src/shared/contact/**/*.ts',
       'src/shared/document/cnpj.ts',
       'src/shared/payment/**/*.ts',
+      'src/shared/ui/brand/brand-data-table.css.ts',
       'tests/scripts/**/*.ts',
       'tests/modules/partners/**/*.{ts,tsx}',
       'tests/shared/contact/**/*.ts',

@@ -83,8 +83,6 @@ export function CollaboratorListPage(): ReactNode {
     },
   )
   const [printing, setPrinting] = useState(false)
-  // Modal de relatório DERIVADO do comando (sem setState em efeito): aparece quando há resultado/erro e
-  // o usuário ainda não dispensou; cada nova importação reabre.
   const [reportDismissed, setReportDismissed] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -196,7 +194,6 @@ export function CollaboratorListPage(): ReactNode {
           </div>
           {canCreate ? (
             <div className={headActions}>
-              {/* Importar CSV/Excel — abre o seletor de arquivo → importCsv → relatório (criados/falhas). */}
               <input
                 ref={fileInputRef}
                 type="file"

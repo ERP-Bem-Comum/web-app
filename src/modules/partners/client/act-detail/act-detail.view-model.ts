@@ -34,6 +34,6 @@ export const actDetailViewModel = {
 }
 
 export type { ActDetail } from '#modules/partners/client/data/model/act.model.ts'
-// O detail-content (client-ui) consome a lista de áreas POR AQUI (boundary §XI não deixa tocar `data/`).
+/** Listas reexportadas para a view, que não pode importar `client/data`. */
 export { OCCUPATION_AREAS } from '#modules/partners/client/data/model/act.model.ts'
 export type { OccupationArea } from '#modules/partners/client/data/model/act.model.ts'
