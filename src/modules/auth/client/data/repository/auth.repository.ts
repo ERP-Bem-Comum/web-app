@@ -53,7 +53,7 @@ export const createAuthRepository = (
 ): AuthRepository => ({
   login: async (input) => {
     const res = await deps.loginFn({ data: input })
-    // O login só devolve a identidade; permissões são do /me (getCurrentUser). Sem placeholder.
+    // O login só devolve a identidade; permissões são do /me (getCurrentSessionFn). Sem placeholder.
     return res.ok ? ok({ userId: res.userId }) : err({ code: res.error, reference: res.reference })
   },
   requestPasswordReset: async (input) => {

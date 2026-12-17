@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { CancelInputSchema } from '#modules/financial/server/adapters/financial.io-schemas.ts'
 import type { WriteRejection } from '#modules/financial/server/domain/document-write.io.ts'
 
@@ -17,10 +17,9 @@ export type CancelDocumentFnResult = Readonly<{ ok: true }> | Readonly<{ ok: fal
 export const cancelDocumentFn = createServerFn({ method: 'POST' })
   .validator(CancelInputSchema)
   .handler(async ({ data }): Promise<CancelDocumentFnResult> => {
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) {
-      return { ok: false, error: { kind: 'failure', error: 'unauthorized', message: null } }
-    }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: { kind: 'failure', error: access.error, message: null } }
+    const { accessToken } = access.value
     const cancelled = await financialServer().cancelDocument(data, accessToken)
     return isErr(cancelled) ? { ok: false, error: cancelled.error } : { ok: true }
   })

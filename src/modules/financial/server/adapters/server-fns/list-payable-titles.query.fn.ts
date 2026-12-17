@@ -7,7 +7,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { financialServer } from '../financial.composition.ts'
 import { ListPayableTitlesInputSchema } from '#modules/financial/server/adapters/financial.io-schemas.ts'
 import type { PayableTitleListResponse } from '#modules/financial/server/domain/document.io.ts'
@@ -19,10 +19,9 @@ export type ListPayableTitlesFnResult =
 export const listPayableTitlesFn = createServerFn({ method: 'GET' })
   .validator(ListPayableTitlesInputSchema)
   .handler(async ({ data }): Promise<ListPayableTitlesFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized' }
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized' }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error }
+    const { accessToken } = access.value
 
     const r = await financialServer().listPayableTitles(data, accessToken)
     if (isErr(r)) return { ok: false, error: r.error }

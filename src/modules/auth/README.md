@@ -82,7 +82,7 @@ emite `UsuarioAutenticado` no bus → `use-current-user` invalida o `me`.
 `refresh-session.use-case` **single-flight** (uma renovação compartilhada entre chamadas concorrentes —
 ADR-0005 §2). Reuse real → signOut. **Nada disso chega ao browser.**
 
-**Guard de rota** — `routes/_authenticated/route.tsx` (`beforeLoad`) chama `getCurrentUserFn` via
+**Guard de rota** — `routes/_authenticated/route.tsx` (`beforeLoad`) chama `getCurrentSessionFn` via
 public-api; sem sessão → redireciona a `/login?redirect=<destino>`. `routes/_authenticated/dashboard.tsx`
 é a rota protegida de exemplo. 401 do backend → `auth:expired` → o router manda ao login preservando o destino.
 

@@ -8,7 +8,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import * as z from 'zod'
 
-import { getCurrentUserFn } from '#modules/auth/public-api/index.ts'
+import { getCurrentSessionFn } from '#modules/auth/public-api/index.ts'
 import { ResetPasswordPage } from '#modules/auth/client/reset-password/page/reset-password.page.tsx'
 
 const ActivateSearchSchema = z.object({ token: z.string().trim().optional() })
@@ -16,8 +16,8 @@ const ActivateSearchSchema = z.object({ token: z.string().trim().optional() })
 export const Route = createFileRoute('/activate')({
   validateSearch: ActivateSearchSchema,
   beforeLoad: async () => {
-    const user = await getCurrentUserFn()
-    if (user !== null) throw redirect({ to: '/dashboard' })
+    const session = await getCurrentSessionFn()
+    if (session.status === 'signed-in') throw redirect({ to: '/dashboard' })
   },
   component: ActivateRoute,
 })

@@ -34,7 +34,7 @@ export type CurrentUser = z.infer<typeof CurrentUserSchema>
 /**
  * Resultado do LOGIN — propositalmente SEM `permissions` (§IV: estados ilegais irrepresentáveis).
  * O endpoint de login só devolve a identidade (`userId`); as permissões são responsabilidade
- * EXCLUSIVA do `/me` (`getCurrentUserFn` → `CurrentUser`). Separar os tipos elimina o placeholder
+ * EXCLUSIVA do `/me` (`getCurrentSessionFn` → `CurrentUser`). Separar os tipos elimina o placeholder
  * mentiroso `permissions: []` no caminho do login.
  */
 export type AuthenticatedUser = Readonly<{ userId: string }>

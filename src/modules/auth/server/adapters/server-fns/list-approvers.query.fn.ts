@@ -8,14 +8,14 @@ import { createServerFn } from '@tanstack/react-start'
 
 import { isOk } from '#shared/primitives/result.ts'
 import { authServer } from '#modules/auth/server/adapters/auth.composition.ts'
-import { resolveAccessTokenFn } from '#modules/auth/server/adapters/server-fns/resolve-access-token.server-fn.ts'
+import { requestSessionAccess } from '#modules/auth/server/adapters/request-session.ts'
 import type { Approver } from '#modules/auth/server/domain/session/session.types.ts'
 
 export const listApproversFn = createServerFn({ method: 'GET' }).handler(
   async (): Promise<readonly Approver[]> => {
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return []
-    const r = await authServer().listApprovers(accessToken)
+    const access = await requestSessionAccess()
+    if (!access.ok) return []
+    const r = await authServer().listApprovers(access.value.accessToken)
     return isOk(r) ? r.value : []
   },
 )

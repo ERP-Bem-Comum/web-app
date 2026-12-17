@@ -4,7 +4,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { actServer } from '../../act.composition.ts'
 import { UpdateActInputSchema } from '#modules/partners/server/adapters/act.io-schemas.ts'
 import type { ActDetail } from '#modules/partners/server/domain/act/act.io.ts'
@@ -16,10 +16,9 @@ export type UpdateActFnResult =
 export const updateActFn = createServerFn({ method: 'POST' })
   .validator(UpdateActInputSchema)
   .handler(async ({ data }): Promise<UpdateActFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized' }
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized' }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error }
+    const { accessToken } = access.value
 
     const r = await actServer().updateAct(data, accessToken)
     if (isErr(r)) return { ok: false, error: r.error }

@@ -54,6 +54,30 @@ describe('refresh', () => {
   })
 })
 
+describe('recusa da sessão: o status decide, mesmo com código desconhecido', () => {
+  const client = createCoreApiAuthClient(BASE, BASE_V1)
+  const answer = (status: number): void => {
+    globalThis.fetch = () => Promise.resolve(jsonResponse(status, errEnvelope('codigo-novo')))
+  }
+
+  for (const status of [400, 401, 403]) {
+    it(`[137 @CT-002] ${String(status)} na renovação e no /me é sessão recusada`, async () => {
+      answer(status)
+      assert.deepEqual(await client.refresh('r1'), { ok: false, error: 'unauthorized' })
+      assert.deepEqual(await client.me('a1'), { ok: false, error: 'unauthorized' })
+    })
+  }
+
+  it('[137 @CT-001] 429 e 503 não são recusa da sessão', async () => {
+    answer(429)
+    assert.deepEqual(await client.refresh('r1'), { ok: false, error: 'rate-limited' })
+    assert.deepEqual(await client.me('a1'), { ok: false, error: 'rate-limited' })
+    answer(503)
+    assert.deepEqual(await client.refresh('r1'), { ok: false, error: 'server' })
+    assert.deepEqual(await client.me('a1'), { ok: false, error: 'server' })
+  })
+})
+
 describe('logout', () => {
   it('204 → ok', async () => {
     globalThis.fetch = () => Promise.resolve(new Response(null, { status: 204 }))

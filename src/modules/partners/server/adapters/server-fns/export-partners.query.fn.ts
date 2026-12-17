@@ -7,7 +7,7 @@ import { createServerFn } from '@tanstack/react-start'
 import * as z from 'zod'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { exportPartner } from '../partners-export.composition.ts'
 import type { PartnerExportFile } from '#modules/partners/server/adapters/core-api/core-api-partners-export.ts'
 import type { PartnersError } from '#modules/partners/server/domain/errors/partners.errors.ts'
@@ -26,10 +26,9 @@ export type ExportPartnersFnResult =
 export const exportPartnersFn = createServerFn({ method: 'GET' })
   .validator(ExportPartnersInputSchema)
   .handler(async ({ data }): Promise<ExportPartnersFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized' }
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized' }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error }
+    const { accessToken } = access.value
 
     const { resource, ...query } = data
     const r = await exportPartner(resource, query, accessToken)

@@ -18,7 +18,7 @@ import { createServerFn } from '@tanstack/react-start'
 import * as z from 'zod'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { financialServer } from '../financial.composition.ts'
 import type { RemittanceFile } from '#modules/financial/server/domain/remittance.io.ts'
 import type { FinancialError } from '#modules/financial/server/domain/errors/financial.errors.ts'
@@ -30,10 +30,9 @@ export type DownloadRemittanceFileFnResult =
 export const downloadRemittanceFileFn = createServerFn({ method: 'POST' })
   .validator(z.object({ remittanceId: z.uuid() }))
   .handler(async ({ data }): Promise<DownloadRemittanceFileFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized', message: null }
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized', message: null }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error, message: null }
+    const { accessToken } = access.value
 
     const r = await financialServer().downloadRemittanceFile(data.remittanceId, accessToken)
     if (isErr(r)) return { ok: false, error: r.error.error, message: r.error.message }

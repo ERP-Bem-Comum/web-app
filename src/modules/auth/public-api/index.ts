@@ -3,8 +3,8 @@
  * Expõe a server fn de sessão (p/ guards), o saneador de redirect e os tipos públicos. NÃO exporta
  * internals de server/domain|application (token/sessão ficam server-side).
  */
-export { getCurrentUserFn } from '#modules/auth/server/adapters/server-fns/get-current-user.server-fn.ts'
-export { resolveAccessTokenFn } from '#modules/auth/server/adapters/server-fns/resolve-access-token.server-fn.ts'
+export { getCurrentSessionFn } from '#modules/auth/server/adapters/server-fns/get-current-session.server-fn.ts'
+export { requestSessionAccess } from '#modules/auth/server/adapters/request-session.ts'
 export { listApproversFn } from '#modules/auth/server/adapters/server-fns/list-approvers.query.fn.ts'
 export { safeRedirect } from '#modules/auth/client/data/helpers/safe-redirect.ts'
 export { useCurrentUser } from '#modules/auth/client/current-user/current-user.binding.ts'

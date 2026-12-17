@@ -5,7 +5,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { budgetPlansServer } from '#modules/budget-plans/server/adapters/budget-plans-list.composition.ts'
 import type { NetworkOption } from '#modules/budget-plans/server/domain/plan-detail.io.ts'
 
@@ -19,10 +19,9 @@ export type NetworkOptionView = Readonly<{
 
 export const listNetworkOptionsFn = createServerFn({ method: 'GET' }).handler(
   async (): Promise<readonly NetworkOptionView[]> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return []
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return []
+    const access = await requestSessionAccess()
+    if (!access.ok) return []
+    const { accessToken } = access.value
 
     const r = await budgetPlansServer().listNetworkOptions(accessToken)
     if (isErr(r)) return []

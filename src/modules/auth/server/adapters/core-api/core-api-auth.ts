@@ -69,8 +69,20 @@ const mapHttpToAuthError = (e: HttpError): AuthError => {
   }
 }
 
-const toTokens = (r: Result<unknown, HttpError>): Result<AuthTokens, AuthError> => {
-  if (isErr(r)) return err(mapHttpToAuthError(r.error))
+const SESSION_REFUSAL_STATUS: ReadonlySet<number> = new Set([400, 401, 403])
+
+/** Na renovação e no `/me` o status basta para saber que a sessão foi recusada, mesmo sem código conhecido. */
+const mapHttpToSessionError = (e: HttpError): AuthError => {
+  if (e.kind !== 'http' || !SESSION_REFUSAL_STATUS.has(e.status)) return mapHttpToAuthError(e)
+  const slug = parseErrorEnvelope(e.body)?.error.code
+  return (slug === undefined ? undefined : SLUG_TO_AUTH_ERROR[slug]) ?? 'unauthorized'
+}
+
+const toTokens = (
+  r: Result<unknown, HttpError>,
+  mapError: (e: HttpError) => AuthError,
+): Result<AuthTokens, AuthError> => {
+  if (isErr(r)) return err(mapError(r.error))
   const parsed = AuthTokensSchema.safeParse(r.value)
   if (!parsed.success) {
     logSchemaMismatch('AuthTokens', parsed.error)
@@ -96,11 +108,13 @@ export const createCoreApiAuthClient = (baseUrl: string, baseUrlV1: string): Cor
   login: async ({ email, password }) =>
     toTokens(
       await resultFetch<unknown>(`${baseUrl}/auth/login`, { method: 'POST', body: { email, password } }),
+      mapHttpToAuthError,
     ),
 
   refresh: async (refreshToken) =>
     toTokens(
       await resultFetch<unknown>(`${baseUrl}/auth/refresh`, { method: 'POST', body: { refreshToken } }),
+      mapHttpToSessionError,
     ),
 
   logout: async (refreshToken) => {
@@ -121,7 +135,7 @@ export const createCoreApiAuthClient = (baseUrl: string, baseUrlV1: string): Cor
 
   me: async (accessToken) => {
     const r = await resultFetch<unknown>(`${baseUrl}/auth/me`, { method: 'GET', token: accessToken })
-    if (isErr(r)) return err(mapHttpToAuthError(r.error))
+    if (isErr(r)) return err(mapHttpToSessionError(r.error))
     const parsed = MeSchema.safeParse(r.value)
     if (!parsed.success) {
       logSchemaMismatch('Me', parsed.error)

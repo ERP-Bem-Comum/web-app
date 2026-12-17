@@ -8,7 +8,7 @@ import { createServerFn } from '@tanstack/react-start'
 import * as z from 'zod'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { reportsServer } from '../reports.composition.ts'
 import type { CashflowReport } from '#modules/reports/server/domain/reports.io.ts'
 import type { ReportsError } from '#modules/reports/server/domain/errors/reports.errors.ts'
@@ -38,10 +38,9 @@ export type GetCashflowReportFnResult =
 export const getCashflowReportFn = createServerFn({ method: 'GET' })
   .validator(GetCashflowReportInputSchema)
   .handler(async ({ data }): Promise<GetCashflowReportFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized' }
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized' }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error }
+    const { accessToken } = access.value
 
     const r = await reportsServer().getCashflowReport(data, accessToken)
     if (isErr(r)) return { ok: false, error: r.error }
