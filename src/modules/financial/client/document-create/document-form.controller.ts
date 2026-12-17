@@ -86,16 +86,48 @@ type FormAction =
   | Readonly<{ kind: 'hydrateCategorization'; patch: CategorizationPatch }>
   | Readonly<{ kind: 'reset' }>
 
+/**
+ * Tipo sem retenção/reforma (≠ NFS-e/RPA) → limpa os blocos correspondentes (gating). RPA mantém
+ * retenções, mas NÃO aceita ISS (só NFS-e) → zera ISS herdada p/ não enviar ISS num RPA (422).
+ *
+ * Forma de pagamento default do tipo (Boleto/Fatura→Boleto, Imposto→Guia): pré-seleciona e zera o
+ * complemento (cada forma tem o seu). Tipos sem default não mexem na forma já escolhida.
+ *
+ * Trocar a forma limpa o complemento (cada forma tem o seu campo: boleto/cartão/câmbio/outro).
+ *
+ * Trocar de parceiro zera o contrato/programa escolhidos (a hidratação re-deriva pelo novo parceiro).
+ * Só quando MUDA de fato: re-selecionar o mesmo parceiro apagava o Programa já escolhido, em silêncio
+ * e longe da vista (o campo fica acima na tela) — a P.O. preencheu tudo e o create salvou vazio.
+ *
+ * Trocar o contrato re-deriva o Programa (volta a herdar do contrato escolhido). Idem: só na TROCA.
+ *
+ * Cascata Centro → Categoria → Subcategoria (#341): trocar um nível zera os de BAIXO, senão a folha
+ * ficaria órfã (uma subcategoria que não pertence mais à categoria/centro escolhidos) — §IV. Zerar só
+ * na TROCA REAL: re-escolher o MESMO valor não torna nenhuma folha órfã, e apagar aí é só perda de
+ * trabalho (foi como a categorização inteira sumiu antes de salvar).
+ *
+ * Competência reflete AUTOMATICAMENTE a Emissão (mês/ano) — não é mais digitável. Editar a Emissão
+ * re-deriva a Competência; qualquer outro texto segue o set genérico.
+ *
+ * Trocar o Plano Orçamentário troca a FONTE da cascata (ADR-0051: cada plano tem sua árvore
+ * Centro→Categoria→Subcategoria). Um centro/categoria/sub do plano anterior não existe no novo →
+ * zeramos os 3, senão a categorização gravada seria uma folha órfã (§IV). Mesma regra do
+ * `setCostCenterRef`. Só na TROCA REAL de plano: re-selecionar o MESMO plano mantém a árvore, então
+ * nada fica órfão — apagar aí só destrói a categorização já preenchida (foi assim que ela sumiu antes
+ * de salvar).
+ *
+ * Overlay atômico do leitor client (ADR-0021) — sem gating por tipo (o patch já vem coerente do mapa).
+ *
+ * Herança do contrato (§XI): sobrepõe SÓ a categorização
+ * (Programa/Plano/Centro/Categoria/Subcategoria); o resto do form fica intacto. A page dispara uma vez
+ * por contrato (guard por ref), então edições do operador depois disso não são clobradas.
+ */
 const reducer = (state: DocumentFormFields, action: FormAction): DocumentFormFields => {
   switch (action.kind) {
     case 'setType': {
-      // Tipo sem retenção/reforma (≠ NFS-e/RPA) → limpa os blocos correspondentes (gating). RPA mantém
-      // retenções, mas NÃO aceita ISS (só NFS-e) → zera ISS herdada p/ não enviar ISS num RPA (422).
       const retentions = retentionsEnabledFor(action.value)
         ? { ...state.retentions, iss: issAllowedFor(action.value) ? state.retentions.iss : '' }
         : EMPTY_RETENTIONS
-      // Forma de pagamento default do tipo (Boleto/Fatura→Boleto, Imposto→Guia): pré-seleciona e zera o
-      // complemento (cada forma tem o seu). Tipos sem default não mexem na forma já escolhida.
       const defaultPay = defaultPaymentMethodFor(action.value)
       const payPatch = defaultPay !== null ? { paymentMethod: defaultPay, paymentComplement: '' } : {}
       return {
@@ -109,26 +141,17 @@ const reducer = (state: DocumentFormFields, action: FormAction): DocumentFormFie
       }
     }
     case 'setPaymentMethod':
-      // Trocar a forma limpa o complemento (cada forma tem o seu campo: boleto/cartão/câmbio/outro).
       return { ...state, paymentMethod: action.value, paymentComplement: '' }
     case 'setSupplier':
-      // Trocar de parceiro zera o contrato/programa escolhidos (a hidratação re-deriva pelo novo parceiro).
-      // ⚠️ Só quando MUDA de fato: re-selecionar o mesmo parceiro apagava o Programa já escolhido, em
-      // silêncio e longe da vista (o campo fica acima na tela) — a P.O. preencheu tudo e o create salvou vazio.
       return action.ref === state.supplierRef
         ? { ...state, supplierRef: action.ref }
         : { ...state, supplierRef: action.ref, contractRef: '', programRef: '' }
     case 'setContractRef':
-      // Trocar o contrato re-deriva o Programa (volta a herdar do contrato escolhido). Idem: só na TROCA.
       return action.value === state.contractRef
         ? state
         : { ...state, contractRef: action.value, programRef: '' }
     case 'setProgramRef':
       return { ...state, programRef: action.value }
-    // Cascata Centro → Categoria → Subcategoria (#341): trocar um nível zera os de BAIXO, senão a folha
-    // ficaria órfã (uma subcategoria que não pertence mais à categoria/centro escolhidos) — §IV.
-    // ⚠️ Zerar só na TROCA REAL: re-escolher o MESMO valor não torna nenhuma folha órfã, e apagar aí é só
-    // perda de trabalho (foi como a categorização inteira sumiu antes de salvar).
     case 'setCategoryRef':
       return action.value === state.categoryRef
         ? state
@@ -144,8 +167,6 @@ const reducer = (state: DocumentFormFields, action: FormAction): DocumentFormFie
     case 'setContaDebitoRef':
       return { ...state, contaDebitoRef: action.value }
     case 'setText':
-      // Competência reflete AUTOMATICAMENTE a Emissão (mês/ano) — não é mais digitável. Editar a Emissão
-      // re-deriva a Competência; qualquer outro texto segue o set genérico.
       if (action.key === 'issueDate') {
         return {
           ...state,
@@ -153,11 +174,6 @@ const reducer = (state: DocumentFormFields, action: FormAction): DocumentFormFie
           competencia: competenciaFromIssueDate(action.value),
         }
       }
-      // Trocar o Plano Orçamentário troca a FONTE da cascata (ADR-0051: cada plano tem sua árvore
-      // Centro→Categoria→Subcategoria). Um centro/categoria/sub do plano anterior não existe no novo →
-      // zeramos os 3, senão a categorização gravada seria uma folha órfã (§IV). Mesma regra do `setCostCenterRef`.
-      // ⚠️ Só na TROCA REAL de plano: re-selecionar o MESMO plano mantém a árvore, então nada fica órfão —
-      // apagar aí só destrói a categorização já preenchida (foi assim que ela sumiu antes de salvar).
       if (action.key === 'planoOrcamentario') {
         return action.value === state.planoOrcamentario
           ? state
@@ -178,14 +194,10 @@ const reducer = (state: DocumentFormFields, action: FormAction): DocumentFormFie
         reformaTributaria: { ...state.reformaTributaria, [action.key]: action.value },
       }
     case 'applyReading':
-      // Overlay atômico do leitor client (ADR-0021) — sem gating por tipo (o patch já vem coerente do mapa).
       return applyReadingPatch(state, action.patch)
     case 'hydrate':
       return action.fields
     case 'hydrateCategorization':
-      // Herança do contrato (§XI): sobrepõe SÓ a categorização (Programa/Plano/Centro/Categoria/Subcategoria);
-      // o resto do form fica intacto. A page dispara uma vez por contrato (guard por ref), então edições do
-      // operador depois disso não são clobradas.
       return {
         ...state,
         programRef: action.patch.programRef,
@@ -218,19 +230,21 @@ export type DocumentFormController = Readonly<{
   setText: (key: TextKey, value: string) => void
   setRetention: (key: keyof RetentionFieldsReais, value: string) => void
   setReformaTributaria: (key: keyof ReformaTributariaFieldsReais, value: string) => void
-  // #502/S3: herança da categorização do contrato (sobrepõe só a cascata). Identidade ESTÁVEL (a page a usa
-  // num efeito). Ver `hydrateCategorization` no reducer.
+  /**
+   * #502/S3: herança da categorização do contrato (sobrepõe só a cascata). Identidade ESTÁVEL (a page a usa
+   * num efeito). Ver `hydrateCategorization` no reducer.
+   */
   hydrateCategorization: (patch: CategorizationPatch) => void
   reset: () => void
-  // Modal "Tipo de Documento" (UI-state).
+  /** Modal "Tipo de Documento" (UI-state). */
   typeModalOpen: boolean
   openTypeModal: () => void
   closeTypeModal: () => void
-  // Modal "Forma de Pagamento" (UI-state).
+  /** Modal "Forma de Pagamento" (UI-state). */
   payModalOpen: boolean
   openPayModal: () => void
   closePayModal: () => void
-  // Dropdown "Alterar contrato" da Categorização (UI-state).
+  /** Dropdown "Alterar contrato" da Categorização (UI-state). */
   contractPickerOpen: boolean
   toggleContractPicker: () => void
   closeContractPicker: () => void
@@ -240,6 +254,8 @@ export type DocumentFormController = Readonly<{
  * Guarda os campos da tela. Os campos iniciais entram no mesmo render em que chegam, para que nada leia o
  * documento novo com os campos antigos.
  *
+ * Identidade ESTÁVEL (dispatch é estável) → a page pode depender dela no efeito de herança sem
+ * re-disparar.
  * @param initial - Campos do documento aberto. Outro objeto, de outra versão, substitui tudo na tela.
  * @param reading - Campos lidos do arquivo, aplicados uma vez por leitura, por cima dos iniciais.
  * @returns Os campos e os comandos que os alteram.
@@ -263,7 +279,6 @@ export function useDocumentFormController(
     setAppliedReading(current)
     dispatch({ kind: 'applyReading', patch: current })
   }
-  // Identidade ESTÁVEL (dispatch é estável) → a page pode depender dela no efeito de herança sem re-disparar.
   const hydrateCategorization = useCallback((patch: CategorizationPatch) => {
     dispatch({ kind: 'hydrateCategorization', patch })
   }, [])

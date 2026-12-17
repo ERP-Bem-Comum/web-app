@@ -18,7 +18,7 @@ import type {
 } from '#modules/auth/server/domain/session/session.types.ts'
 import { ApproversSchema, AuthTokensSchema, MeSchema, PasswordPolicySchema } from './auth.schema.ts'
 
-// Slugs do core-api → AuthError do nosso domínio (ver contracts/core-api-auth.md).
+/** Slugs do core-api → AuthError do nosso domínio (ver contracts/core-api-auth.md). */
 const SLUG_TO_AUTH_ERROR: Partial<Record<string, AuthError>> = {
   'invalid-credentials': 'invalid-credentials',
   'user-disabled': 'user-disabled',
@@ -29,26 +29,32 @@ const SLUG_TO_AUTH_ERROR: Partial<Record<string, AuthError>> = {
   unauthorized: 'unauthorized',
 }
 
-// Log de inconsistência de contrato com o core-api (server-only): o detalhe (issues do Zod) fica no
-// LOG; o chamador segue recebendo só o AuthError genérico. Ver ADR-0014.
+/**
+ * Log de inconsistência de contrato com o core-api (server-only): o detalhe (issues do Zod) fica no
+ * LOG; o chamador segue recebendo só o AuthError genérico. Ver ADR-0014.
+ */
 const logSchemaMismatch = (schema: string, cause: unknown): void => {
   logger.error({ err: cause, schema, request_id: getRequestId() }, 'core-api-auth:response-schema-mismatch')
 }
 
+/**
+ * 429 = rate limit do core-api (anti-brute-force de login). Sinal confiável pelo STATUS — o `code` do
+ * envelope varia; vira um erro acionável próprio ('rate-limited'), não o genérico 'server'.
+ *
+ * 400 no fluxo de reset = token inválido/expirado/usado. O core-api colapsa o slug num `code` público
+ * genérico (OWASP), então o STATUS é o sinal confiável — vira 'reset-token-invalid' (a UI mostra "link
+ * inválido"), distinguindo-o de rede/5xx. Não diferenciamos os 3 subcasos.
+ *
+ * core-api respondeu um erro que não mapeamos (contrato divergente) → vira 'server' genérico.
+ */
 const mapHttpToAuthError = (e: HttpError): AuthError => {
   switch (e.kind) {
     case 'http': {
-      // 429 = rate limit do core-api (anti-brute-force de login). Sinal confiável pelo STATUS — o `code`
-      // do envelope varia; vira um erro acionável próprio ('rate-limited'), não o genérico 'server'.
       if (e.status === 429) return 'rate-limited'
-      // 400 no fluxo de reset = token inválido/expirado/usado. O core-api colapsa o slug num `code`
-      // público genérico (OWASP), então o STATUS é o sinal confiável — vira 'reset-token-invalid'
-      // (a UI mostra "link inválido"), distinguindo-o de rede/5xx. Não diferenciamos os 3 subcasos.
       if (e.status === 400) return 'reset-token-invalid'
       const slug = parseErrorEnvelope(e.body)?.error.code
       const mapped = slug === undefined ? undefined : SLUG_TO_AUTH_ERROR[slug]
       if (mapped === undefined) {
-        // core-api respondeu um erro que não mapeamos (contrato divergente) → vira 'server' genérico.
         logger.warn(
           { status: e.status, slug, request_id: getRequestId() },
           'core-api-auth:unmapped-error-slug',
@@ -103,7 +109,7 @@ export type CoreApiAuthClient = Readonly<{
   resetPassword: (input: Readonly<{ token: string; newPassword: string }>) => Promise<Result<void, AuthError>>
 }>
 
-// `baseUrl` = .../api/v2 (auth). `baseUrlV1` = .../api/v1 — onde vivem os aprovadores (#148).
+/** `baseUrl` = .../api/v2 (auth). `baseUrlV1` = .../api/v1 — onde vivem os aprovadores (#148). */
 export const createCoreApiAuthClient = (baseUrl: string, baseUrlV1: string): CoreApiAuthClient => ({
   login: async ({ email, password }) =>
     toTokens(
@@ -122,9 +128,11 @@ export const createCoreApiAuthClient = (baseUrl: string, baseUrlV1: string): Cor
     return isErr(r) ? err(mapHttpToAuthError(r.error)) : ok(undefined)
   },
 
-  // Encerrar TODAS as sessões (BE-REC-004): POST /auth/sessions/revoke-all, autenticado por access token
-  // (Bearer). Sem body; 204 no sucesso (resultFetch trata 204 → ok(undefined)). Encerra também a sessão
-  // atual no core-api — o cleanup local (apagar sessão + limpar cookie) fica na server-fn.
+  /**
+   * Encerrar TODAS as sessões (BE-REC-004): POST /auth/sessions/revoke-all, autenticado por access token
+   * (Bearer). Sem body; 204 no sucesso (resultFetch trata 204 → ok(undefined)). Encerra também a sessão
+   * atual no core-api — o cleanup local (apagar sessão + limpar cookie) fica na server-fn.
+   */
   revokeAllSessions: async (accessToken) => {
     const r = await resultFetch<unknown>(`${baseUrl}/auth/sessions/revoke-all`, {
       method: 'POST',
@@ -144,7 +152,7 @@ export const createCoreApiAuthClient = (baseUrl: string, baseUrlV1: string): Cor
     return ok(parsed.data)
   },
 
-  // Público (sem token): política de senha (#32). Valida o response na borda (§VI).
+  /** Público (sem token): política de senha (#32). Valida o response na borda (§VI). */
   getPasswordPolicy: async () => {
     const r = await resultFetch<unknown>(`${baseUrl}/auth/password-policy`, { method: 'GET' })
     if (isErr(r)) return err(mapHttpToAuthError(r.error))
@@ -156,7 +164,7 @@ export const createCoreApiAuthClient = (baseUrl: string, baseUrlV1: string): Cor
     return ok(parsed.data)
   },
 
-  // Aprovadores elegíveis (#148): GET /api/v1/approvers (RBAC user:list). name null → fallback p/ o id.
+  /** Aprovadores elegíveis (#148): GET /api/v1/approvers (RBAC user:list). name null → fallback p/ o id. */
   listApprovers: async (accessToken) => {
     const r = await resultFetch<unknown>(`${baseUrlV1}/approvers`, { method: 'GET', token: accessToken })
     if (isErr(r)) return err(mapHttpToAuthError(r.error))
@@ -168,9 +176,11 @@ export const createCoreApiAuthClient = (baseUrl: string, baseUrlV1: string): Cor
     return ok(parsed.data.items.map((u) => ({ id: u.id, name: u.name ?? u.id })))
   },
 
-  // Recuperação de senha: POST /auth/forgot-password { email }. Anti-enumeração (BE-REC-003): o core-api
-  // responde SEMPRE 202, sem revelar se o e-mail existe — dispara `PasswordResetRequested`. Não há body de
-  // sucesso para validar; só distinguimos "completou" (ok) de "não completou" (AuthError de rede/5xx).
+  /**
+   * Recuperação de senha: POST /auth/forgot-password { email }. Anti-enumeração (BE-REC-003): o core-api
+   * responde SEMPRE 202, sem revelar se o e-mail existe — dispara `PasswordResetRequested`. Não há body de
+   * sucesso para validar; só distinguimos "completou" (ok) de "não completou" (AuthError de rede/5xx).
+   */
   forgotPassword: async ({ email }) => {
     const r = await resultFetch<unknown>(`${baseUrl}/auth/forgot-password`, {
       method: 'POST',
@@ -179,9 +189,11 @@ export const createCoreApiAuthClient = (baseUrl: string, baseUrlV1: string): Cor
     return isErr(r) ? err(mapHttpToAuthError(r.error)) : ok(undefined)
   },
 
-  // Redefinição de senha (#038): POST /auth/reset-password { token, newPassword }. 400 = token
-  // inválido/expirado/usado → mapeado por STATUS para 'reset-token-invalid' (a UI mostra "link inválido").
-  // Sem body de sucesso para validar; só distinguimos "completou" (ok) de erro de rede/5xx/400.
+  /**
+   * Redefinição de senha (#038): POST /auth/reset-password { token, newPassword }. 400 = token
+   * inválido/expirado/usado → mapeado por STATUS para 'reset-token-invalid' (a UI mostra "link inválido").
+   * Sem body de sucesso para validar; só distinguimos "completou" (ok) de erro de rede/5xx/400.
+   */
   resetPassword: async ({ token, newPassword }) => {
     const r = await resultFetch<unknown>(`${baseUrl}/auth/reset-password`, {
       method: 'POST',

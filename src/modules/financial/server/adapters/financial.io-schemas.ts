@@ -33,7 +33,8 @@ const RETENTION_TYPES = ['ISS', 'IRRF', 'INSS', 'CSRF'] as const
 const REGISTERED_TAX_TYPES = ['ICMS', 'IPI', 'PIS', 'COFINS', 'CBS', 'IBS_Municipal', 'IBS_Estadual'] as const
 
 const CentsSchema = z.string().trim().regex(/^\d+$/)
-const DateSchema = z.iso.date() // YYYY-MM-DD
+/** YYYY-MM-DD */
+const DateSchema = z.iso.date()
 
 const RetentionItemSchema = z.object({
   type: z.enum(RETENTION_TYPES),
@@ -113,7 +114,7 @@ export const DocumentIdentitySchema = z.object({
   accessKey: z.string().trim().min(1).max(60).optional(),
 })
 
-// Ajuste (PATCH /documents/:id).
+/** Ajuste (PATCH /documents/:id). */
 export const AdjustDocumentInputSchema = z.object({
   id: z.uuid(),
   version: z.int().min(0),
@@ -125,8 +126,10 @@ export const AdjustDocumentInputSchema = z.object({
   retentions: z.array(RetentionItemSchema).readonly().optional(),
   dueDate: DateSchema.optional(),
   description: z.string().trim().max(500).nullish(),
-  paymentDetail: z.string().trim().min(1).max(255).nullish(), // #284: editar o complemento; null = limpar
-  paymentMethod: z.enum(PAYMENT_METHODS).optional(), // core-api#1057: só no Aprovado
+  /** #284: editar o complemento; null = limpar */
+  paymentDetail: z.string().trim().min(1).max(255).nullish(),
+  /** core-api#1057: só no Aprovado */
+  paymentMethod: z.enum(PAYMENT_METHODS).optional(),
   taxonomy: z
     .object({
       programRef: z.uuid(),
@@ -135,40 +138,45 @@ export const AdjustDocumentInputSchema = z.object({
       categoryRef: z.uuid(),
       subcategoryRef: z.uuid(),
     })
-    .optional(), // core-api#1057: os 5 níveis juntos
+    .optional(),
 })
 
-// Aprovar / desfazer aprovação (POST /documents/:id/{approve,undo-approval}).
+/** Aprovar / desfazer aprovação (POST /documents/:id/{approve,undo-approval}). */
 export const ApproveInputSchema = z.object({
   id: z.uuid(),
   version: z.int().min(0),
 })
 
-// Cancelar (DELETE /documents/:id). `version` = optimistic lock exigido pelo core-api no corpo.
+/** Cancelar (DELETE /documents/:id). `version` = optimistic lock exigido pelo core-api no corpo. */
 export const CancelInputSchema = z.object({ id: z.uuid(), version: z.int().min(0) })
 
-// #270: vencimento de UM título ISOLADO (PATCH /documents/:id/payables/:payableId). `version` = optimistic
-// lock; `dueDate` date-only. NÃO propaga pai↔filhos (é o ponto do endpoint).
+/**
+ * #270: vencimento de UM título ISOLADO (PATCH /documents/:id/payables/:payableId). `version` = optimistic
+ * lock; `dueDate` date-only. NÃO propaga pai↔filhos (é o ponto do endpoint).
+ */
 export const UpdatePayableDueDateInputSchema = z.object({
   documentId: z.uuid(),
   payableId: z.uuid(),
   version: z.int().min(0),
   dueDate: DateSchema,
-  // CAS por valor (core-api ADR-0063): o vencimento lido pelo operador. Obrigatório — sem ele o
-  // core-api responde 400, e aceitar a ausência aqui só adiaria a falha para a borda de lá.
+  /**
+   * CAS por valor (core-api ADR-0063): o vencimento lido pelo operador. Obrigatório — sem ele o
+   * core-api responde 400, e aceitar a ausência aqui só adiaria a falha para a borda de lá.
+   */
   expectedDueDate: DateSchema,
 })
 
-// #224: baixa manual de um título (POST /documents/:id/payables/:payableId/manual-payment).
+/** #224: baixa manual de um título (POST /documents/:id/payables/:payableId/manual-payment). */
 export const ManualPaymentInputSchema = z.object({
   documentId: z.uuid(),
   payableId: z.uuid(),
   version: z.int().min(0),
-  paidAt: DateSchema.optional(), // #232: data de pagamento (YYYY-MM-DD); ausente → backend usa now
+  /** #232: data de pagamento (YYYY-MM-DD); ausente → backend usa now */
+  paidAt: DateSchema.optional(),
   reason: z.string().trim().min(1).max(500).optional(),
 })
 
-// Spec 119 / core-api#61: desfazer baixa — motivo obrigatório (o core-api também exige).
+/** Spec 119 / core-api#61: desfazer baixa — motivo obrigatório (o core-api também exige). */
 export const UndoPayableInputSchema = z.object({
   documentId: z.uuid(),
   payableId: z.uuid(),
@@ -176,32 +184,37 @@ export const UndoPayableInputSchema = z.object({
   reason: z.string().trim().min(1).max(500),
 })
 
-// Listagem (GET /documents).
+/** Listagem (GET /documents). */
 export const ListDocumentsInputSchema = z.object({
   status: z.enum(DOCUMENT_STATUSES).optional(),
   supplierRef: z.uuid().optional(),
   type: z.string().trim().optional(),
   dueFrom: DateSchema.optional(),
   dueTo: DateSchema.optional(),
-  issuedFrom: DateSchema.optional(), // filtro por data de emissão (#163), janela inclusiva
+  /** filtro por data de emissão (#163), janela inclusiva */
+  issuedFrom: DateSchema.optional(),
   issuedTo: DateSchema.optional(),
   page: z.int().min(1).default(1),
   pageSize: z.int().min(1).max(100).default(20),
 })
 
-// #536: input da contagem agregada (chips) — mesmos filtros da lista, sem status/paginação.
-// CAS-43: + Emissão (issuedFrom/issuedTo). Sem estas chaves o Zod as DESCARTAVA em silêncio e o filtro de
-// Emissão, habilitado na tela, não chegava ao core-api — grid, chips e CSV saíam fora do período.
+/**
+ * #536: input da contagem agregada (chips) — mesmos filtros da lista, sem status/paginação.
+ * CAS-43: + Emissão (issuedFrom/issuedTo). Sem estas chaves o Zod as DESCARTAVA em silêncio e o filtro de
+ * Emissão, habilitado na tela, não chegava ao core-api — grid, chips e CSV saíam fora do período.
+ */
 export const PayableCountsInputSchema = z.object({
   supplierRef: z.uuid().optional(),
   dueFrom: DateSchema.optional(),
   dueTo: DateSchema.optional(),
-  issuedFrom: DateSchema.optional(), // janela inclusiva; cada extremo vale sozinho
+  /** janela inclusiva; cada extremo vale sozinho */
+  issuedFrom: DateSchema.optional(),
   issuedTo: DateSchema.optional(),
-  type: z.string().trim().optional(), // documentType — o core-api valida o enum
+  /** documentType — o core-api valida o enum */
+  type: z.string().trim().optional(),
 })
 
-// #201: listagem por título. CAS-43: o `/payable-titles` aceita Emissão desde o core-api do CAS-40.
+/** #201: listagem por título. CAS-43: o `/payable-titles` aceita Emissão desde o core-api do CAS-40. */
 export const ListPayableTitlesInputSchema = z.object({
   status: z.enum(DOCUMENT_STATUSES).optional(),
   type: z.string().trim().optional(),
@@ -214,7 +227,6 @@ export const ListPayableTitlesInputSchema = z.object({
   pageSize: z.int().min(1).max(100).default(20),
 })
 
-// ── Guardas schema ≡ domínio (§IV/§VI) ──────────────────────────────────────────
 type Extends<A, B> = [A] extends [B] ? true : false
 /** Exige o mesmo tipo e as mesmas chaves: só a atribuição mútua deixaria passar um campo opcional a menos. */
 type AssertEqual<A, B> = [

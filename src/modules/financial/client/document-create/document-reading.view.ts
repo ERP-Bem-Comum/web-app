@@ -37,6 +37,10 @@ export type ReadingMapResult = Readonly<{
 /**
  * Converte o `DocumentReading` no patch do form + o set de campos lidos (para o destaque âmbar). Não resolve o
  * fornecedor (isso exige a lista de parceiros — ver `matchPartnerByTaxId`, chamado na página).
+ * Competência: o leitor tem prioridade; senão o controller a deriva da emissão.
+ *
+ * Reforma Tributária (CBS/IBS): registra o valor, mas NÃO acende o destaque (convenção do
+ * `ocrReadFields`).
  */
 export const mapReadingToPatch = (reading: DocumentReading): ReadingMapResult => {
   const keys = new Set<OcrFieldKey>()
@@ -59,7 +63,6 @@ export const mapReadingToPatch = (reading: DocumentReading): ReadingMapResult =>
     patch.issueDate = reading.issueDate
     keys.add('issueDate')
   }
-  // Competência: o leitor tem prioridade; senão o controller a deriva da emissão.
   if (reading.competence !== null) patch.competencia = reading.competence
 
   const gross = reaisToMask(reading.grossValue)
@@ -76,7 +79,6 @@ export const mapReadingToPatch = (reading: DocumentReading): ReadingMapResult =>
     keys.add('accessKey')
   }
 
-  // Retenções: só as > 0. Cada uma acende o destaque.
   const ret: Record<string, string> = {}
   const retMap: readonly (readonly [keyof DocumentReading['retentions'], OcrFieldKey])[] = [
     ['iss', 'iss'],
@@ -95,7 +97,6 @@ export const mapReadingToPatch = (reading: DocumentReading): ReadingMapResult =>
   }
   if (Object.keys(ret).length > 0) patch.retentions = ret
 
-  // Reforma Tributária (CBS/IBS): registra o valor, mas NÃO acende o destaque (convenção do `ocrReadFields`).
   const reforma: Record<string, string> = {}
   const cbs = reaisToMask(reading.reformaTributaria.cbs)
   const ibsMun = reaisToMask(reading.reformaTributaria.ibsMunicipal)

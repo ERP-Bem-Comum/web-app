@@ -19,6 +19,7 @@ type Deps = Readonly<{
   decodeExp: (jwt: string) => number | null
 }>
 
+/** refresh NOVO (rotação) — buildSession já leva o token novo p/ o store */
 const doRefresh = async (
   deps: Deps,
   sessionId: SessionId,
@@ -29,7 +30,7 @@ const doRefresh = async (
     if (isSessionRefused(r.error)) await deps.store.delete(sessionId)
     return err(r.error)
   }
-  const tokens = r.value // refresh NOVO (rotação) — buildSession já leva o token novo p/ o store
+  const tokens = r.value
   const next = buildSession({
     sessionId,
     tokens,
