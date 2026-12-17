@@ -604,7 +604,7 @@ const bannerBase = {
   display: 'flex',
   alignItems: 'center',
   gap: vars.space.md,
-  marginBlockStart: vars.space.md,
+  marginBlock: vars.space.md,
   marginInline: vars.space.lg,
   padding: vars.space.md,
   borderRadius: vars.radius.md,

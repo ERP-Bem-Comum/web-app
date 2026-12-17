@@ -69,6 +69,13 @@ Funcionalidade: Rascunho na tela Lançar Documento
     Quando envio o arquivo da mesma nota
     Então a leitura termina sem aviso de nota já lançada
 
+  @CT-104
+  Cenário: Arquivo enviado em um rascunho reaberto
+    Dado um rascunho salvo sem comprovante
+    Quando reabro o rascunho e envio um arquivo
+    Então os campos são preenchidos com a leitura
+    E vejo que o arquivo não fica anexado ao rascunho
+
   @CT-201
   Cenário: Concluir com correções transforma o mesmo documento
     Dado um rascunho completo com valor de R$ 100,00

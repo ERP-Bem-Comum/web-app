@@ -470,9 +470,13 @@ const NOTE_FILE = new File(
   { type: 'text/xml' },
 )
 
+const chooseFile = (): void => {
+  fireEvent.change(inputAt('input[type="file"]'), { target: { files: [NOTE_FILE] } })
+}
+
 const sendFile = async (): Promise<void> => {
   openScreen()
-  fireEvent.change(inputAt('input[type="file"]'), { target: { files: [NOTE_FILE] } })
+  chooseFile()
   await waitForDocument(NUMBER)
 }
 
@@ -507,6 +511,16 @@ describe('enviar o arquivo da nota', () => {
     await settle()
 
     expect(screen.queryByText(/já foi lançada/)).toBeNull()
+  })
+
+  it('[136 @CT-104] em rascunho reaberto, preenche os campos e avisa que o arquivo não fica anexado', async () => {
+    openScreen(await store({ ...COMPLETE_DRAFT, documentNumber: '99' }))
+    await waitForDocument('99')
+    expect(screen.queryByText(/não fica anexado/)).toBeNull()
+    chooseFile()
+    await waitForDocument(NUMBER)
+
+    expect(screen.getByText(/não fica anexado/).closest('[role="status"]')).toBeTruthy()
   })
 
   it('[136 @CT-103] não avisa quando não há como conferir', async () => {

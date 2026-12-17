@@ -36,6 +36,9 @@ categorização do rascunho.
 
 - O core-api guarda PIS, COFINS e CSLL retidos como um só valor (CSRF). Ao reabrir, o total aparece no campo do PIS. A
   soma e os títulos continuam certos; a divisão entre os três se perde.
+- Um rascunho reaberto não recebe comprovante: `PUT /:id/draft` e `POST /:id/submit` não aceitam arquivo. A tela avisa.
+  Comprovante salvo na criação continua no documento. Falta uma rota no core-api.
+- Fornecedor inativado continua no documento, mas a tela não mostra o nome dele.
 - Chave de acesso incompleta não é salva no rascunho: o core-api a recusa.
 - Contrato que deixou de estar "Em Andamento" continua no documento, mas não aparece no seletor.
 

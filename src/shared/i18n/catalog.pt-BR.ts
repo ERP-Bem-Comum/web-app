@@ -62,6 +62,8 @@ export const ptBR: Catalog = {
   'auth.activate.error.link-invalid': 'Este convite é inválido ou expirou.',
   // Comum (reutilizável)
   'common.loading': 'Carregando…',
+  'common.pageFailure.message': 'Não foi possível abrir esta página agora. Tente de novo em instantes.',
+  'common.pageFailure.retry': 'Tentar de novo',
   'common.back': 'Voltar',
   'common.close': 'Fechar',
   // Erros (genéricos por ora — P.O. refina)
@@ -1429,6 +1431,8 @@ export const ptBR: Catalog = {
   'financial.paymentMethod.Outro': 'Outro',
   'financial.write.duplicate': 'Esta nota já foi lançada. O que você preencheu continua aqui.',
   'financial.write.duplicateFile': 'A nota deste arquivo já foi lançada. Você ainda pode salvar o rascunho.',
+  'financial.write.unattachedFile':
+    'O arquivo preenche os campos, mas não fica anexado: o comprovante só pode ser enviado em um documento novo.',
   'financial.write.changedByOther':
     'Outra pessoa alterou este documento depois que você o abriu, e nada foi gravado. Carregar a versão atual descarta o que você digitou.',
   'financial.write.alreadySubmitted': 'Este rascunho já foi concluído, e suas alterações não foram gravadas.',

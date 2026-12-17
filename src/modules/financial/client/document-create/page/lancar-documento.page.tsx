@@ -36,6 +36,7 @@ import {
   duplicateFileNotice,
   loadFailureNotice,
   rejectionNotice,
+  unattachedFileNotice,
   type DocumentNotice,
 } from '../document-notice.view.ts'
 import type { DocumentContent } from '../document-payload.view.ts'
@@ -153,7 +154,9 @@ export function LancarDocumentoPage({ documentId }: LancarDocumentoPageProps = {
         ? rejectionNotice(save.rejection, documentId ?? null)
         : duplicate !== null
           ? duplicateFileNotice(duplicate.existingDocumentId)
-          : null
+          : detail !== null && ocrFile !== null
+            ? unattachedFileNotice()
+            : null
 
   const content: DocumentContent = { fields, link, payeeKind: selectedPartner?.kind, saved: detail }
 

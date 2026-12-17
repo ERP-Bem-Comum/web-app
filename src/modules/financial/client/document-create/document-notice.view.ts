@@ -87,3 +87,9 @@ export const duplicateFileNotice = (existingDocumentId: string): DocumentNotice 
   ...notice('financial.write.duplicateFile', openDocument(existingDocumentId)),
   severity: 'warning',
 })
+
+/** Avisa que o arquivo enviado só preenche os campos: o core-api aceita comprovante apenas ao criar. */
+export const unattachedFileNotice = (): DocumentNotice => ({
+  ...notice('financial.write.unattachedFile'),
+  severity: 'warning',
+})
