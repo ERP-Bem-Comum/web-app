@@ -221,6 +221,8 @@ const TSDOC_FILES = [
   'src/modules/financial/client/data/model/document.model.ts',
   'src/modules/financial/client/data/repository/financial.repository.ts',
   'src/modules/financial/client/document-create/document-form.controller.ts',
+  'src/modules/financial/client/document-create/document-form.transitions.ts',
+  'tests/modules/financial/client/document-create/document-form-controller.spec.tsx',
   'src/modules/financial/client/document-create/document-form.view.ts',
   'src/modules/financial/client/document-create/document-reading.view.ts',
   'src/modules/financial/server/adapters/core-api/core-api-financial.ts',

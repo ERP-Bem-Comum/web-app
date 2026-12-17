@@ -1,20 +1,20 @@
-/**
- * Controller do form de Lançar Documento — UI-state via `useReducer` (§XI: estado de UI fora da view).
- * Guarda os campos crus (reais/strings); a derivação pura (preview/CSRF/canSubmit) vive em
- * `document-form.view.ts`. Trocar para um tipo sem retenção limpa o bloco de retenções (gating).
- */
 import { useCallback, useReducer, useState } from 'react'
 
 import type { DocumentType, PaymentMethod } from '#modules/financial/client/data/model/document.model.ts'
 import type { CategorizationPatch } from './contract-link.view.ts'
 import {
+  changeBudgetPlan,
+  changeCategory,
+  changeContract,
+  changeCostCenter,
+  changeIssueDate,
+  changePaymentMethod,
+  changeSupplier,
+  changeType,
+} from './document-form.transitions.ts'
+import {
   EMPTY_RETENTIONS,
   EMPTY_REFORMA_TRIBUTARIA,
-  retentionsEnabledFor,
-  reformaTributariaEnabledFor,
-  issAllowedFor,
-  defaultPaymentMethodFor,
-  competenciaFromIssueDate,
   applyReadingPatch,
   type DocumentFormFields,
   type DocumentReadingPatch,
@@ -86,106 +86,36 @@ type FormAction =
   | Readonly<{ kind: 'hydrateCategorization'; patch: CategorizationPatch }>
   | Readonly<{ kind: 'reset' }>
 
-/**
- * Tipo sem retenção/reforma (≠ NFS-e/RPA) → limpa os blocos correspondentes (gating). RPA mantém
- * retenções, mas NÃO aceita ISS (só NFS-e) → zera ISS herdada p/ não enviar ISS num RPA (422).
- *
- * Forma de pagamento default do tipo (Boleto/Fatura→Boleto, Imposto→Guia): pré-seleciona e zera o
- * complemento (cada forma tem o seu). Tipos sem default não mexem na forma já escolhida.
- *
- * Trocar a forma limpa o complemento (cada forma tem o seu campo: boleto/cartão/câmbio/outro).
- *
- * Trocar de parceiro zera o contrato/programa escolhidos (a hidratação re-deriva pelo novo parceiro).
- * Só quando MUDA de fato: re-selecionar o mesmo parceiro apagava o Programa já escolhido, em silêncio
- * e longe da vista (o campo fica acima na tela) — a P.O. preencheu tudo e o create salvou vazio.
- *
- * Trocar o contrato re-deriva o Programa (volta a herdar do contrato escolhido). Idem: só na TROCA.
- *
- * Cascata Centro → Categoria → Subcategoria (#341): trocar um nível zera os de BAIXO, senão a folha
- * ficaria órfã (uma subcategoria que não pertence mais à categoria/centro escolhidos) — §IV. Zerar só
- * na TROCA REAL: re-escolher o MESMO valor não torna nenhuma folha órfã, e apagar aí é só perda de
- * trabalho (foi como a categorização inteira sumiu antes de salvar).
- *
- * Competência reflete AUTOMATICAMENTE a Emissão (mês/ano) — não é mais digitável. Editar a Emissão
- * re-deriva a Competência; qualquer outro texto segue o set genérico.
- *
- * Trocar o Plano Orçamentário troca a FONTE da cascata (ADR-0051: cada plano tem sua árvore
- * Centro→Categoria→Subcategoria). Um centro/categoria/sub do plano anterior não existe no novo →
- * zeramos os 3, senão a categorização gravada seria uma folha órfã (§IV). Mesma regra do
- * `setCostCenterRef`. Só na TROCA REAL de plano: re-selecionar o MESMO plano mantém a árvore, então
- * nada fica órfão — apagar aí só destrói a categorização já preenchida (foi assim que ela sumiu antes
- * de salvar).
- *
- * Overlay atômico do leitor client (ADR-0021) — sem gating por tipo (o patch já vem coerente do mapa).
- *
- * Herança do contrato (§XI): sobrepõe SÓ a categorização
- * (Programa/Plano/Centro/Categoria/Subcategoria); o resto do form fica intacto. A page dispara uma vez
- * por contrato (guard por ref), então edições do operador depois disso não são clobradas.
- */
+const changeText = (fields: DocumentFormFields, key: TextKey, value: string): DocumentFormFields => {
+  if (key === 'issueDate') return changeIssueDate(fields, value)
+  if (key === 'planoOrcamentario') return changeBudgetPlan(fields, value)
+  return { ...fields, [key]: value }
+}
+
 const reducer = (state: DocumentFormFields, action: FormAction): DocumentFormFields => {
   switch (action.kind) {
-    case 'setType': {
-      const retentions = retentionsEnabledFor(action.value)
-        ? { ...state.retentions, iss: issAllowedFor(action.value) ? state.retentions.iss : '' }
-        : EMPTY_RETENTIONS
-      const defaultPay = defaultPaymentMethodFor(action.value)
-      const payPatch = defaultPay !== null ? { paymentMethod: defaultPay, paymentComplement: '' } : {}
-      return {
-        ...state,
-        type: action.value,
-        retentions,
-        reformaTributaria: reformaTributariaEnabledFor(action.value)
-          ? state.reformaTributaria
-          : EMPTY_REFORMA_TRIBUTARIA,
-        ...payPatch,
-      }
-    }
+    case 'setType':
+      return changeType(state, action.value)
     case 'setPaymentMethod':
-      return { ...state, paymentMethod: action.value, paymentComplement: '' }
+      return changePaymentMethod(state, action.value)
     case 'setSupplier':
-      return action.ref === state.supplierRef
-        ? { ...state, supplierRef: action.ref }
-        : { ...state, supplierRef: action.ref, contractRef: '', programRef: '' }
+      return changeSupplier(state, action.ref)
     case 'setContractRef':
-      return action.value === state.contractRef
-        ? state
-        : { ...state, contractRef: action.value, programRef: '' }
+      return changeContract(state, action.value)
     case 'setProgramRef':
       return { ...state, programRef: action.value }
     case 'setCategoryRef':
-      return action.value === state.categoryRef
-        ? state
-        : { ...state, categoryRef: action.value, subcategoryRef: '' }
+      return changeCategory(state, action.value)
     case 'setSubcategoryRef':
       return { ...state, subcategoryRef: action.value }
     case 'setCostCenterRef':
-      return action.value === state.costCenterRef
-        ? state
-        : { ...state, costCenterRef: action.value, categoryRef: '', subcategoryRef: '' }
+      return changeCostCenter(state, action.value)
     case 'setApproverRef':
       return { ...state, approverRef: action.value }
     case 'setContaDebitoRef':
       return { ...state, contaDebitoRef: action.value }
     case 'setText':
-      if (action.key === 'issueDate') {
-        return {
-          ...state,
-          issueDate: action.value,
-          competencia: competenciaFromIssueDate(action.value),
-        }
-      }
-      if (action.key === 'planoOrcamentario') {
-        return action.value === state.planoOrcamentario
-          ? state
-          : {
-              ...state,
-              planoOrcamentario: action.value,
-              costCenterRef: '',
-              categoryRef: '',
-              subcategoryRef: '',
-            }
-      }
-      return { ...state, [action.key]: action.value }
+      return changeText(state, action.key, action.value)
     case 'setRetention':
       return { ...state, retentions: { ...state.retentions, [action.key]: action.value } }
     case 'setReformaTributaria':
@@ -230,32 +160,22 @@ export type DocumentFormController = Readonly<{
   setText: (key: TextKey, value: string) => void
   setRetention: (key: keyof RetentionFieldsReais, value: string) => void
   setReformaTributaria: (key: keyof ReformaTributariaFieldsReais, value: string) => void
-  /**
-   * #502/S3: herança da categorização do contrato (sobrepõe só a cascata). Identidade ESTÁVEL (a page a usa
-   * num efeito). Ver `hydrateCategorization` no reducer.
-   */
+  /** Preenche só a categorização; a identidade não muda entre renders. */
   hydrateCategorization: (patch: CategorizationPatch) => void
   reset: () => void
-  /** Modal "Tipo de Documento" (UI-state). */
   typeModalOpen: boolean
   openTypeModal: () => void
   closeTypeModal: () => void
-  /** Modal "Forma de Pagamento" (UI-state). */
   payModalOpen: boolean
   openPayModal: () => void
   closePayModal: () => void
-  /** Dropdown "Alterar contrato" da Categorização (UI-state). */
   contractPickerOpen: boolean
   toggleContractPicker: () => void
   closeContractPicker: () => void
 }>
 
 /**
- * Guarda os campos da tela. Os campos iniciais entram no mesmo render em que chegam, para que nada leia o
- * documento novo com os campos antigos.
- *
- * Identidade ESTÁVEL (dispatch é estável) → a page pode depender dela no efeito de herança sem
- * re-disparar.
+ * Guarda os campos da tela e aplica os iniciais no mesmo render em que chegam.
  * @param initial - Campos do documento aberto. Outro objeto, de outra versão, substitui tudo na tela.
  * @param reading - Campos lidos do arquivo, aplicados uma vez por leitura, por cima dos iniciais.
  * @returns Os campos e os comandos que os alteram.

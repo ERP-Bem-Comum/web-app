@@ -6,7 +6,6 @@ export const TSDOC_CONTRACT_DEBT: readonly string[] = [
   'src/modules/auth/server/application/commands/refresh-session.use-case.ts',
   'src/modules/financial/client/data/model/document.model.ts',
   'src/modules/financial/client/data/repository/financial.repository.ts',
-  'src/modules/financial/client/document-create/document-form.controller.ts',
   'src/modules/financial/client/document-create/document-form.view.ts',
   'src/modules/financial/client/document-create/document-reading.view.ts',
   'src/modules/financial/server/adapters/core-api/core-api-financial.ts',
