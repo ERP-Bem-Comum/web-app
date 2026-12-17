@@ -16,8 +16,9 @@
 1. O front pode recusar mais que o core, usando os códigos de erro do core como vocabulário.
 2. Informação já cadastrada que precisa de correção é indicada ao usuário.
 3. Gherkin sem dependência nova; um gerador simples e determinístico produz os fluxogramas.
-4. "Somente TSDoc" vale para os arquivos novos e para os existentes que a spec toca. O lint cobre o módulo `partners`,
-   menos os arquivos listados em `scripts/eslint/prose-comment-debt.ts`.
+4. "Somente TSDoc" vale para os arquivos novos e para os existentes que a spec toca. O lint cobre os
+   caminhos de `TSDOC_FILES`, em `eslint.config.js`, com duas regras: `tsdoc-only` recusa comentário que não é TSDoc, e
+   `tsdoc-contract` recusa TSDoc usado como prosa. Cada uma tem em `scripts/eslint/` a sua lista de arquivos a limpar.
 5. Pendência de cadastro em dois níveis: obrigatória e recomendada.
 6. Telefone de financiador e de colaborador fica fora: o core ainda não o valida (passo 4 do ADR-0081).
 
