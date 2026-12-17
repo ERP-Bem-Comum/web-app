@@ -14,13 +14,7 @@ export type PaymentMethod =
   | 'GuiaRecolhimento'
   | 'Outro'
 export type DocumentStatus =
-  | 'Rascunho'
-  | 'Aberto'
-  | 'Aprovado'
-  | 'Transmitido'
-  | 'Recusado'
-  | 'Pago'
-  | 'Conciliado'
+  'Rascunho' | 'Aberto' | 'Aprovado' | 'Transmitido' | 'Recusado' | 'Pago' | 'Conciliado'
 export type RetentionType = 'ISS' | 'IRRF' | 'INSS' | 'CSRF'
 export type RegisteredTaxType = 'ICMS' | 'IPI' | 'PIS' | 'COFINS' | 'CBS' | 'IBS_Municipal' | 'IBS_Estadual'
 export type PayableKind = 'Parent' | 'Child'
@@ -206,11 +200,23 @@ export type DocumentDetail = Readonly<{
   status: DocumentStatus
   type: DocumentType | null
   documentNumber: string | null
+  series: string | null
   supplierRef: string | null
+  payeeKind: PayeeKind | null
+  approverRef: string | null
+  contractRef: string | null
+  contaDebitoRef: string | null
+  accessKey: string | null
   paymentMethod: PaymentMethod | null
   paymentDetail: string | null // #273: complemento da forma de pagamento; null quando não informado
   competencia: string | null // #197: competência (YYYY-MM); null quando não informada
   grossValueCents: string | null
+  sourceDiscountsCents: string
+  discountsCents: string
+  penaltyCents: string
+  interestCents: string
+  retentions: readonly RetentionInput[]
+  registeredTaxes: readonly RegisteredTaxInput[]
   netValueCents: string | null
   issueDate: string | null // YYYY-MM-DD (#163); null quando não informado
   dueDate: string | null

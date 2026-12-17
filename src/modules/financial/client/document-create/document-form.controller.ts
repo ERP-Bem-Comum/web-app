@@ -3,9 +3,10 @@
  * Guarda os campos crus (reais/strings); a derivação pura (preview/CSRF/canSubmit) vive em
  * `document-form.view.ts`. Trocar para um tipo sem retenção limpa o bloco de retenções (gating).
  */
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useReducer, useState } from 'react'
 
 import type { DocumentType, PaymentMethod } from '#modules/financial/client/data/model/document.model.ts'
+import type { CategorizationPatch } from './contract-link.view.ts'
 import {
   EMPTY_RETENTIONS,
   EMPTY_REFORMA_TRIBUTARIA,
@@ -65,16 +66,6 @@ type TextKey =
   | 'centroCusto'
   | 'categoria'
   | 'planoOrcamentario'
-
-// #502/S3: herança da categorização do contrato — pré-preenche a cascata do documento (Programa → Plano →
-// Centro → Categoria → Subcategoria) a partir do contrato ativo vinculado ao fornecedor.
-export type CategorizationPatch = Readonly<{
-  programRef: string
-  planoOrcamentario: string
-  costCenterRef: string
-  categoryRef: string
-  subcategoryRef: string
-}>
 
 type FormAction =
   | Readonly<{ kind: 'setType'; value: DocumentType | '' }>
@@ -245,6 +236,14 @@ export type DocumentFormController = Readonly<{
   closeContractPicker: () => void
 }>
 
+/**
+ * Guarda os campos da tela. Os campos iniciais entram no mesmo render em que chegam, para que nada leia o
+ * documento novo com os campos antigos.
+ *
+ * @param initial - Campos do documento aberto. Outro objeto, de outra versão, substitui tudo na tela.
+ * @param reading - Campos lidos do arquivo, aplicados uma vez por leitura, por cima dos iniciais.
+ * @returns Os campos e os comandos que os alteram.
+ */
 export function useDocumentFormController(
   initial?: DocumentFormFields | null,
   reading?: DocumentReadingPatch | null,
@@ -253,25 +252,17 @@ export function useDocumentFormController(
   const [typeModalOpen, setTypeModalOpen] = useState(false)
   const [payModalOpen, setPayModalOpen] = useState(false)
   const [contractPickerOpen, setContractPickerOpen] = useState(false)
-  // Hidrata UMA vez quando o rascunho do backend chega (async); `hydrated` evita re-hidratar (preserva os edits
-  // do operador). A leitura client-side (ADR-0021) VENCE: na hidratação ela é sobreposta ao rascunho; fora dela,
-  // é aplicada quando surge/troca. `appliedReading` garante um único apply por leitura (sem re-clobber). Um único
-  // efeito depende de [initial, reading] p/ resolver qualquer ordem de chegada com o cliente sempre vencendo.
-  const hydrated = useRef(false)
-  const appliedReading = useRef<DocumentReadingPatch | null>(null)
-  useEffect(() => {
-    const current = reading ?? null
-    if (initial != null && !hydrated.current) {
-      hydrated.current = true
-      appliedReading.current = current
-      dispatch({ kind: 'hydrate', fields: current !== null ? applyReadingPatch(initial, current) : initial })
-      return
-    }
-    if (current !== null && appliedReading.current !== current) {
-      appliedReading.current = current
-      dispatch({ kind: 'applyReading', patch: current })
-    }
-  }, [initial, reading])
+  const [source, setSource] = useState<DocumentFormFields | null>(null)
+  const [appliedReading, setAppliedReading] = useState<DocumentReadingPatch | null>(null)
+  const current = reading ?? null
+  if (initial != null && initial !== source) {
+    setSource(initial)
+    setAppliedReading(current)
+    dispatch({ kind: 'hydrate', fields: current === null ? initial : applyReadingPatch(initial, current) })
+  } else if (current !== null && current !== appliedReading) {
+    setAppliedReading(current)
+    dispatch({ kind: 'applyReading', patch: current })
+  }
   // Identidade ESTÁVEL (dispatch é estável) → a page pode depender dela no efeito de herança sem re-disparar.
   const hydrateCategorization = useCallback((patch: CategorizationPatch) => {
     dispatch({ kind: 'hydrateCategorization', patch })

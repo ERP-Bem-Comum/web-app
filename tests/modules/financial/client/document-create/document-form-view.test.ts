@@ -20,9 +20,7 @@ import {
   canSubmit,
   canSaveDraft,
   ocrReadFields,
-  buildCreateInput,
   planRefToSubmit,
-  buildDraftInput,
   buildRegisteredTaxInputs,
   retentionRatePct,
   DOCUMENT_TYPE_META,
@@ -36,7 +34,6 @@ import {
   maskDocument,
   editLocksFor,
   isEditableStatus,
-  hydrateFieldsFromDetail,
   canSaveEdit,
   buildAdjustInput,
   ocrErrorTag,
@@ -48,6 +45,27 @@ import {
   type PartnerOption,
 } from '../../../../../src/modules/financial/client/document-create/document-form.view.ts'
 import type { DocumentDetail } from '../../../../../src/modules/financial/client/data/model/document.model.ts'
+
+import { hydrateFieldsFromDetail } from '../../../../../src/modules/financial/client/document-create/document-hydration.view.ts'
+import { draftFormOf } from '../../../../../src/modules/financial/client/document-create/document-payload.view.ts'
+import type { CreateDocumentInput } from '../../../../../src/modules/financial/client/data/model/document.model.ts'
+import { EMPTY_DETAIL } from '../fixtures/document-detail.ts'
+
+const formOf = (fields: DocumentFormFields): CreateDocumentInput =>
+  draftFormOf({
+    fields,
+    link: { contract: null, contractRef: undefined, inherited: null },
+    payeeKind: undefined,
+    saved: null,
+  })
+
+const buildCreateInput = (fields: DocumentFormFields): CreateDocumentInput | null =>
+  canSubmit(fields) ? formOf(fields) : null
+
+const buildDraftInput = (fields: DocumentFormFields): CreateDocumentInput => ({
+  ...formOf(fields),
+  asDraft: true,
+})
 
 const partners: readonly PartnerOption[] = [
   { id: '1', name: 'Bambu Educação', subtitle: '37.364.305/0001-92', kind: 'supplier' },
@@ -557,6 +575,7 @@ describe('isPartnerPF / maskDocument (PF/PJ pelo DOCUMENTO — CPF exibe CPF; CN
 
 // ── Modo edição ("Editar pagamento") ──────────────────────────────────────────
 const detail: DocumentDetail = {
+  ...EMPTY_DETAIL,
   id: 'doc-1',
   status: 'Aberto',
   type: 'NFS-e',

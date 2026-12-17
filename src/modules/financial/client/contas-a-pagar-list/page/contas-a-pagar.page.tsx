@@ -261,9 +261,9 @@ export function ContasAPagarPage(): ReactNode {
 
   // ── Excluir (hard-delete) em massa — só Aberto (Rascunho dá 409, core-api#166). Modal de confirmação. ──
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const del = useBulkDelete(() => {
-    clearSelection()
+  const del = useBulkDelete(({ allDeleted }) => {
     setDeleteOpen(false)
+    if (allDeleted) clearSelection()
   })
 
   // ── Marcar como pago (baixa manual, #224/#232) — por TÍTULO Aprovado (Aprovado→Pago). Abre modal p/
@@ -413,6 +413,16 @@ export function ContasAPagarPage(): ReactNode {
         }}
       />
 
+      {del.failed ? (
+        <div className={errorBanner} role="alert">
+          {t('financial.list.delete.error')}
+          {del.failures.map((failure) => (
+            <span key={failure.id} className={selErrorLine}>
+              {`${failure.documentNumber ?? t('financial.list.delete.withoutNumber')}: ${failure.message ?? t(failure.tag)}`}
+            </span>
+          ))}
+        </div>
+      ) : null}
       {dueEdit.errorTag !== null ? (
         <div className={errorBanner} role="alert">
           {/* O NÚMERO de títulos que ficaram para trás entra no texto: "alguns" não diz se foi 1 de 10
@@ -640,7 +650,6 @@ export function ContasAPagarPage(): ReactNode {
                 ))}
               </span>
             ) : null}
-            {del.errorTag !== null ? <span className={selError}>{t(del.errorTag)}</span> : null}
             {pay.errorTag !== null ? <span className={selError}>{t(pay.errorTag)}</span> : null}
           </div>
         ) : page !== null ? (

@@ -25,6 +25,12 @@ import type {
   DocumentSourceFile,
 } from '#modules/financial/server/domain/document.io.ts'
 import type {
+  DocumentIdentity,
+  DraftWriteInput,
+  DuplicateNotice,
+  WriteRejection,
+} from '#modules/financial/server/domain/document-write.io.ts'
+import type {
   DashboardCostCenters,
   DashboardNoContractSupplier,
 } from '#modules/financial/server/domain/dashboard.io.ts'
@@ -80,7 +86,16 @@ export type FinancialClient = Readonly<{
     id: string,
     token: string,
   ) => Promise<Result<readonly DocumentTimelineEvent[], FinancialError>>
-  create: (input: CreateDocumentInput, token: string) => Promise<Result<DocumentDetail, FinancialError>>
+  create: (input: CreateDocumentInput, token: string) => Promise<Result<DocumentDetail, WriteRejection>>
+  /** Salva de novo um rascunho, trocando o formulário inteiro. */
+  updateDraft: (input: DraftWriteInput, token: string) => Promise<Result<DocumentDetail, WriteRejection>>
+  /** Conclui um rascunho: o mesmo documento passa a Aberto, com o formulário enviado. */
+  submitDraft: (input: DraftWriteInput, token: string) => Promise<Result<DocumentDetail, WriteRejection>>
+  /** Procura um documento já lançado com a mesma identidade. Rascunho não conta. */
+  findDuplicate: (
+    identity: DocumentIdentity,
+    token: string,
+  ) => Promise<Result<DuplicateNotice | null, FinancialError>>
   // core-api#1057: as recusas da edição do Aprovado chegam todas como 409 → só o texto as separa.
   adjust: (input: AdjustDocumentInput, token: string) => Promise<Result<DocumentDetail, FinancialFailure>>
   // Falha COM TEXTO: as quatro recusas do aprovador chegam como o mesmo 422 → `validation`, e a tela
@@ -92,7 +107,7 @@ export type FinancialClient = Readonly<{
     token: string,
   ) => Promise<Result<DocumentDetail, FinancialError>>
   undoApproval: (input: ApproveInput, token: string) => Promise<Result<DocumentDetail, FinancialFailure>>
-  cancel: (input: CancelInput, token: string) => Promise<Result<void, FinancialError>>
+  cancel: (input: CancelInput, token: string) => Promise<Result<void, WriteRejection>>
   registerManualPayment: (
     input: ManualPaymentInput,
     token: string,
@@ -202,8 +217,26 @@ export const createGetDocumentTimeline =
 
 export const createCreateDocument =
   (deps: Deps) =>
-  (input: CreateDocumentInput, token: string): Promise<Result<DocumentDetail, FinancialError>> =>
+  (input: CreateDocumentInput, token: string): Promise<Result<DocumentDetail, WriteRejection>> =>
     deps.client.create(input, token)
+
+/** Monta o caso de uso de salvar de novo um rascunho. */
+export const createUpdateDraft =
+  (deps: Deps) =>
+  (input: DraftWriteInput, token: string): Promise<Result<DocumentDetail, WriteRejection>> =>
+    deps.client.updateDraft(input, token)
+
+/** Monta o caso de uso de concluir um rascunho. */
+export const createSubmitDraft =
+  (deps: Deps) =>
+  (input: DraftWriteInput, token: string): Promise<Result<DocumentDetail, WriteRejection>> =>
+    deps.client.submitDraft(input, token)
+
+/** Monta o caso de uso de procurar uma nota já lançada. */
+export const createFindDuplicate =
+  (deps: Deps) =>
+  (identity: DocumentIdentity, token: string): Promise<Result<DuplicateNotice | null, FinancialError>> =>
+    deps.client.findDuplicate(identity, token)
 
 export const createAdjustDocument =
   (deps: Deps) =>
@@ -227,7 +260,7 @@ export const createUndoApproval =
 
 export const createCancelDocument =
   (deps: Deps) =>
-  (input: CancelInput, token: string): Promise<Result<void, FinancialError>> =>
+  (input: CancelInput, token: string): Promise<Result<void, WriteRejection>> =>
     deps.client.cancel(input, token)
 
 export const createRegisterManualPayment =

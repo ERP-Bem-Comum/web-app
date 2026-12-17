@@ -8,10 +8,17 @@
  */
 import { maskMoneyBRL } from '#modules/financial/client/data/money.ts'
 import { normalizeCnpj } from '#shared/document/cnpj.ts'
+import type { DocumentIdentity } from '#modules/financial/client/data/model/document-write.model.ts'
 import type { DocumentType } from '#modules/financial/client/data/model/document.model.ts'
 
 import type { DocumentReading } from './reader/document-reading.model.ts'
-import type { DocumentReadingPatch, OcrFieldKey, PartnerOption } from './document-form.view.ts'
+import {
+  ACCESS_KEY_LEN,
+  accessKeyDigits,
+  type DocumentReadingPatch,
+  type OcrFieldKey,
+  type PartnerOption,
+} from './document-form.view.ts'
 
 /** Reais (número) → máscara "1.234,56" (sem R$). 0/negativo → `null` (não preenche). */
 const reaisToMask = (reais: number): string | null => {
@@ -99,6 +106,26 @@ export const mapReadingToPatch = (reading: DocumentReading): ReadingMapResult =>
   if (Object.keys(reforma).length > 0) patch.reformaTributaria = reforma
 
   return { patch, ocrKeys: keys }
+}
+
+/**
+ * Extrai da leitura o que identifica a nota, para conferir se ela já foi lançada.
+ *
+ * @param patch - Campos lidos do arquivo, com o fornecedor quando ele foi reconhecido.
+ * @returns A identidade, ou `null` quando falta a chave de acesso e também o número ou o fornecedor.
+ */
+export const identityOfReading = (patch: DocumentReadingPatch): DocumentIdentity | null => {
+  const { type, supplierRef, documentNumber, series } = patch
+  const digits = accessKeyDigits(patch.accessKey ?? '')
+  const accessKey = digits.length === ACCESS_KEY_LEN ? digits : undefined
+  const hasNumber = supplierRef !== undefined && documentNumber !== undefined
+  if (type === undefined || (accessKey === undefined && !hasNumber)) return null
+  return {
+    type,
+    ...(hasNumber ? { supplierRef, documentNumber } : {}),
+    ...(hasNumber && series !== undefined ? { series } : {}),
+    ...(accessKey !== undefined ? { accessKey } : {}),
+  }
 }
 
 /**

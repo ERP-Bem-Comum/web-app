@@ -41,6 +41,8 @@ import type {
   DocumentDetail,
 } from '../../../../../src/modules/financial/client/data/model/document.model.ts'
 
+import { EMPTY_DETAIL } from '../fixtures/document-detail.ts'
+
 const supplierName = (ref: string | null): string => (ref === 's1' ? 'Bambu Educação' : (ref ?? '—'))
 
 const summary = (over: Partial<DocumentSummary> = {}): DocumentSummary => ({
@@ -443,6 +445,7 @@ describe('deriveDetailStatus (status do drawer reflete o título PAI; filhos nã
 
 describe('mapDocumentDetail — Categorização (#95/#147: refs → nomes, cascata parentId)', () => {
   const detailBase = (over: Partial<DocumentDetail> = {}): DocumentDetail => ({
+    ...EMPTY_DETAIL,
     id: 'd1',
     status: 'Aberto',
     type: 'NFS-e',

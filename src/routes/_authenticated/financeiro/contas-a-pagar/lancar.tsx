@@ -12,5 +12,5 @@ export const Route = createFileRoute('/_authenticated/financeiro/contas-a-pagar/
 
 function RouteComponent() {
   const { id } = Route.useSearch()
-  return <LancarDocumentoPage documentId={id} />
+  return <LancarDocumentoPage key={id ?? 'novo'} documentId={id} />
 }

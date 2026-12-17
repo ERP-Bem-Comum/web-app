@@ -22,6 +22,12 @@ import type {
   DocumentTimelineEntry,
   DocumentSourceFile,
 } from '#modules/financial/client/data/model/document.model.ts'
+import type {
+  DocumentIdentity,
+  DraftWriteInput,
+  DuplicateNotice,
+  WriteRejection,
+} from '#modules/financial/client/data/model/document-write.model.ts'
 import type { RecentPayment } from '#modules/financial/client/data/model/recent-payment.model.ts'
 import type {
   PreviewRemittanceInput,
@@ -65,7 +71,10 @@ type DownloadRemittanceFileFn = (opts: {
 type GetFn = (opts: { data: { id: string } }) => Promise<FnResult<DocumentDetail>>
 type SourceFileFn = (opts: { data: { id: string } }) => Promise<FnResult<DocumentSourceFile>>
 type TimelineFn = (opts: { data: { id: string } }) => Promise<FnResult<readonly DocumentTimelineEntry[]>>
-type CreateFn = (opts: { data: CreateDocumentInput }) => Promise<FnResult<DocumentDetail>>
+type WriteFnResult<T> = Readonly<{ ok: true; data: T }> | Readonly<{ ok: false; error: WriteRejection }>
+type CreateFn = (opts: { data: CreateDocumentInput }) => Promise<WriteFnResult<DocumentDetail>>
+type DraftWriteFn = (opts: { data: DraftWriteInput }) => Promise<WriteFnResult<DocumentDetail>>
+type FindDuplicateFn = (opts: { data: DocumentIdentity }) => Promise<FnResult<DuplicateNotice | null>>
 type AdjustFn = (opts: {
   data: AdjustDocumentInput
 }) => Promise<
@@ -83,7 +92,7 @@ type ApproveFn = (opts: {
 type UpdatePayableDueDateFn = (opts: { data: UpdatePayableDueDateInput }) => Promise<FnResult<DocumentDetail>>
 type CancelFn = (opts: {
   data: CancelInput
-}) => Promise<Readonly<{ ok: true }> | Readonly<{ ok: false; error: FinancialError }>>
+}) => Promise<Readonly<{ ok: true }> | Readonly<{ ok: false; error: WriteRejection }>>
 type PayFn = (opts: { data: ManualPaymentInput }) => Promise<FnResult<DocumentDetail>>
 // Spec 119: desfazer baixa — falha COM TEXTO, como o `ApproveFn` (as recusas são todas 409).
 type UndoPayableFn = (opts: {
@@ -129,13 +138,19 @@ export type FinancialRepository = Readonly<{
   getSourceFile: (id: string) => Promise<Result<DocumentSourceFile, FinancialError>>
   // Trilha de auditoria (entradas enriquecidas com o nome do autor).
   getTimeline: (id: string) => Promise<Result<readonly DocumentTimelineEntry[], FinancialError>>
-  create: (input: CreateDocumentInput) => Promise<Result<DocumentDetail, FinancialError>>
+  create: (input: CreateDocumentInput) => Promise<Result<DocumentDetail, WriteRejection>>
+  /** Salva de novo um rascunho, trocando o formulário inteiro. */
+  updateDraft: (input: DraftWriteInput) => Promise<Result<DocumentDetail, WriteRejection>>
+  /** Conclui um rascunho: o mesmo documento passa a Aberto. */
+  submitDraft: (input: DraftWriteInput) => Promise<Result<DocumentDetail, WriteRejection>>
+  /** Procura um documento já lançado com a mesma identidade. Rascunho não conta. */
+  findDuplicate: (identity: DocumentIdentity) => Promise<Result<DuplicateNotice | null, FinancialError>>
   adjust: (input: AdjustDocumentInput) => Promise<Result<DocumentDetail, FinancialFailure>>
   approve: (input: ApproveInput) => Promise<Result<DocumentDetail, FinancialFailure>>
   // #270: vencimento de UM título isolado (não propaga pai↔filhos).
   updatePayableDueDate: (input: UpdatePayableDueDateInput) => Promise<Result<DocumentDetail, FinancialError>>
   undoApproval: (input: ApproveInput) => Promise<Result<DocumentDetail, FinancialFailure>>
-  cancel: (input: CancelInput) => Promise<Result<void, FinancialError>>
+  cancel: (input: CancelInput) => Promise<Result<void, WriteRejection>>
   // #224: baixa manual de um título (Aprovado→Pago).
   registerManualPayment: (input: ManualPaymentInput) => Promise<Result<DocumentDetail, FinancialError>>
   // Spec 119 / core-api#61: desfazer a baixa (Pago → status anterior).
@@ -164,6 +179,9 @@ export const createFinancialRepository = (
     getDocumentSourceFileFn: SourceFileFn
     getDocumentTimelineFn: TimelineFn
     createDocumentFn: CreateFn
+    updateDraftFn: DraftWriteFn
+    submitDraftFn: DraftWriteFn
+    findDuplicateDocumentFn: FindDuplicateFn
     adjustDocumentFn: AdjustFn
     approveDocumentFn: ApproveFn
     updatePayableDueDateFn: UpdatePayableDueDateFn
@@ -222,6 +240,18 @@ export const createFinancialRepository = (
   },
   create: async (input) => {
     const res = await deps.createDocumentFn({ data: input })
+    return res.ok ? ok(res.data) : err(res.error)
+  },
+  updateDraft: async (input) => {
+    const res = await deps.updateDraftFn({ data: input })
+    return res.ok ? ok(res.data) : err(res.error)
+  },
+  submitDraft: async (input) => {
+    const res = await deps.submitDraftFn({ data: input })
+    return res.ok ? ok(res.data) : err(res.error)
+  },
+  findDuplicate: async (identity) => {
+    const res = await deps.findDuplicateDocumentFn({ data: identity })
     return res.ok ? ok(res.data) : err(res.error)
   },
   adjust: async (input) => {

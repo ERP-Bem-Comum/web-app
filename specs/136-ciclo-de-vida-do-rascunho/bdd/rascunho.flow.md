@@ -73,97 +73,126 @@ flowchart TD
   n35 --> n36
   n37[/"o rascunho é salvo com a mesma conta-débito"/]
   n36 --> n37
-  n38{{"@CT-006 · Conta-débito encerrada não impede salvar o rascunho"}}
+  n38[/"a conta aparece como encerrada"/]
   n37 --> n38
-  n39(["reabro o rascunho e salvo o documento"])
-  n35 --> n39
-  n40[/"vejo que a conta-débito foi encerrada"/]
-  n39 --> n40
-  n41{{"@CT-403 · Conta-débito recusada ao concluir"}}
+  n39{{"@CT-006 · Conta-débito encerrada não impede salvar o rascunho"}}
+  n38 --> n39
+  n40(["reabro o rascunho e salvo o documento"])
+  n35 --> n40
+  n41[/"vejo que a conta-débito foi encerrada"/]
   n40 --> n41
-  n42["uma nota que só tem rascunho"]
-  n43(["envio o arquivo da mesma nota"])
-  n42 --> n43
-  n44[/"a leitura termina sem aviso de nota já lançada"/]
+  n42{{"@CT-403 · Conta-débito recusada ao concluir"}}
+  n41 --> n42
+  n43["um rascunho com categorização diferente da do contrato do fornecedor"]
+  n44(["reabro o rascunho e salvo sem mudar nada"])
   n43 --> n44
-  n45{{"@CT-102 · O arquivo de uma nota que só tem rascunho não avisa"}}
+  n45[/"a categorização continua como foi salva"/]
   n44 --> n45
-  n46["um rascunho completo com valor de R$ 100,00"]
-  n47(["reabro o rascunho, mudo o valor para R$ 150,00 e salvo o documento"])
-  n46 --> n47
-  n48[/"o documento fica Aberto com valor de R$ 150,00"/]
+  n46{{"@CT-007 · O contrato do fornecedor não troca a categorização salva"}}
+  n45 --> n46
+  n47["uma nota que só tem rascunho"]
+  n48(["envio o arquivo da mesma nota"])
   n47 --> n48
-  n49[/"nenhum rascunho da nota sobra"/]
+  n49[/"a leitura termina sem aviso de nota já lançada"/]
   n48 --> n49
-  n50{{"@CT-201 · Concluir com correções transforma o mesmo documento"}}
+  n50{{"@CT-102 · O arquivo de uma nota que só tem rascunho não avisa"}}
   n49 --> n50
-  n51["um rascunho completo sem conta-débito"]
-  n52(["reabro o rascunho e salvo o documento"])
+  n51["um rascunho completo com valor de R$ 100,00"]
+  n52(["reabro o rascunho, mudo o valor para R$ 150,00 e salvo o documento"])
   n51 --> n52
-  n53[/"o documento fica Aberto"/]
+  n53[/"o documento fica Aberto com valor de R$ 150,00"/]
   n52 --> n53
-  n54{{"@CT-203 · Concluir sem conta-débito"}}
+  n54[/"nenhum rascunho da nota sobra"/]
   n53 --> n54
-  n55["um rascunho da nota salvo por um colega"]
-  n56(["lanço a mesma nota"])
-  n55 --> n56
-  n57[/"o documento fica Aberto"/]
+  n55{{"@CT-201 · Concluir com correções transforma o mesmo documento"}}
+  n54 --> n55
+  n56["um rascunho completo sem conta-débito"]
+  n57(["reabro o rascunho e salvo o documento"])
   n56 --> n57
-  n58{{"@CT-301 · O rascunho de um colega não impede o lançamento"}}
+  n58[/"o documento fica Aberto"/]
   n57 --> n58
-  n59["um rascunho de uma nota que um colega já lançou"]
-  n60(["reabro o rascunho e salvo o documento"])
-  n59 --> n60
-  n61[/"vejo que a nota já foi lançada"/]
+  n59{{"@CT-203 · Concluir sem conta-débito"}}
+  n58 --> n59
+  n60["um rascunho da nota salvo por um colega"]
+  n61(["lanço a mesma nota"])
   n60 --> n61
-  n62[/"posso abrir o documento existente"/]
+  n62[/"o documento fica Aberto"/]
   n61 --> n62
-  n63{{"@CT-302 · Nota já lançada diz qual é o documento"}}
+  n63{{"@CT-301 · O rascunho de um colega não impede o lançamento"}}
   n62 --> n63
-  n64["a nota #quot;123#quot;, série #quot;1#quot;, já lançada"]
-  n65(["lanço a nota #quot;00123#quot;, série #quot;001#quot;"])
+  n64["um rascunho de uma nota que um colega já lançou"]
+  n65(["reabro o rascunho e salvo o documento"])
   n64 --> n65
-  n66[/"o lançamento é recusado"/]
+  n66[/"vejo que a nota já foi lançada"/]
   n65 --> n66
-  n67{{"@CT-303 · Zeros à esquerda não diferenciam a nota"}}
+  n67[/"posso abrir o documento existente"/]
   n66 --> n67
-  n68["um rascunho que um colega alterou, concluiu ou excluiu depois que eu abri"]
-  n69(["salvo ou concluo o rascunho"])
-  n68 --> n69
-  n70[/"vejo qual dos três aconteceu"/]
+  n68{{"@CT-302 · Nota já lançada diz qual é o documento"}}
+  n67 --> n68
+  n69["a nota #quot;123#quot;, série #quot;1#quot;, já lançada"]
+  n70(["lanço a nota #quot;00123#quot;, série #quot;001#quot;"])
   n69 --> n70
-  n71[/"o que o colega fez é mantido"/]
+  n71[/"o lançamento é recusado"/]
   n70 --> n71
-  n72{{"@CT-401 · Cada recusa tem a sua mensagem"}}
+  n72{{"@CT-303 · Zeros à esquerda não diferenciam a nota"}}
   n71 --> n72
-  n73["um rascunho que um colega alterou, concluiu ou excluiu depois que eu abri a lista"]
-  n74(["excluo o rascunho"])
+  n73["um rascunho que um colega alterou, concluiu ou excluiu depois que eu abri"]
+  n74(["salvo ou concluo o rascunho"])
   n73 --> n74
   n75[/"vejo qual dos três aconteceu"/]
   n74 --> n75
   n76[/"o que o colega fez é mantido"/]
   n75 --> n76
-  n77{{"@CT-404 · Excluir explica a recusa"}}
+  n77[/"o que digitei continua na tela"/]
   n76 --> n77
-  n78["um documento completo"]
-  n79(["clico duas vezes em #quot;Salvar Documento#quot;"])
-  n78 --> n79
-  n80[/"um só documento é criado"/]
+  n78{{"@CT-401 · Cada recusa tem a sua mensagem"}}
+  n77 --> n78
+  n79["um rascunho que um colega alterou, concluiu ou excluiu depois que eu abri a lista"]
+  n80(["excluo o rascunho"])
   n79 --> n80
-  n81{{"@CT-405 · Dois cliques em Salvar Documento"}}
+  n81[/"vejo qual dos três aconteceu"/]
   n80 --> n81
-  n82["um documento lançado direto"]
-  n83(["abro o documento"])
+  n82[/"o que o colega fez é mantido"/]
+  n81 --> n82
+  n83{{"@CT-404 · Excluir explica a recusa"}}
   n82 --> n83
-  n84[/"a tela não oferece #quot;Salvar rascunho#quot;"/]
-  n83 --> n84
-  n85{{"@CT-406 · Documento lançado direto não é tratado como rascunho"}}
+  n84["um documento completo"]
+  n85(["clico duas vezes em #quot;Salvar Documento#quot;"])
   n84 --> n85
-  n86["um rascunho que um colega excluiu"]
-  n87(["abro o endereço do rascunho"])
+  n86[/"o documento é enviado uma só vez"/]
+  n85 --> n86
+  n87{{"@CT-405 · Dois cliques em Salvar Documento"}}
   n86 --> n87
-  n88[/"vejo que o documento não existe mais"/]
-  n87 --> n88
-  n89{{"@CT-407 · Rascunho que não existe mais"}}
+  n88["um documento lançado direto"]
+  n89(["abro o documento"])
   n88 --> n89
+  n90[/"a tela não oferece #quot;Salvar rascunho#quot;"/]
+  n89 --> n90
+  n91{{"@CT-406 · Documento lançado direto não é tratado como rascunho"}}
+  n90 --> n91
+  n92["um rascunho que um colega excluiu"]
+  n93(["abro o endereço do rascunho"])
+  n92 --> n93
+  n94[/"vejo que o documento não existe mais"/]
+  n93 --> n94
+  n95[/"posso voltar à lista"/]
+  n94 --> n95
+  n96{{"@CT-407 · Rascunho que não existe mais"}}
+  n95 --> n96
+  n97["que não consegui salvar porque um colega alterou o rascunho"]
+  n98(["carrego a versão atual"])
+  n97 --> n98
+  n99[/"vejo o que o colega salvou"/]
+  n98 --> n99
+  n100[/"consigo salvar"/]
+  n99 --> n100
+  n101{{"@CT-408 · Carregar a versão atual depois da recusa"}}
+  n100 --> n101
+  n102["um rascunho que um colega alterou depois que eu abri"]
+  n103(["saio da aba, volto e salvo"])
+  n102 --> n103
+  n104[/"vejo que um colega alterou o rascunho"/]
+  n103 --> n104
+  n105{{"@CT-409 · A versão aberta não muda sozinha"}}
+  n104 --> n105
 ```

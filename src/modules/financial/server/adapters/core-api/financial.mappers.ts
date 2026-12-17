@@ -15,6 +15,7 @@ import type {
   PaymentMethod,
   Payable,
   PayableKind,
+  PayeeKind,
   RetentionType,
   DocumentListResponse,
   PayableTitleListResponse,
@@ -24,9 +25,11 @@ import type {
   DocumentTimelineEvent,
   TimelineEventType,
 } from '#modules/financial/server/domain/document.io.ts'
+import type { DuplicateNotice } from '#modules/financial/server/domain/document-write.io.ts'
 import {
   CoreApiDocumentSchema,
   CoreApiDocumentListSchema,
+  CoreApiDuplicateCheckSchema,
   CoreApiPayableTitleListSchema,
   CoreApiPayableCountsSchema,
   CoreApiRecentPaymentListSchema,
@@ -138,6 +141,10 @@ const mapRetentionType = (raw: string | null): RetentionType | null =>
 const mapPayableKind = (raw: string): PayableKind =>
   PAYABLE_KINDS.includes(raw as PayableKind) ? (raw as PayableKind) : 'Child'
 
+const PAYEE_KINDS: readonly PayeeKind[] = ['supplier', 'financier', 'act', 'collaborator']
+const mapPayeeKind = (raw: string | null): PayeeKind | null =>
+  raw !== null && PAYEE_KINDS.includes(raw as PayeeKind) ? (raw as PayeeKind) : null
+
 const payableToModel = (p: CoreApiPayable): Payable => ({
   id: p.id,
   kind: mapPayableKind(p.kind),
@@ -157,7 +164,19 @@ export const detailToModel = (raw: unknown): Result<DocumentDetail, FinancialErr
     status: mapStatus(d.status),
     type: mapType(d.type),
     documentNumber: d.documentNumber,
+    series: d.series,
     supplierRef: d.supplierRef,
+    payeeKind: mapPayeeKind(d.payeeKind),
+    approverRef: d.approverRef,
+    contractRef: d.contractRef,
+    contaDebitoRef: d.contaDebitoRef,
+    accessKey: d.accessKey,
+    sourceDiscountsCents: d.sourceDiscountsCents,
+    discountsCents: d.discountsCents,
+    penaltyCents: d.penaltyCents,
+    interestCents: d.interestCents,
+    retentions: d.retentions,
+    registeredTaxes: d.registeredTaxes,
     paymentMethod: mapPaymentMethod(d.paymentMethod),
     paymentDetail: d.paymentDetail ?? null, // #273 — complemento da forma de pagamento
     competencia: d.competencia ?? null, // #197 — competência (YYYY-MM)
@@ -177,6 +196,19 @@ export const detailToModel = (raw: unknown): Result<DocumentDetail, FinancialErr
     // #568: comprovante-fonte (OCR); null = documento sem anexo. Passthrough do objeto validado.
     attachment: d.attachment,
   })
+}
+
+/**
+ * Traduz a conferência de nota já lançada.
+ *
+ * @param raw - Corpo da resposta do core-api.
+ * @returns O documento existente, `null` quando a nota é nova, ou `server` quando a resposta é inválida.
+ */
+export const duplicateToModel = (raw: unknown): Result<DuplicateNotice | null, FinancialError> => {
+  const parsed = CoreApiDuplicateCheckSchema.safeParse(raw)
+  if (!parsed.success) return err('server')
+  const { duplicate, existingDocumentId } = parsed.data
+  return ok(duplicate && existingDocumentId !== null ? { existingDocumentId } : null)
 }
 
 export const listToModel = (raw: unknown): Result<DocumentListResponse, FinancialError> => {

@@ -25,11 +25,13 @@ import type {
   RemittanceFile,
 } from '#modules/financial/server/domain/remittance.io.ts'
 import type { FinancialFailure } from '#modules/financial/server/application/financial.use-cases.ts'
+import type { DocumentIdentity, WriteRejection } from '#modules/financial/server/domain/document-write.io.ts'
+import { domainMessage } from './error-message.ts'
+import { launchRejection, storedDocumentRejection } from './write-rejection.mapper.ts'
 import { previewToModel, generatedToModel } from './remittance.mappers.ts'
-import { parseErrorEnvelope } from '#shared/http/error-envelope.ts'
-import type { HttpError } from '#shared/http/http-error.types.ts'
 import {
   detailToModel,
+  duplicateToModel,
   listToModel,
   payableTitlesToModel,
   payableCountsToModel,
@@ -105,34 +107,12 @@ const MAX_CORE_API_PAGE_SIZE = 100
 /** Teto de segurança do "carregar tudo" (specs/101): 20 páginas. Acima disso, resposta parcial. */
 const MAX_ALL_TITLES = 2000
 
-// Texto FIXO do `setNotFoundHandler` do core-api (`shared/http/errors.ts:85`): rota inexistente responde
-// 404 com um envelope bem-formado e `message: 'Route not found'`.
-const ROUTER_NOT_FOUND_MESSAGE = 'Route not found'
-
-/**
- * A mensagem do core-api quando ela FALA DO NEGÓCIO — `null` quando não fala.
- *
- * Existe porque a UI prioriza esta mensagem sobre o próprio texto PT (`msg ?? t(tag)`), e a prioridade só
- * se justifica enquanto o que vem é recado ao operador: é o texto do backend que distingue as quatro
- * recusas que chegam todas como 422, ou "não está no bucket" de "achei, mas não é o arquivo emitido".
- *
- * ⚠️ O 404 do ROTEADOR não é desses. Ele parseia como qualquer outro envelope, e por isso vencia o texto
- * da tela — em homologação (25/08) o operador leu **"Route not found"** no lugar do recado pronto: a rota
- * `GET /remittances/:id/file` era registrada só onde `NODE_ENV !== 'production'`, e a imagem do core-api
- * fixa `production` em TODO ambiente, então ela não existia em lugar containerizado nenhum.
- *
- * O core-api#855 já ligou a rota em todo ambiente, e ISTO NÃO TORNA ESTA FUNÇÃO OBSOLETA: o alvo dela
- * nunca foi aquela rota, e sim a POLÍTICA — rota inexistente é fato de infraestrutura (deploy velho,
- * módulo não registrado, endpoint que ainda não subiu), nunca recado ao operador. Jargão de roteamento,
- * em inglês, sobre algo que o front sabe explicar melhor que o backend: vira `null`, e a UI usa o texto
- * dela.
- */
-export const domainMessage = (error: HttpError): string | null => {
-  if (error.kind !== 'http') return null
-  const parsed = parseErrorEnvelope(error.body)
-  if (parsed === null) return null
-  return parsed.error.message === ROUTER_NOT_FOUND_MESSAGE ? null : parsed.error.message
+const writtenDocument = (raw: unknown): Result<DocumentDetail, WriteRejection> => {
+  const model = detailToModel(raw)
+  return isErr(model) ? err({ kind: 'failure', error: model.error, message: null }) : model
 }
+
+const identityQuery = (identity: DocumentIdentity): string => new URLSearchParams(identity).toString()
 
 export const createCoreApiFinancialClient = (baseUrl: string): FinancialClient => {
   const docs = `${baseUrl}/documents`
@@ -338,8 +318,27 @@ export const createCoreApiFinancialClient = (baseUrl: string): FinancialClient =
         body: { asDraft: false, ...input }, // input.asDraft (rascunho) tem precedência
         token,
       })
-      if (isErr(r)) return err(mapHttpError(r.error))
-      return detailToModel(r.value)
+      return isErr(r) ? err(launchRejection(r.error)) : writtenDocument(r.value)
+    },
+    updateDraft: async ({ id, version, form }, token) => {
+      const r = await resultFetch<unknown>(`${docs}/${id}/draft`, {
+        method: 'PUT',
+        body: { version, ...form },
+        token,
+      })
+      return isErr(r) ? err(storedDocumentRejection(r.error)) : writtenDocument(r.value)
+    },
+    submitDraft: async ({ id, version, form }, token) => {
+      const r = await resultFetch<unknown>(`${docs}/${id}/submit`, {
+        method: 'POST',
+        body: { version, ...form },
+        token,
+      })
+      return isErr(r) ? err(storedDocumentRejection(r.error)) : writtenDocument(r.value)
+    },
+    findDuplicate: async (identity, token) => {
+      const r = await resultFetch<unknown>(`${docs}/duplicate-check?${identityQuery(identity)}`, { token })
+      return isErr(r) ? err(mapHttpError(r.error)) : duplicateToModel(r.value)
     },
     adjust: async (input, token) => {
       const { id, ...body } = input
@@ -407,8 +406,7 @@ export const createCoreApiFinancialClient = (baseUrl: string): FinancialClient =
         body: { version: input.version },
         token,
       })
-      if (isErr(r)) return err(mapHttpError(r.error))
-      return ok(undefined)
+      return isErr(r) ? err(storedDocumentRejection(r.error)) : ok(undefined)
     },
     registerManualPayment: async (input, token) => {
       // #224: baixa manual de UM título. `version` = do documento (optimistic lock do agregado).

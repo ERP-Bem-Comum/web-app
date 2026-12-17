@@ -20,18 +20,15 @@ export type PaymentMethod =
 
 // Alvo (7 estados); vivos na Fatia 1 = Rascunho | Aberto | Aprovado.
 export type DocumentStatus =
-  | 'Rascunho'
-  | 'Aberto'
-  | 'Aprovado'
-  | 'Transmitido'
-  | 'Recusado'
-  | 'Pago'
-  | 'Conciliado'
+  'Rascunho' | 'Aberto' | 'Aprovado' | 'Transmitido' | 'Recusado' | 'Pago' | 'Conciliado'
 
 export type RetentionType = 'ISS' | 'IRRF' | 'INSS' | 'CSRF' // abate do líquido + gera título filho
 export type RegisteredTaxType = 'ICMS' | 'IPI' | 'PIS' | 'COFINS' | 'CBS' | 'IBS_Municipal' | 'IBS_Estadual' // só registro: não abate, não gera filho
 
 export type PayableKind = 'Parent' | 'Child'
+
+/** Tipo do favorecido de um documento. */
+export type PayeeKind = 'supplier' | 'financier' | 'act' | 'collaborator'
 
 // ── Itens de imposto (entrada) ──────────────────────────────────────────────────
 export interface RetentionInput {
@@ -64,9 +61,12 @@ export interface CreateDocumentInput {
   documentNumber?: string
   series?: string
   supplierRef?: string
+  payeeKind?: PayeeKind
+  approverRef?: string
   contractRef?: string
   budgetPlanRef?: string
   categoryRef?: string
+  costCenterRef?: string
   subcategoryRef?: string // #502 (S1): folha da árvore do plano — campo próprio (não mais dobrada em categoryRef)
   programRef?: string
   contaDebitoRef?: string // #197: conta-débito (conta-cedente) — a baixa é direcionada a ela
@@ -250,11 +250,23 @@ export type DocumentDetail = Readonly<{
   status: DocumentStatus
   type: DocumentType | null
   documentNumber: string | null
+  series: string | null
   supplierRef: string | null
+  payeeKind: PayeeKind | null
+  approverRef: string | null
+  contractRef: string | null
+  contaDebitoRef: string | null
+  accessKey: string | null
   paymentMethod: PaymentMethod | null
   paymentDetail: string | null // #273: complemento da forma de pagamento; null quando não informado
   competencia: string | null // #197: competência (YYYY-MM); null quando não informada
   grossValueCents: string | null
+  sourceDiscountsCents: string
+  discountsCents: string
+  penaltyCents: string
+  interestCents: string
+  retentions: readonly RetentionInput[]
+  registeredTaxes: readonly RegisteredTaxInput[]
   netValueCents: string | null // null em Rascunho
   issueDate: string | null // YYYY-MM-DD (#163); null quando não informado
   dueDate: string | null // YYYY-MM-DD

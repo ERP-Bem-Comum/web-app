@@ -17,13 +17,49 @@ export const CoreApiPayableSchema = z.object({
 })
 export type CoreApiPayable = z.infer<typeof CoreApiPayableSchema>
 
-// Detalhe (POST/PATCH/approve/undo-approval/GET :id).
+/** Texto que o core-api pode omitir: ausente vira `null`. */
+const optionalTextSchema = z
+  .string()
+  .trim()
+  .nullish()
+  .transform((text) => text ?? null)
+
+const centsOrZeroSchema = z.string().trim().default('0')
+
+const taxAmountsSchema = z.object({
+  baseCents: z.string().trim(),
+  rateBps: z.int().min(0),
+  valueCents: z.string().trim(),
+})
+
+const retentionSchema = taxAmountsSchema.extend({ type: z.enum(['ISS', 'IRRF', 'INSS', 'CSRF']) })
+
+const registeredTaxSchema = taxAmountsSchema.extend({
+  type: z.enum(['ICMS', 'IPI', 'PIS', 'COFINS', 'CBS', 'IBS_Municipal', 'IBS_Estadual']),
+})
+
+/**
+ * Documento devolvido pela consulta e por todas as gravações. Imposto de tipo desconhecido recusa a resposta
+ * inteira: o rascunho é salvo com o formulário completo, então ignorá-lo o apagaria do documento.
+ */
 export const CoreApiDocumentSchema = z.object({
   id: z.string().trim(),
   status: z.string().trim(),
   type: z.string().trim().nullable(),
   documentNumber: z.string().trim().nullable(),
+  series: optionalTextSchema,
   supplierRef: z.string().trim().nullable(),
+  payeeKind: optionalTextSchema,
+  approverRef: optionalTextSchema,
+  contractRef: optionalTextSchema,
+  contaDebitoRef: optionalTextSchema,
+  accessKey: optionalTextSchema,
+  sourceDiscountsCents: centsOrZeroSchema,
+  discountsCents: centsOrZeroSchema,
+  penaltyCents: centsOrZeroSchema,
+  interestCents: centsOrZeroSchema,
+  retentions: z.array(retentionSchema).default([]),
+  registeredTaxes: z.array(registeredTaxSchema).default([]),
   paymentMethod: z.string().trim().nullable(),
   paymentDetail: z.string().trim().nullable().catch(null), // #273 — drift-tolerante (backend antigo → null)
   competencia: z.string().trim().nullable().catch(null), // #197 — drift-tolerante (backend antigo → null)
@@ -81,6 +117,12 @@ export const CoreApiDocumentListSchema = z.object({
   total: z.int(),
 })
 export type CoreApiDocumentList = z.infer<typeof CoreApiDocumentListSchema>
+
+/** Resposta de `GET /documents/duplicate-check`. */
+export const CoreApiDuplicateCheckSchema = z.object({
+  duplicate: z.boolean(),
+  existingDocumentId: optionalTextSchema,
+})
 
 // #201: listagem payable-centric (GET /financial/payable-titles) — pai + filhos como linhas pagáveis.
 export const CoreApiPayableTitleSchema = z.object({

@@ -3,16 +3,14 @@
  * gating de retenção (NFS-e/RPA), **agregação CSRF** (PIS+COFINS+CSLL → 1 filho) e build do
  * `CreateDocumentInput`. Money via `money.ts`. No v1, descontos/multa/juros = 0 (sem campos no form).
  */
-import { reaisToCents, centsToBRL, centsToReais, maskMoneyBRL } from '#modules/financial/client/data/money.ts'
+import { reaisToCents, centsToBRL, maskMoneyBRL } from '#modules/financial/client/data/money.ts'
 import { normalizeCnpj, isCnpjLength, maskCnpj as maskCnpjDoc, maskCpfCnpj } from '#shared/document/cnpj.ts'
 import type {
-  CreateDocumentInput,
   AdjustDocumentInput,
   DocumentDetail,
   DocumentStatus,
   DocumentType,
   PaymentMethod,
-  RetentionInput,
   RetentionType,
   RegisteredTaxInput,
   RegisteredTaxType,
@@ -332,7 +330,8 @@ export const accessKeyValidFor = (type: DocumentType | '', accessKey: string): b
 
 type RetentionTotals = Readonly<{ iss: number; irrf: number; inss: number; csrf: number; sum: number }>
 
-const retentionTotals = (fields: DocumentFormFields): RetentionTotals => {
+/** Soma as retenções da tela, em centavos. PIS, COFINS e CSLL formam a CSRF. */
+export const retentionTotals = (fields: DocumentFormFields): RetentionTotals => {
   if (!retentionsEnabledFor(fields.type)) return { iss: 0, irrf: 0, inss: 0, csrf: 0, sum: 0 }
   // ISS só conta para NFS-e (RPA não aceita ISS → ignora valor herdado p/ não cair em 422 no backend).
   const iss = issAllowedFor(fields.type) ? toCents(fields.retentions.iss) : 0
@@ -344,9 +343,12 @@ const retentionTotals = (fields: DocumentFormFields): RetentionTotals => {
   return { iss, irrf, inss, csrf, sum: iss + irrf + inss + csrf }
 }
 
-const grossCents = (fields: DocumentFormFields): number => toCents(fields.grossValue)
-const discountsCents = (fields: DocumentFormFields): number => toCents(fields.discounts)
-const jurosMultaCents = (fields: DocumentFormFields): number => toCents(fields.jurosMulta)
+/** Valor bruto da tela, em centavos. */
+export const grossCents = (fields: DocumentFormFields): number => toCents(fields.grossValue)
+/** Descontos da tela, em centavos. */
+export const discountsCents = (fields: DocumentFormFields): number => toCents(fields.discounts)
+/** Juros e multa da tela, em centavos. */
+export const jurosMultaCents = (fields: DocumentFormFields): number => toCents(fields.jurosMulta)
 
 /** Líquido (centavos, número) = Bruto − Σretenções − Descontos + Juros/Multa. Espelha o core-api. */
 const netCents = (fields: DocumentFormFields): number =>
@@ -447,13 +449,6 @@ export const canSubmit = (fields: DocumentFormFields): boolean => {
   )
 }
 
-const retentionInput = (type: RetentionType, valueCents: number, base: number): RetentionInput => ({
-  type,
-  baseCents: String(base),
-  rateBps: base > 0 ? Math.round((valueCents / base) * 10000) : 0,
-  valueCents: String(valueCents),
-})
-
 const registeredTaxInput = (
   type: RegisteredTaxType,
   valueCents: number,
@@ -494,109 +489,11 @@ export const planRefToSubmit = (planoOrcamentario: string): string | undefined =
   return PLAN_UUID_RE.test(v) ? v : undefined
 }
 
-/** Monta o CreateDocumentInput (com agregação CSRF) ou `null` se o form ainda não pode submeter. */
-export const buildCreateInput = (fields: DocumentFormFields): CreateDocumentInput | null => {
-  if (!canSubmit(fields) || fields.type === '' || fields.paymentMethod === '') return null
-  const gross = grossCents(fields)
-  const t = retentionTotals(fields)
-  const retentions: RetentionInput[] = []
-  if (t.iss > 0) retentions.push(retentionInput('ISS', t.iss, gross))
-  if (t.irrf > 0) retentions.push(retentionInput('IRRF', t.irrf, gross))
-  if (t.inss > 0) retentions.push(retentionInput('INSS', t.inss, gross))
-  if (t.csrf > 0) retentions.push(retentionInput('CSRF', t.csrf, gross))
-  return {
-    type: fields.type,
-    documentNumber: fields.documentNumber.trim(),
-    series: trimToUndefined(fields.series),
-    supplierRef: fields.supplierRef,
-    paymentMethod: fields.paymentMethod,
-    // Chave de acesso (44 dígitos) só faz sentido na DANFE; demais tipos → undefined (#115).
-    accessKey:
-      accessKeyDigits(fields.accessKey).length === ACCESS_KEY_LEN
-        ? accessKeyDigits(fields.accessKey)
-        : undefined,
-    // #273: complemento da forma de pagamento (linha digitável/cartão/câmbio/livre) — persiste se preenchido.
-    paymentDetail: trimToUndefined(fields.paymentComplement),
-    // #197: competência (MM/AAAA → YYYY-MM); undefined se incompleta/inválida.
-    competencia: competenciaToIso(fields.competencia) ?? undefined,
-    grossValueCents: String(gross),
-    discountsCents: discountsCents(fields) > 0 ? String(discountsCents(fields)) : undefined,
-    // "Juros / Multa" (campo único) → interestCents; ambos somam ao líquido, então o total fica correto.
-    interestCents: jurosMultaCents(fields) > 0 ? String(jurosMultaCents(fields)) : undefined,
-    programRef: trimToUndefined(fields.programRef),
-    // #502: o PLANO é o dono da taxonomia (ADR-0051) — sem ele, os refs de centro/categoria/subcategoria
-    // (que são nós da ÁRVORE do plano) não resolvem para nome nenhum, e o drawer/conciliação mostram "—".
-    // Antes só subia quando vinha de CONTRATO; a escolha do dropdown era descartada em silêncio.
-    budgetPlanRef: planRefToSubmit(fields.planoOrcamentario),
-    // #502 (S1): categoria e subcategoria em campos SEPARADOS — `categoryRef` = a Categoria, `subcategoryRef`
-    // = a FOLHA (subcategoria). O relatório Realizado × Planejado casa pela folha; não dobramos mais em um só.
-    categoryRef: trimToUndefined(fields.categoryRef),
-    subcategoryRef: trimToUndefined(fields.subcategoryRef),
-    costCenterRef: trimToUndefined(fields.costCenterRef),
-    approverRef: trimToUndefined(fields.approverRef),
-    contaDebitoRef: trimToUndefined(fields.contaDebitoRef),
-    retentions,
-    registeredTaxes: buildRegisteredTaxInputs(fields),
-    issueDate: trimToUndefined(fields.issueDate),
-    dueDate: fields.dueDate,
-    description: trimToUndefined(fields.description),
-  }
-}
-
 /**
  * Pode salvar RASCUNHO? SEMPRE (#534): o core-api aceita rascunho parcial (todos os campos opcionais em
  * asDraft; superRefine reexige só p/ asDraft:false). Rascunho é "salvar e concluir depois" — o botão nunca trava.
  */
 export const canSaveDraft = (_fields: DocumentFormFields): boolean => true
-
-/** Monta o input de RASCUNHO (asDraft:true) — parcial: envia `undefined` para os campos ainda vazios. */
-export const buildDraftInput = (fields: DocumentFormFields): CreateDocumentInput => {
-  const gross = grossCents(fields)
-  // Retenções só fazem sentido com bruto > 0 (o percentual deriva do bruto) — sem bruto, sem retenção.
-  const t = retentionTotals(fields)
-  const retentions: RetentionInput[] = []
-  if (gross > 0) {
-    if (t.iss > 0) retentions.push(retentionInput('ISS', t.iss, gross))
-    if (t.irrf > 0) retentions.push(retentionInput('IRRF', t.irrf, gross))
-    if (t.inss > 0) retentions.push(retentionInput('INSS', t.inss, gross))
-    if (t.csrf > 0) retentions.push(retentionInput('CSRF', t.csrf, gross))
-  }
-  return {
-    type: fields.type === '' ? undefined : fields.type,
-    documentNumber: trimToUndefined(fields.documentNumber),
-    series: trimToUndefined(fields.series),
-    supplierRef: trimToUndefined(fields.supplierRef),
-    paymentMethod: fields.paymentMethod === '' ? undefined : fields.paymentMethod,
-    // Rascunho não exige a chave, mas se já houver 44 dígitos, persiste junto (#115).
-    accessKey:
-      accessKeyDigits(fields.accessKey).length === ACCESS_KEY_LEN
-        ? accessKeyDigits(fields.accessKey)
-        : undefined,
-    // #273: complemento da forma de pagamento — persiste no rascunho se já preenchido.
-    paymentDetail: trimToUndefined(fields.paymentComplement),
-    // #197: competência (MM/AAAA → YYYY-MM); undefined se incompleta/inválida.
-    competencia: competenciaToIso(fields.competencia) ?? undefined,
-    grossValueCents: gross > 0 ? String(gross) : undefined,
-    discountsCents: discountsCents(fields) > 0 ? String(discountsCents(fields)) : undefined,
-    interestCents: jurosMultaCents(fields) > 0 ? String(jurosMultaCents(fields)) : undefined,
-    programRef: trimToUndefined(fields.programRef),
-    // #502: o plano também persiste no RASCUNHO — sem ele o rascunho reabre com refs da árvore e sem dizer
-    // de qual árvore, e a cascata não tem como repopular. Mesmo guard de UUID do create.
-    budgetPlanRef: planRefToSubmit(fields.planoOrcamentario),
-    // #502 (S1): categoria e subcategoria em campos SEPARADOS (mesma regra do create) — persiste no rascunho.
-    categoryRef: trimToUndefined(fields.categoryRef),
-    subcategoryRef: trimToUndefined(fields.subcategoryRef),
-    costCenterRef: trimToUndefined(fields.costCenterRef),
-    approverRef: trimToUndefined(fields.approverRef),
-    contaDebitoRef: trimToUndefined(fields.contaDebitoRef),
-    retentions,
-    registeredTaxes: buildRegisteredTaxInputs(fields),
-    issueDate: trimToUndefined(fields.issueDate),
-    dueDate: trimToUndefined(fields.dueDate),
-    description: trimToUndefined(fields.description),
-    asDraft: true,
-  }
-}
 
 // ── Modo EDIÇÃO ("Editar pagamento" do drawer) ───────────────────────────────────
 // O core-api só permite AJUSTAR (PATCH) documentos em "Aberto", e só estes campos: grossValue, dueDate,
@@ -805,58 +702,6 @@ const retentionSumFromDetail = (d: DocumentDetail): number =>
     return Number.isFinite(n) ? acc + n : acc
   }, 0)
 
-/** DocumentDetail → campos do form (para hidratar a tela de edição). Série não vem no detalhe. */
-export const hydrateFieldsFromDetail = (d: DocumentDetail): DocumentFormFields => {
-  // ISS/IRRF/INSS hidratam direto. CSRF é agregado (PIS+COFINS+CSLL); como o form soma os três em CSRF,
-  // colocamos o total da CSRF em `pis` (cofins/csll = 0) → o LÍQUIDO e os TÍTULOS previstos batem com o
-  // documento. (Retenções são somente-consulta na edição e OMITIDAS no PATCH — o backend as preserva; o
-  // único efeito é a linha "PIS" da composição exibir o valor da CSRF, read-only.)
-  const retVal = (rt: RetentionType): string => {
-    const child = d.payables.find((p) => p.kind === 'Child' && p.retentionType === rt)
-    return child !== undefined ? centsToReais(child.valueCents) : ''
-  }
-  const retentions: RetentionFieldsReais = {
-    ...EMPTY_RETENTIONS,
-    iss: retVal('ISS'),
-    irrf: retVal('IRRF'),
-    inss: retVal('INSS'),
-    pis: retVal('CSRF'),
-  }
-  const keepsTaxonomy = d.status !== 'Rascunho'
-  return {
-    type: d.type ?? '',
-    documentNumber: d.documentNumber ?? '',
-    series: '',
-    supplierRef: d.supplierRef ?? '',
-    paymentMethod: d.paymentMethod ?? '',
-    grossValue: d.grossValueCents !== null ? centsToReais(d.grossValueCents) : '',
-    issueDate: d.issueDate ?? '', // #163 — hidrata a emissão no modo edição/consulta
-    competencia: d.competencia !== null ? competenciaFromIso(d.competencia) : '', // #197 — YYYY-MM → MM/AAAA
-    dueDate: d.dueDate ?? '',
-    description: d.description ?? '',
-    discounts: '', // composição não exposta no detalhe hoje (core-api#95) → edição via composição fica no create
-    jurosMulta: '',
-    accessKey: '', // não exposto no detalhe (core-api#115/#95)
-    paymentComplement: d.paymentDetail ?? '', // #273 — o detalhe expõe o complemento da forma de pagamento
-    contractRef: '', // o GET /:id não expõe o contrato vinculado (core-api#95) → vazio na hidratação
-    // spec 125: o GET /:id JÁ devolve a categorização (#95/#147) → edição/consulta abrem PREENCHIDAS. O
-    // Rascunho segue vazio: lá a herança do contrato preenche a cascata e sobrescreveria a do documento.
-    programRef: keepsTaxonomy ? (d.programRef ?? '') : '',
-    categoryRef: keepsTaxonomy ? (d.categoryRef ?? '') : '',
-    subcategoryRef: keepsTaxonomy ? (d.subcategoryRef ?? '') : '',
-    costCenterRef: keepsTaxonomy ? (d.costCenterRef ?? '') : '',
-    approverRef: '',
-    contaDebitoRef: '', // o GET /:id não expõe a conta-débito (core-api#95) → vazio na hidratação
-    centroCusto: '',
-    categoria: '',
-    planoOrcamentario: keepsTaxonomy ? (d.budgetPlanRef ?? '') : '',
-    retentions,
-    // Reforma Tributária não vem no GET de detalhe hoje (enriquecimento = core-api#95) e é imutável no
-    // ajuste → hidrata vazia. (Quando o detalhe expuser registeredTaxes, mapear aqui.)
-    reformaTributaria: EMPTY_REFORMA_TRIBUTARIA,
-  }
-}
-
 // ── Ingestão por OCR (costura core-api#62) ────────────────────────────────────
 // Estado do fluxo de ingestão (a UI exibe a mensagem conforme). `done` = rascunho criado (transitório, antes
 // de navegar p/ o modo edição). Não há mais `unavailable` (o backend existe) nem patch-in-place (o backend
@@ -987,14 +832,7 @@ export const docTypeDescriptionTag = (type: DocumentType): string => `financial.
 // A forma escolhida controla o CAMPO COMPLEMENTAR exibido (mock): pix/bank usam a conta herdada do
 // fornecedor (card já existente); boleto pede linha digitável; cartão mostra o cartão corporativo.
 export type PaymentComplementary =
-  | 'pix'
-  | 'boleto'
-  | 'taxGuide'
-  | 'card'
-  | 'bank'
-  | 'currency'
-  | 'free'
-  | 'none'
+  'pix' | 'boleto' | 'taxGuide' | 'card' | 'bank' | 'currency' | 'free' | 'none'
 
 const PAYMENT_COMPLEMENTARY: Record<PaymentMethod, PaymentComplementary> = {
   PIX: 'pix',

@@ -280,7 +280,7 @@ export type AdvancedFilters = Readonly<{
   fornecedor?: string // supplierRef (uuid)
 }>
 
-const DASH = '—'
+export const DASH = '—'
 
 /** YYYY-MM-DD → DD/MM/YYYY (sem `Date` — evita recuo de fuso). */
 const formatDue = (iso: string): string => {
