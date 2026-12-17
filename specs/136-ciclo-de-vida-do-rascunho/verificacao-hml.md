@@ -60,3 +60,23 @@ Web do PR #462 e core-api do PR #1151, pelo Chrome. O "colega" foi simulado com 
 
 Documentos do fornecedor "Teste PM-02" com número iniciado em 77, todos excluídos no fim. Os contadores de Contas a Pagar
 voltaram aos valores do início. Um deles foi aprovado para abrir a conferência da remessa e voltou para Aberto antes da exclusão.
+
+# Segunda rodada — 17/12/2026, 16:10 às 16:28
+
+Com o PR #463 publicado. Resultado relatado pelo Gabriel, que rodou o checklist pelo Chrome. O "colega" foi simulado com
+duas abas da mesma conta.
+
+| Cenário                          | Resultado    | Observação                                                                                   |
+| -------------------------------- | ------------ | -------------------------------------------------------------------------------------------- |
+| 136 CT-001 a CT-005              | OK           | Todos os campos voltam, e fica um só rascunho da nota.                                       |
+| 136 CT-006 e CT-403              | Não testado  | Exigem encerrar uma conta da HML.                                                            |
+| 136 CT-007                       | Não testado  | O fornecedor de teste não tem contrato.                                                      |
+| 136 CT-101 a CT-104              | Não testado  | Faltou o arquivo de uma nota. `qa/nota-teste-77008.xml` serve, com o CNPJ de um fornecedor.  |
+| 136 CT-201 a CT-203              | OK           | O mesmo documento fica Aberto, e o rascunho sai da lista.                                    |
+| 136 CT-301 a CT-303              | OK           | `0077001`, série `001`, é recusada como repetida de `77001`, série `1`.                      |
+| 136 CT-401, CT-402, CT-404 a 409 | OK           | Em CT-404, a faixa da lista aparecia com a fonte errada.                                     |
+| 135 CT-005, CT-007, CT-209 e 210 | OK           | Chave Pix: cadastro de fornecedor, financiador e colaborador, e detalhe do acordo.           |
+| 135 CT-006, CT-106 e CT-203      | Não testado  | Faltam a chave gravada que não cabe na máscara, o perfil só de consulta e o telefone antigo. |
+| 137                              | Em andamento | 18 minutos de uso sem "Sua sessão expirou". A falha do servidor não é provocada na HML.      |
+
+RPA com ISS foi aceito e gerou a guia. Os documentos de teste foram excluídos.

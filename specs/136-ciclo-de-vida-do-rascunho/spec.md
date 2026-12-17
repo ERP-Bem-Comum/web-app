@@ -1,6 +1,6 @@
 # 136 — Ciclo de vida do rascunho na tela Lançar Documento (front)
 
-**Tamanho:** M · **Status:** implementado, falta conferir na HML · **Data:** 2026-12-17
+**Tamanho:** M · **Status:** na HML, com 19 dos 26 cenários conferidos · **Data:** 2026-12-17
 **Backend:** core-api #1151, na `dev` em `ec29fef1` e publicado na HML. Precisa estar publicado antes deste front.
 
 ## Problema
@@ -56,7 +56,7 @@ categorização do rascunho.
 ## Arquivos
 
 - `bdd/rascunho.feature`: cenários da tela.
-- `verificacao-hml.md`: o que a HML fazia **antes** desta implementação.
+- `verificacao-hml.md`: o que a HML fazia **antes** desta implementação e, na segunda rodada, depois dela.
 - `tests/contracts/core-api/draft-lifecycle.feature`: cópia sem alteração do `.feature` do core-api.
 - `tests/modules/financial/client/document-create/draft/` e
   `tests/modules/financial/server/adapters/core-api/document-write.test.ts`: testes dos cenários.
