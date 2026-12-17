@@ -87,7 +87,7 @@ describe('Detalhe do colaborador — dados bancários e PIX (spec 120)', () => {
     fireEvent.change(el('cd-pix-type'), { target: { value: 'email' } })
     expect(el('cd-pixKey').value).toBe('f@x.org')
     fireEvent.change(el('cd-pix-type'), { target: { value: 'cpf' } })
-    expect(el('cd-pixKey').value).toBe('52998224725')
+    expect(el('cd-pixKey').value).toBe('529.982.247-25')
   })
 
   it('banco parcial: validar recusa e marca o campo', () => {

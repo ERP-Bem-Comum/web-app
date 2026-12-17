@@ -6,7 +6,7 @@ import { createServerFn } from '@tanstack/react-start'
 import * as z from 'zod'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { usersServer } from '../users.composition.ts'
 import { UpdateUserInputSchema } from '#modules/users/server/adapters/users.io-schemas.ts'
 import type { UserDetail } from '#modules/users/server/domain/user.io.ts'
@@ -23,10 +23,9 @@ export type UpdateUserFnResult =
 export const updateUserFn = createServerFn({ method: 'POST' })
   .validator(UpdateUserFnInputSchema)
   .handler(async ({ data }): Promise<UpdateUserFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized' }
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized' }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error }
+    const { accessToken } = access.value
 
     const { id, ...input } = data
     const r = await usersServer().updateUser(id, input, accessToken)

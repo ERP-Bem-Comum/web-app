@@ -1,7 +1,7 @@
 /**
  * get-password-policy — server function (leitura) da política pública de senha (#32).
  * GET /api/v2/auth/password-policy (sem auth). Devolve a política ou `null` (degrada como o
- * getCurrentUserFn): o client aplica o fallback {12,128} quando vier null. Sem throw fora da borda.
+ * requestSessionAccess): o client aplica o fallback {12,128} quando vier null. Sem throw fora da borda.
  */
 import { createServerFn } from '@tanstack/react-start'
 

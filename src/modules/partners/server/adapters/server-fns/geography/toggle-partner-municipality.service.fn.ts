@@ -5,7 +5,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { geographyServer } from '../../geography.composition.ts'
 import { TogglePartnerMunicipalityInputSchema } from '#modules/partners/server/adapters/geography.io-schemas.ts'
 import type { PartnerMunicipality } from '#modules/partners/server/domain/geography/geography.types.ts'
@@ -17,10 +17,9 @@ export type TogglePartnerMunicipalityFnResult =
 export const togglePartnerMunicipalityFn = createServerFn({ method: 'POST' })
   .validator(TogglePartnerMunicipalityInputSchema)
   .handler(async ({ data }): Promise<TogglePartnerMunicipalityFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized' }
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized' }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error }
+    const { accessToken } = access.value
 
     const r = await geographyServer().togglePartnerMunicipality(data.ibgeCode, data.isPartner, accessToken)
     if (isErr(r)) return { ok: false, error: r.error }

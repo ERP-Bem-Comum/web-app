@@ -15,6 +15,7 @@ import {
 import { PersonTypeSwitch } from '#modules/partners/client/supplier-create/components/person-type-switch.component.tsx'
 import { BankSelect, isUnknownBank } from '#shared/ui/brand/bank-select.component.tsx'
 import { BANK_LABELS, BANK_UNKNOWN_HINT } from '#modules/partners/client/shared/bank-select-labels.ts'
+import { PixKeyInput } from '#modules/partners/client/shared/pix-key-input.component.tsx'
 import type { ActivationStatus } from '#modules/partners/client/domain/supplier.types.ts'
 
 import {
@@ -261,7 +262,10 @@ export function SupplierDetailContent(props: SupplierDetailContentProps): ReactN
                   ariaLabel={t('partners.suppliers.form.pixType')}
                   disabled={!editing}
                   onChange={(e) => {
-                    if (isPixKeyType(e.target.value)) c.setField('pixKeyType', e.target.value)
+                    if (isPixKeyType(e.target.value)) {
+                      c.setField('pixKeyType', e.target.value)
+                      c.setField('pixKey', '')
+                    }
                   }}
                 >
                   {PIX_KEY_TYPES.map((pt) => (
@@ -274,7 +278,24 @@ export function SupplierDetailContent(props: SupplierDetailContentProps): ReactN
                   <span className={fieldError}>{invalidMsg('pixKey.keyType')}</span>
                 ) : null}
               </div>
-              {txt('pixKey', t('partners.suppliers.form.pixKey'), 'pixKey.key')}
+              <div className={field}>
+                <label htmlFor="sd-pixKey" className={fieldLabel}>
+                  {t('partners.suppliers.form.pixKey')}
+                </label>
+                <PixKeyInput
+                  id="sd-pixKey"
+                  keyType={c.state.pixKeyType}
+                  value={c.state.pixKey}
+                  invalid={isInvalid('pixKey.key')}
+                  disabled={!editing}
+                  onChange={(key) => {
+                    c.setField('pixKey', key)
+                  }}
+                />
+                {invalidMsg('pixKey.key') !== null ? (
+                  <span className={fieldError}>{invalidMsg('pixKey.key')}</span>
+                ) : null}
+              </div>
             </div>
           </div>
         </section>

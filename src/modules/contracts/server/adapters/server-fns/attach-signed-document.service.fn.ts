@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { contractsServer } from '../contracts.composition.ts'
 import { validateSignedDocument } from '../attach-signed-document.validation.ts'
 import { AttachSignedDocumentInputSchema } from '#modules/contracts/server/adapters/contracts.schemas.ts'
@@ -15,12 +15,9 @@ export const attachSignedDocumentFn = createServerFn({ method: 'POST' })
   .validator(AttachSignedDocumentInputSchema)
   .handler(async ({ data }): Promise<AttachSignedDocumentFnResult> => {
     try {
-      const user = await getCurrentUserFn()
-      const accessToken = await resolveAccessTokenFn()
-
-      if (user === null || accessToken === null) {
-        return { ok: false, error: 'unauthorized' }
-      }
+      const access = await requestSessionAccess()
+      if (!access.ok) return { ok: false, error: access.error }
+      const { accessToken } = access.value
 
       // Validação de borda (decodifica base64; magic bytes %PDF; ≤20 MiB; data válida e não-futura).
       const validated = validateSignedDocument(

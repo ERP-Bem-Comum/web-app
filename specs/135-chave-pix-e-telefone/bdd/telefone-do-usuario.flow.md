@@ -33,36 +33,54 @@ flowchart TD
   n14 --> n15
   n16{{"@CT-204 · Código do país no campo de telefone"}}
   n15 --> n16
-  n17["um campo com o telefone #quot;(55) 99612-3456#quot;"]
-  n18(["digito mais um número"])
+  n17(["digito #quot;#lt;digitado#gt;#quot; número por número"])
+  n12 --> n17
+  n18[/"o campo mostra #quot;#lt;mostrado#gt;#quot;"/]
   n17 --> n18
-  n19[/"o campo continua mostrando #quot;(55) 99612-3456#quot;"/]
+  n19[/"o valor informado é #quot;#lt;valor#gt;#quot;"/]
   n18 --> n19
-  n20{{"@CT-205 · Dígito a mais em telefone do DDD 55"}}
+  n20{{"@CT-209 · Código do país digitado sem o +"}}
   n19 --> n20
-  n21["um usuário cujo telefone gravado é #quot;20999999999#quot;"]
-  n22(["altero só o nome e salvo"])
+  n21(["digito #quot;558599988776#quot; número por número e salvo"])
+  n12 --> n21
+  n22[/"o campo mostra #quot;(55) 85999-88776#quot;"/]
   n21 --> n22
-  n23[/"nada é salvo"/]
+  n23[/"o campo do telefone mostra o motivo #quot;telephone-invalid-length#quot;"/]
   n22 --> n23
-  n24[/"o campo do telefone mostra o motivo #quot;telephone-unknown-area-code#quot;"/]
+  n24{{"@CT-210 · Número com o código do país ainda incompleto"}}
   n23 --> n24
-  n25{{"@CT-206 · Salvar sem corrigir um telefone gravado fora da regra"}}
-  n24 --> n25
-  n26["que preenchi o cadastro de um usuário"]
-  n27(["o servidor recusa o telefone com o motivo #quot;telephone-unknown-area-code#quot;"])
+  n25["um campo com o telefone #quot;(55) 99612-3456#quot;"]
+  n26(["digito #quot;7#quot; e salvo"])
+  n25 --> n26
+  n27[/"o campo mostra #quot;(55) 99612-34567#quot;"/]
   n26 --> n27
-  n28[/"o campo do telefone mostra esse motivo até eu mudar o número"/]
+  n28[/"o campo do telefone mostra o motivo #quot;telephone-invalid-length#quot;"/]
   n27 --> n28
-  n29[/"os outros dados continuam preenchidos"/]
+  n29{{"@CT-205 · Dígito a mais em telefone do DDD 55"}}
   n28 --> n29
-  n30{{"@CT-207 · Telefone recusado pelo servidor"}}
-  n29 --> n30
-  n31["um usuário sem telefone gravado"]
-  n32(["abro o cadastro do usuário"])
+  n30["um usuário cujo telefone gravado é #quot;20999999999#quot;"]
+  n31(["altero só o nome e salvo"])
+  n30 --> n31
+  n32[/"nada é salvo"/]
   n31 --> n32
-  n33[/"não vejo aviso de correção"/]
+  n33[/"o campo do telefone mostra o motivo #quot;telephone-unknown-area-code#quot;"/]
   n32 --> n33
-  n34{{"@CT-208 · Usuário sem telefone gravado"}}
+  n34{{"@CT-206 · Salvar sem corrigir um telefone gravado fora da regra"}}
   n33 --> n34
+  n35["que preenchi o cadastro de um usuário"]
+  n36(["o servidor recusa o telefone com o motivo #quot;telephone-unknown-area-code#quot;"])
+  n35 --> n36
+  n37[/"o campo do telefone mostra esse motivo até eu mudar o número"/]
+  n36 --> n37
+  n38[/"os outros dados continuam preenchidos"/]
+  n37 --> n38
+  n39{{"@CT-207 · Telefone recusado pelo servidor"}}
+  n38 --> n39
+  n40["um usuário sem telefone gravado"]
+  n41(["abro o cadastro do usuário"])
+  n40 --> n41
+  n42[/"não vejo aviso de correção"/]
+  n41 --> n42
+  n43{{"@CT-208 · Usuário sem telefone gravado"}}
+  n42 --> n43
 ```

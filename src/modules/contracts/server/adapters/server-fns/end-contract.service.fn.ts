@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { contractsServer } from '../contracts.composition.ts'
 import { validateSignedDocument } from '../attach-signed-document.validation.ts'
 import { EndContractInputSchema } from '#modules/contracts/server/adapters/contracts.schemas.ts'
@@ -19,11 +19,9 @@ export const endContractFn = createServerFn({ method: 'POST' })
     // Borda de infra: qualquer exceção inesperada (rede, bug de composição) vira Result — a UI
     // nunca recebe throw cru e a cadeia de erro segue como valor (ADR-0002).
     try {
-      const user = await getCurrentUserFn()
-      if (user === null) return { ok: false, error: 'unauthorized' }
-
-      const accessToken = await resolveAccessTokenFn()
-      if (accessToken === null) return { ok: false, error: 'unauthorized' }
+      const access = await requestSessionAccess()
+      if (!access.ok) return { ok: false, error: access.error }
+      const { accessToken } = access.value
 
       // Reuso da validação de documento assinado: PDF (magic bytes, ≤20 MiB) + data não-futura.
       // A data validada aqui é a `terminatedAt` (data efetiva do distrato) — espelha a RN do domínio.

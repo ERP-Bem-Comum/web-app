@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { BankSelect, isUnknownBank } from '#shared/ui/brand/bank-select.component.tsx'
 import { BANK_LABELS, BANK_UNKNOWN_HINT } from '#modules/partners/client/shared/bank-select-labels.ts'
+import { PixKeyInput } from '#modules/partners/client/shared/pix-key-input.component.tsx'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { Checkbox, formatMask, unmask } from '#shared/ui/index.ts'
 import {
@@ -480,12 +481,13 @@ export function ActForm(props: ActFormProps): ReactNode {
                       <label htmlFor="act-pix-key" className={fieldLabel}>
                         {t('partners.acts.form.pixKey')}
                       </label>
-                      <input
+                      <PixKeyInput
                         id="act-pix-key"
-                        className={`${input} ${isInvalid('pixKey.key') ? controlError : ''}`}
+                        keyType={c.state.pixKeyType}
                         value={c.state.pixKey}
-                        onChange={(e) => {
-                          c.setField('pixKey', e.target.value)
+                        invalid={isInvalid('pixKey.key')}
+                        onChange={(key) => {
+                          c.setField('pixKey', key)
                         }}
                       />
                       {invalidMsg('pixKey.key') !== null ? (

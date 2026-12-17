@@ -599,30 +599,51 @@ export const tituloChild = style([
 export const tituloVal = style({ marginInlineStart: 'auto', fontFamily: vars.font.family.mono })
 
 // ── Estado / ações ─────────────────────────────────────────────────────────────
-export const errorBanner = style({
+const bannerBase = {
   flexShrink: 0,
-  marginBlockStart: vars.space.md,
+  display: 'flex',
+  alignItems: 'center',
+  gap: vars.space.md,
+  marginBlock: vars.space.md,
   marginInline: vars.space.lg,
   padding: vars.space.md,
   borderRadius: vars.radius.md,
-  background: vars.color.feedback.errorBg,
-  color: vars.color.feedback.errorText,
-  fontFamily: vars.font.family.body, // senão vaza a serifa (Times) default do body
-  fontSize: vars.font.size.sm,
-})
-// spec 125: aviso neutro (não é erro) — p.ex. a alteração do Aprovado que ainda espera o backend.
-export const noticeBanner = style({
-  flexShrink: 0,
-  marginBlockStart: vars.space.md,
-  marginInline: vars.space.lg,
-  padding: vars.space.md,
-  borderRadius: vars.radius.md,
-  border: `${vars.borderWidth.thin} solid ${vars.color.border.default}`,
-  background: vars.color.surface.subtle,
-  color: vars.color.text.secondary,
   fontFamily: vars.font.family.body,
   fontSize: vars.font.size.sm,
+} as const
+
+/** Faixa de recusa ou falha. */
+export const errorBanner = style([
+  bannerBase,
+  { background: vars.color.feedback.errorBg, color: vars.color.feedback.errorText },
+])
+
+/** Faixa de aviso que não impede de continuar. */
+export const noticeBanner = style([
+  bannerBase,
+  {
+    border: `${vars.borderWidth.thin} solid ${vars.color.border.default}`,
+    background: vars.color.surface.subtle,
+    color: vars.color.text.secondary,
+  },
+])
+
+export const noticeText = style({ flex: 1, minInlineSize: 0 })
+
+/** Ação da faixa, botão ou link, na cor do texto dela. */
+export const noticeAction = style({
+  flexShrink: 0,
+  padding: 0,
+  border: 'none',
+  background: 'transparent',
+  color: 'inherit',
+  fontFamily: 'inherit',
+  fontSize: 'inherit',
+  fontWeight: vars.font.weight.semibold,
+  textDecoration: 'underline',
+  cursor: 'pointer',
 })
+
 export const bottombar = style({
   display: 'flex',
   justifyContent: 'flex-end',

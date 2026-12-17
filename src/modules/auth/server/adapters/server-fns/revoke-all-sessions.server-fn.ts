@@ -12,7 +12,7 @@ import { isOk } from '#shared/primitives/result.ts'
 import { isSameOriginRequest } from '#shared/http/csrf-origin.ts'
 import { SESSION_COOKIE_NAME, clearSessionCookieHeader } from '#external/session/cookie.ts'
 import type { SessionId } from '#modules/auth/server/domain/session/session.types.ts'
-import { resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/server/adapters/request-session.ts'
 import { authServer } from '#modules/auth/server/adapters/auth.composition.ts'
 
 export const revokeAllSessionsFn = createServerFn({ method: 'POST' }).handler(
@@ -34,13 +34,13 @@ export const revokeAllSessionsFn = createServerFn({ method: 'POST' }).handler(
 
     const server = authServer()
 
-    // Auth: resolve o access token da sessão atual (refresh silencioso se preciso). null → sessão
+    // Auth: resolve o access token da sessão atual (refresh silencioso se preciso). Sem acesso → sessão
     // inválida/expirada (o resolver já limpou o cookie); segue para o cleanup local por garantia.
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken !== null) {
+    const access = await requestSessionAccess()
+    if (access.ok) {
       // Best-effort: revoga TODAS as sessões no core-api (inclui a atual). Se falhar remotamente, ainda
       // assim limpamos a sessão local abaixo — como o logout faz (não deixar "preso logado" no cliente).
-      await server.revokeAllSessions(accessToken)
+      await server.revokeAllSessions(access.value.accessToken)
     }
 
     // A sessão atual também morreu no backend → mesmo cleanup do logout: apaga a sessão local e o cookie.

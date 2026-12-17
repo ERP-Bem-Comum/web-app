@@ -4,7 +4,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { financierServer } from '../../financier.composition.ts'
 import { ReactivateFinancierInputSchema } from '#modules/partners/server/adapters/financier.io-schemas.ts'
 import type { FinancierDetail } from '#modules/partners/server/domain/financier/financier.io.ts'
@@ -16,10 +16,9 @@ export type ReactivateFinancierFnResult =
 export const reactivateFinancierFn = createServerFn({ method: 'POST' })
   .validator(ReactivateFinancierInputSchema)
   .handler(async ({ data }): Promise<ReactivateFinancierFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized' }
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized' }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error }
+    const { accessToken } = access.value
 
     const r = await financierServer().reactivateFinancier(data.id, accessToken)
     if (isErr(r)) return { ok: false, error: r.error }

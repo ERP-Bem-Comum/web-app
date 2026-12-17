@@ -1,53 +1,56 @@
-/**
- * Binding de EXCLUIR em massa — ADAPTER React. Cancela cada documento selecionado: **Aberto** (hard-delete
- * dos títulos-filho) ou **Rascunho** (descarte — sem filhos). O core-api trata os dois no mesmo DELETE
- * /documents/:id (cancelDocument → cancelDraft, #166), levando `id`+`version`. Erros são
- * VALORES (sem throw): roda `Promise.all`, conta falhas e, no fim, invalida a lista + o detalhe. Se tudo
- * passou, chama `onCompleted` (a page limpa a seleção e fecha o modal). ⚠️ Hard-delete: apaga pai + filhos.
- */
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import { isOk, type Result } from '#shared/primitives/result.ts'
 import { financialRepository } from '#modules/financial/client/data/repository/financial.repository.instance.ts'
-import type { FinancialError } from '#modules/financial/client/data/repository/financial-error.ts'
 
+import { deleteFailures, type DeleteFailure, type DeleteResults } from './bulk-delete.view-model.ts'
 import type { StatusTarget } from './contas-a-pagar.view-model.ts'
 
-type DeleteResult = readonly Result<void, FinancialError>[]
-
-const failures = (data: DeleteResult | undefined): number =>
-  data === undefined ? 0 : data.filter((r) => !isOk(r)).length
-
+/** Comando de excluir os documentos selecionados. `failures` são os recusados na última exclusão. */
 export type BulkDeleteBinding = Readonly<{
   remove: (targets: readonly StatusTarget[]) => void
   running: boolean
-  errorTag: string | null
+  failed: boolean
+  failures: readonly DeleteFailure[]
 }>
 
-export function useBulkDelete(onCompleted: () => void): BulkDeleteBinding {
-  const queryClient = useQueryClient()
+const CHANGED_BY_DELETING = [
+  ['financial', 'documents', 'list'],
+  ['financial', 'documents', 'detail'],
+  ['financial', 'payable-titles'],
+] as const
 
-  const mut = useMutation({
+/**
+ * Exclui de vez rascunhos e documentos Abertos, cada um com a versão que estava na lista. A recusa de um
+ * não impede os outros.
+ *
+ * @param onFinished - Chamado ao terminar, com ou sem recusa.
+ * @returns O comando e o estado da exclusão.
+ */
+export function useBulkDelete(
+  onFinished: (outcome: Readonly<{ allDeleted: boolean }>) => void,
+): BulkDeleteBinding {
+  const queryClient = useQueryClient()
+  const mutation = useMutation({
     mutationKey: ['financial', 'documents', 'bulk-delete'] as const,
-    mutationFn: (targets: readonly StatusTarget[]): Promise<DeleteResult> =>
-      Promise.all(targets.map((t) => financialRepository.cancel({ id: t.id, version: t.version }))),
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: ['financial', 'documents', 'list'] })
-      void queryClient.invalidateQueries({ queryKey: ['financial', 'documents', 'detail'] })
-      // #201: grid por título também reflete a exclusão.
-      void queryClient.invalidateQueries({ queryKey: ['financial', 'payable-titles'] })
-      if (failures(data) === 0) onCompleted()
+    mutationFn: (targets: readonly StatusTarget[]): Promise<DeleteResults> =>
+      Promise.all(targets.map(({ id, version }) => financialRepository.cancel({ id, version }))),
+    onSuccess: (results) => {
+      for (const queryKey of CHANGED_BY_DELETING) void queryClient.invalidateQueries({ queryKey })
+      onFinished({ allDeleted: results.every((result) => result.ok) })
+    },
+    onError: () => {
+      onFinished({ allDeleted: false })
     },
   })
 
-  const failed = failures(mut.data)
-  const errorTag = mut.isPending || failed === 0 ? null : 'financial.list.delete.error'
+  const failures = mutation.data === undefined ? [] : deleteFailures(mutation.variables, mutation.data)
 
   return {
     remove: (targets) => {
-      if (targets.length > 0) mut.mutate(targets)
+      if (targets.length > 0) mutation.mutate(targets)
     },
-    running: mut.isPending,
-    errorTag,
+    running: mutation.isPending,
+    failed: mutation.isError || failures.length > 0,
+    failures,
   }
 }

@@ -1,7 +1,7 @@
 /**
  * autocadastro-preview server function (#040) — a FRONTEIRA RPC (GET) do preview do Autocadastro.
  * Rota PÚBLICA (sem sessão): quem chega aqui traz apenas o `token` do link de e-mail. NÃO chama
- * getCurrentUserFn/resolveAccessTokenFn (o colaborador pode não ter conta). Valida o input (Zod) e
+ * requestSessionAccess (o colaborador pode não ter conta). Valida o input (Zod) e
  * chama o core-api público via composition. Erros = valores (§II/§V): token desconhecido/expirado/usado
  * → `autocadastro-invalid` (404, anti-enumeração); rede/5xx → 'connectivity'/'server'.
  */

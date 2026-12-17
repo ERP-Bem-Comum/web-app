@@ -1,7 +1,7 @@
 /**
  * autocadastro-submit server function (#040) — a FRONTEIRA RPC (POST) do envio do Autocadastro.
  * Rota PÚBLICA (sem sessão): o colaborador confirma os primeiros dígitos do CPF + preenche a 2ª fase.
- * NÃO chama getCurrentUserFn/resolveAccessTokenFn. Valida o input (Zod), checa CSRF de origem
+ * NÃO chama requestSessionAccess. Valida o input (Zod), checa CSRF de origem
  * (defense-in-depth, como reset-password) e chama o core-api público via composition. Erros = valores
  * (§II/§V): 400 cpf-mismatch → `autocadastro-cpf-mismatch` (form preservado); 404 → `autocadastro-invalid`;
  * rede/5xx → 'connectivity'/'server'. O token nunca volta ao browser além do search param do link.

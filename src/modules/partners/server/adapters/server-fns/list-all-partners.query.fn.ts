@@ -6,7 +6,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import {
   listAllPartners,
   type PartnerAggregateItem,
@@ -19,9 +19,9 @@ export type ListAllPartnersFnResult =
 
 export const listAllPartnersFn = createServerFn({ method: 'GET' }).handler(
   async (): Promise<ListAllPartnersFnResult> => {
-    const user = await getCurrentUserFn()
-    const token = await resolveAccessTokenFn()
-    if (user === null || token === null) return { ok: false, error: 'unauthorized' }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error }
+    const { accessToken: token } = access.value
 
     const r = await listAllPartners(token)
     if (isErr(r)) return { ok: false, error: r.error }

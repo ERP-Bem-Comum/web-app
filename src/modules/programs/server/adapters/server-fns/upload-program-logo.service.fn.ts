@@ -7,7 +7,7 @@ import { createServerFn } from '@tanstack/react-start'
 import * as z from 'zod'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { programsServer } from '../programs.composition.ts'
 import { validateProgramLogo } from '../program-logo.validation.ts'
 import type { ProgramsError } from '#modules/programs/server/domain/errors/programs.errors.ts'
@@ -25,10 +25,9 @@ export const uploadProgramLogoFn = createServerFn({ method: 'POST' })
   .validator(InputSchema)
   .handler(async ({ data }): Promise<UploadProgramLogoFnResult> => {
     try {
-      const user = await getCurrentUserFn()
-      if (user === null) return { ok: false, error: 'unauthorized' }
-      const accessToken = await resolveAccessTokenFn()
-      if (accessToken === null) return { ok: false, error: 'unauthorized' }
+      const access = await requestSessionAccess()
+      if (!access.ok) return { ok: false, error: access.error }
+      const { accessToken } = access.value
 
       const validated = validateProgramLogo(data.fileBase64, data.mimeType)
       if (isErr(validated)) return { ok: false, error: validated.error }

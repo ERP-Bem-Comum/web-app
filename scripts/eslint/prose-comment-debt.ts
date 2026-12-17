@@ -1,7 +1,4 @@
-/**
- * Arquivos de `partners` que ainda têm comentário em prosa, fora da regra `project/tsdoc-only`.
- * Ao limpar um arquivo, retire-o daqui; a lista só diminui.
- */
+/** Arquivos de `partners` fora da regra `project/tsdoc-only`, numa lista que só diminui. */
 export const PROSE_COMMENT_DEBT: readonly string[] = [
   'src/modules/partners/client/act-create/components/act-form.css.ts',
   'src/modules/partners/client/act-create/page/act-create.css.ts',
