@@ -199,6 +199,21 @@ for (const target of SCREENS) {
       })
     }
 
+    for (const [scenario, shown] of [
+      ['[135 @CT-205]', '(55) 99612-34567'],
+      ['[135 @CT-210]', '(55) 85999-88776'],
+    ] as const) {
+      it(`${scenario} ${shown} continua no campo e não é salvo`, async () => {
+        await target.start()
+        type(target.telephoneId, shown)
+        await target.save()
+
+        expect(await screen.findByText(reasonText('telephone-invalid-length'))).toBeTruthy()
+        expect(fieldById(target.telephoneId).value).toBe(shown)
+        expect(target.saved).not.toHaveBeenCalled()
+      })
+    }
+
     it('[135 @CT-207] recusa do servidor fica no campo até o número mudar', async () => {
       target.saved.mockResolvedValue(err('telephone-unknown-area-code'))
       await target.start()

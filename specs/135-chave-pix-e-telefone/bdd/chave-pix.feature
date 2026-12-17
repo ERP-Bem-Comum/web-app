@@ -41,3 +41,37 @@ Funcionalidade: Chave Pix do parceiro
     Quando o servidor recusa a chave Pix informada
     Então o campo da chave Pix mostra o motivo "invalid-pix-key"
     E os demais dados preenchidos continuam na tela
+
+  @CT-005
+  Esquema do Cenário: Chave formatada conforme o tipo
+    Dado que escolhi a chave Pix do tipo <tipo>
+    Quando digito "<digitado>" no campo da chave
+    Então o campo mostra "<mostrado>"
+
+    Exemplos:
+      | tipo      | digitado            | mostrado            |
+      | telefone  | 85999887766         | (85) 99988-7766     |
+      | telefone  | +5585999887766      | (85) 99988-7766     |
+      | telefone  | 85abc999887766      | (85) 99988-7766     |
+      | CPF       | 11144477735         | 111.444.777-35      |
+      | CNPJ      | 11222333000181      | 11.222.333/0001-81  |
+      | e-mail    | financeiro@acme.dev | financeiro@acme.dev |
+      | aleatória | 123e4567-e89b       | 123e4567-e89b       |
+
+  @CT-006
+  Esquema do Cenário: Chave gravada que não cabe na máscara
+    Dado um parceiro com a chave Pix de <tipo> "<gravada>"
+    Quando abro o cadastro do parceiro
+    Então o campo da chave Pix mostra "<gravada>"
+
+    Exemplos:
+      | tipo     | gravada               |
+      | telefone | maria@acme.dev        |
+      | CPF      | 111444777350          |
+      | CNPJ     | 11222333000181 filial |
+
+  @CT-007
+  Cenário: Trocar o tipo não aproveita a chave do tipo anterior
+    Dado um parceiro com a chave Pix de telefone "(85) 99999-9999"
+    Quando troco o tipo para chave aleatória
+    Então o campo da chave Pix fica vazio

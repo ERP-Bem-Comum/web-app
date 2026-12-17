@@ -54,9 +54,19 @@ const isInternational = (text: string): boolean => text.startsWith('+')
 
 const isNationalLength = (length: number): boolean => length === LANDLINE_LENGTH || length === MOBILE_LENGTH
 
+/**
+ * Diz se o telefone começa com `(55)`. Entre parênteses, 55 é o DDD de Santa Maria (RS), e não o código
+ * do Brasil.
+ *
+ * @param text - Telefone com ou sem máscara.
+ * @returns `true` quando o 55 está entre parênteses no começo.
+ */
+export const startsWithAreaCode55 = (text: string): boolean => /^\D*\(\s*55\s*\)/.test(text)
+
 const hasCountryCode = (text: string, digits: string): boolean =>
   digits.startsWith(COUNTRY_CODE) &&
-  (isInternational(text) || isNationalLength(digits.length - COUNTRY_CODE.length))
+  (isInternational(text) ||
+    (!startsWithAreaCode55(text) && isNationalLength(digits.length - COUNTRY_CODE.length)))
 
 const candidateFrom = (raw: string): Candidate => {
   const text = raw.trim()

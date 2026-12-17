@@ -5,6 +5,7 @@ import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { formatMask, inputModeFor, unmask, type InputMask } from '#shared/ui/index.ts'
 import { BankSelect, isUnknownBank } from '#shared/ui/brand/bank-select.component.tsx'
 import { BANK_LABELS, BANK_UNKNOWN_HINT } from '#modules/partners/client/shared/bank-select-labels.ts'
+import { PixKeyInput } from '#modules/partners/client/shared/pix-key-input.component.tsx'
 import { derivePixKey } from '#modules/partners/client/domain/derive-pix-key.ts'
 import { PwdTypesChecklist } from '#modules/partners/client/shared/pwd-types-checklist.component.tsx'
 import {
@@ -414,7 +415,24 @@ export function CollaboratorDetailContent({
                 ))}
               </SelectControl>
             </div>
-            {txt('pixKey', t('partners.collaborators.form.pixKey'), { errorKey: 'pixKey.key' })}
+            <div className={field}>
+              <label htmlFor="cd-pixKey" className={fieldLabel}>
+                {t('partners.collaborators.form.pixKey')}
+              </label>
+              <PixKeyInput
+                id="cd-pixKey"
+                keyType={c.state.pixKeyType}
+                value={c.state.pixKey}
+                invalid={isInvalid('pixKey.key')}
+                disabled={!editing}
+                onChange={(key) => {
+                  c.setField('pixKey', key)
+                }}
+              />
+              {invalidMsg('pixKey.key') !== null ? (
+                <span className={fieldError}>{invalidMsg('pixKey.key')}</span>
+              ) : null}
+            </div>
           </div>
         </div>
       </section>

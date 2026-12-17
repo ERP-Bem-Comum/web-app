@@ -39,4 +39,28 @@ flowchart TD
   n16 --> n17
   n18{{"@CT-004 · O servidor recusa uma chave que a tela aceitou"}}
   n17 --> n18
+  n19["que escolhi a chave Pix do tipo #lt;tipo#gt;"]
+  n1 --> n19
+  n20(["digito #quot;#lt;digitado#gt;#quot; no campo da chave"])
+  n19 --> n20
+  n21[/"o campo mostra #quot;#lt;mostrado#gt;#quot;"/]
+  n20 --> n21
+  n22{{"@CT-005 · Chave formatada conforme o tipo"}}
+  n21 --> n22
+  n23["um parceiro com a chave Pix de #lt;tipo#gt; #quot;#lt;gravada#gt;#quot;"]
+  n1 --> n23
+  n24(["abro o cadastro do parceiro"])
+  n23 --> n24
+  n25[/"o campo da chave Pix mostra #quot;#lt;gravada#gt;#quot;"/]
+  n24 --> n25
+  n26{{"@CT-006 · Chave gravada que não cabe na máscara"}}
+  n25 --> n26
+  n27["um parceiro com a chave Pix de telefone #quot;(85) 99999-9999#quot;"]
+  n1 --> n27
+  n28(["troco o tipo para chave aleatória"])
+  n27 --> n28
+  n29[/"o campo da chave Pix fica vazio"/]
+  n28 --> n29
+  n30{{"@CT-007 · Trocar o tipo não aproveita a chave do tipo anterior"}}
+  n29 --> n30
 ```

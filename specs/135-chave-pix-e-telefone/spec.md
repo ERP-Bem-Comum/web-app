@@ -1,6 +1,6 @@
 # 135 — Chave Pix, telefone e pendências de cadastro (front)
 
-**Tamanho:** M · **Status:** em andamento (fatias 0 a 5 feitas) · **Data:** 2026-12-15
+**Tamanho:** M · **Status:** em andamento (fatias 0 a 6 feitas) · **Data:** 2026-12-15
 **Backend:** core-api ADR-0081 (#1148) e ADR-0082 (#1149), na `dev` em `342e01fc`. Nada muda no core.
 
 ## Problema
@@ -51,11 +51,26 @@ código de lá.
 A máscara é compartilhada: vale também para contratos, financiadores, colaboradores e autocadastro.
 
 - O 55 do país sai do campo quando vem com `+` ou quando o resto tem tamanho de telefone.
-- `(55)` entre parênteses é DDD. Sem isso, um dígito a mais em `(55) 99612-3456` viraria um telefone do DDD 99.
+- Ao digitar sem o `+`, os dois primeiros dígitos aparecem como DDD `(55)`. O 55 sai quando o resto vira um telefone
+  completo: `5585999887766` termina em `(85) 99988-7766`. Até lá, os dígitos a mais ficam visíveis e são recusados com
+  `telephone-invalid-length`.
+- `55 9X` seguido de um fixo tem duas leituras: código do país, ou celular do DDD 55 com dígito a mais. O campo não
+  escolhe: mantém `(55) 99612-34567` e a validação recusa. Para o fixo, a pessoa digita o `+` ou omite o 55.
+- Por isso o VO lê `(55)` entre parênteses como DDD. Nesse ponto o front recusa mais que o core.
 - Número de outro país conserva o `+`, para que a regra o recuse com o motivo certo. Onde a regra ainda não existe
   (contratos, financiadores e colaboradores), ele é guardado com o `+`, e não mais como se fosse brasileiro.
 - Letras e símbolos são apagados, então `telephone-invalid-character` não aparece ao digitar.
-- O campo guarda o que mostra: dígito além do 11º é descartado ao digitar. Em telefone já gravado, ele aparece.
+- O campo guarda o que mostra: dígito além do 11º é descartado ao digitar, salvo em número que começa com 55. Em
+  telefone já gravado, ele aparece.
+- Contratos, financiadores e colaboradores ainda não validam o telefone: neles o dígito a mais aparece, sem mensagem, e
+  pode ser gravado.
+
+## Máscara da chave Pix
+
+- Telefone, CPF e CNPJ têm máscara. E-mail e chave aleatória ficam como foram digitados.
+- Chave gravada que a máscara esconderia em parte aparece como foi gravada, para a pessoa ver o que corrigir.
+- Trocar o tipo descarta a chave anterior. O cadastro, e o detalhe do colaborador, preenchem com o dado do parceiro
+  quando há; os outros detalhes deixam o campo vazio. Salvar com o campo vazio grava o parceiro sem chave.
 
 ## Pendência de cadastro
 
@@ -77,6 +92,8 @@ mudança no core e fica fora.
 | `src/shared/contact/telephone.ts`               | Value Object, Specification                  | validar, classificar e formatar telefone        |
 | `src/shared/payment/pix-key.ts`                 | Value Object, Strategy por tabela de funções | validar a chave conforme o tipo                 |
 | `src/shared/contact/telephone-input.ts`         | funções puras, usadas pelo átomo `Input`     | pôr e tirar a máscara do telefone               |
+| `src/shared/payment/pix-key-input.ts`           | Strategy por tabela de funções               | pôr e tirar a máscara da chave conforme o tipo  |
+| `partners/client/shared/pix-key-input`          | componente de apresentação                   | campo da chave Pix das oito telas de parceiro   |
 | `partners/client/domain/registration-issues.ts` | Specification                                | dizer quais pendências um cadastro tem          |
 | adapters `core-api`                             | Anticorruption Layer                         | traduzir `needsCorrection` e os códigos de erro |
 | `scripts/bdd/`                                  | Interpreter mínimo, árvore de prefixos       | `.feature` em fluxograma Mermaid                |
@@ -100,6 +117,8 @@ Saem os VOs `PixKey` e `Phone` de `partners/server/domain`, usados só por teste
    não há aviso. O core só devolve telefone antigo que cumpria a regra anterior dele: DDD inexistente a partir de 20 ou
    fixo começando com 0, 1, 7, 8 ou 9. O que não cumpria nem essa (letras, tamanho errado) ele devolve vazio, sem
    sinalizar, e o campo aparece em branco, sem aviso.
+6. **Feita.** Máscara da chave Pix nas oito telas de parceiro e código do país digitado sem o `+`. Achado no teste em
+   homologação de 16/12: `5585999887766` digitado virava `(55) 85999-8877`, um telefone válido e errado.
 
 Cada fatia segue vermelho, verde e refatoração, com `pnpm verify` verde no fim.
 

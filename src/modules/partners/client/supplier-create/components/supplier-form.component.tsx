@@ -15,6 +15,7 @@ import {
 import { PersonTypeSwitch } from './person-type-switch.component.tsx'
 import { BankSelect, isUnknownBank } from '#shared/ui/brand/bank-select.component.tsx'
 import { BANK_LABELS, BANK_UNKNOWN_HINT } from '#modules/partners/client/shared/bank-select-labels.ts'
+import { PixKeyInput } from '#modules/partners/client/shared/pix-key-input.component.tsx'
 import { derivePixKey } from '#modules/partners/client/domain/derive-pix-key.ts'
 import {
   page,
@@ -426,12 +427,13 @@ export function SupplierForm(props: SupplierFormProps): ReactNode {
                     <label htmlFor="sup-pix-key" className={fieldLabel}>
                       {t('partners.suppliers.form.pixKey')}
                     </label>
-                    <input
+                    <PixKeyInput
                       id="sup-pix-key"
-                      className={`${input} ${isInvalid('pixKey.key') ? controlError : ''}`}
+                      keyType={c.state.pixKeyType}
                       value={c.state.pixKey}
-                      onChange={(e) => {
-                        c.setField('pixKey', e.target.value)
+                      invalid={isInvalid('pixKey.key')}
+                      onChange={(key) => {
+                        c.setField('pixKey', key)
                       }}
                     />
                     {invalidMsg('pixKey.key') !== null ? (
