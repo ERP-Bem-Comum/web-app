@@ -1,0 +1,171 @@
+/**
+ * Model do client (client-data) — tipos de I/O do repository, espelhando o contrato do BFF.
+ * Definidos localmente (não importa server/domain nem public-api — boundary §I); a validação do
+ * response contra o core-api já acontece na server fn (§IX). Camada `data`.
+ * Aqui também vive o schema Zod do FORMULÁRIO (validação na borda do cliente) — fica em `data` para
+ * o controller poder consumi-lo sem furar a fronteira client-controller↛client-domain.
+ */
+import * as z from 'zod'
+
+import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
+import {
+  PIX_KEY_TYPES,
+  isPixKeyType,
+  type PixKey,
+  type PixKeyType,
+  type StoredPixKey,
+} from '#shared/payment/pix-key.ts'
+
+import { normalizeCnpj, isValidCnpjFormat } from '#shared/document/cnpj.ts'
+import { normalizeCpf, isValidCpf } from '#shared/document/cpf.ts'
+
+export type ActivationStatus = 'active' | 'inactive'
+
+/** Tipo de pessoa do fornecedor (#1022). LEITURA do documento (CPF → PF, CNPJ → PJ) devolvida pelo BFF —
+ *  o front nunca o deduz do tipo de parceiro. Na tela, PJ vem primeiro (é a maioria dos fornecedores). */
+export const PERSON_TYPES = ['PJ', 'PF'] as const
+export type PersonType = (typeof PERSON_TYPES)[number]
+
+export const isPersonType = (v: string): v is PersonType => (PERSON_TYPES as readonly string[]).includes(v)
+
+export { PIX_KEY_TYPES, isPixKeyType }
+export type { PixKeyType }
+
+/** Níveis de avaliação de serviço (§1.6). Enum FIXO no front (D1) — não consome GET /service-ratings.
+ *  `null` = sem avaliação (D2). FONTE ÚNICA: `type`, `z.enum` e a lista de `<option>` derivam daqui. */
+export const SERVICE_RATINGS = ['RUIM', 'REGULAR', 'BOM', 'OTIMO'] as const
+export type ServiceRating = (typeof SERVICE_RATINGS)[number]
+
+export const isServiceRating = (v: string): v is ServiceRating =>
+  (SERVICE_RATINGS as readonly string[]).includes(v)
+
+export type BankAccount = Readonly<{
+  bank: string
+  agency: string
+  accountNumber: string
+  checkDigit: string
+}>
+
+export type SupplierPixKey = PixKey
+
+export type SupplierListItem = Readonly<{
+  id: string
+  name: string
+  email: string
+  /** CPF (11) ou CNPJ (14), sem máscara. */
+  document: string
+  personType: PersonType
+  /** `null` na pessoa física. */
+  corporateName: string | null
+  fantasyName: string | null
+  serviceCategory: string
+  activation: ActivationStatus
+  contractCount: number
+  /** O core-api aponta que a chave Pix gravada precisa de correção. */
+  pixKeyNeedsCorrection: boolean
+}>
+
+export type SupplierDetail = SupplierListItem &
+  Readonly<{
+    bankAccount: BankAccount | null
+    pixKey: StoredPixKey | null
+    /** Avaliação de serviço (§1.6); `null` é sem avaliação. */
+    serviceRating: ServiceRating | null
+    ratingComment: string | null
+  }>
+
+export type SupplierListResponse = Readonly<{
+  items: readonly SupplierListItem[]
+  meta: Readonly<{ page: number; limit: number; total: number }>
+}>
+
+export type SupplierListInput = Readonly<{
+  search?: string
+  active?: boolean
+  /** Mutável porque a server function espera `string[]`. */
+  categories?: string[]
+  order: 'ASC' | 'DESC'
+  page: number
+  limit: number
+}>
+
+export type SupplierWriteInput = Readonly<{
+  name: string
+  /** `null` na pessoa física, que o core-api recusa com este campo preenchido. */
+  corporateName: string | null
+  fantasyName: string | null
+  email: string
+  /** CPF (11) ou CNPJ (14), sem máscara. */
+  document: string
+  serviceCategory: string
+  bankAccount: BankAccount | null
+  pixKey: SupplierPixKey | null
+  /** Avaliação de serviço (§1.6); `null` é sem avaliação. */
+  serviceRating: ServiceRating | null
+  ratingComment: string | null
+}>
+
+/** CNPJ (Serpro/2026): aceita com/sem máscara; normaliza p/ 14 alfanuméricos maiúsculos e valida formato. */
+export const CnpjFieldSchema = z
+  .string()
+  .trim()
+  .transform(normalizeCnpj)
+  .refine(isValidCnpjFormat, { error: 'cnpj-invalid' })
+
+export const BankAccountFormSchema = z.object({
+  bank: z.string().trim().min(1).max(20),
+  agency: z.string().trim().min(1).max(20),
+  accountNumber: z.string().trim().min(1).max(30),
+  checkDigit: z.string().trim().max(5),
+})
+
+const NAME_MAX = 200
+const companyNameOk = (v: string): boolean => v.length >= 1 && v.length <= NAME_MAX
+
+/**
+ * Formulário do fornecedor. O `personType` (chave da tela) decide a identidade (#1022):
+ *  - PJ: CNPJ (formato Serpro; o DV é do VO do BFF) + Razão Social + Nome Fantasia obrigatórios;
+ *  - PF: CPF (formato + DV), sem Razão Social/Nome Fantasia — saem `null` mesmo que a tela os guarde.
+ * A saída já vem normalizada (documento sem máscara), pronta para o `SupplierWriteInput`.
+ */
+export const SupplierFormSchema = z
+  .object({
+    personType: z.enum(PERSON_TYPES),
+    name: z.string().trim().min(1).max(NAME_MAX),
+    corporateName: z.string().trim(),
+    fantasyName: z.string().trim(),
+    email: z.email(),
+    document: z.string().trim(),
+    serviceCategory: z.string().trim().min(1).max(80),
+    bankAccount: BankAccountFormSchema.nullable().default(null),
+    pixKey: PixKeySchema.nullable().default(null),
+    /** `null` é sem avaliação. O comentário não exige nível. */
+    serviceRating: z.enum(SERVICE_RATINGS).nullable().default(null),
+    ratingComment: z.string().trim().max(500).nullable().default(null),
+  })
+  .superRefine((v, ctx) => {
+    if (v.personType === 'PF') {
+      if (!isValidCpf(v.document))
+        ctx.addIssue({ code: 'custom', path: ['document'], message: 'cpf-invalid' })
+      return
+    }
+    if (!isValidCnpjFormat(v.document)) {
+      ctx.addIssue({ code: 'custom', path: ['document'], message: 'cnpj-invalid' })
+    }
+    if (!companyNameOk(v.corporateName)) {
+      ctx.addIssue({ code: 'custom', path: ['corporateName'], message: 'required' })
+    }
+    if (!companyNameOk(v.fantasyName)) {
+      ctx.addIssue({ code: 'custom', path: ['fantasyName'], message: 'required' })
+    }
+  })
+  .transform((v) => {
+    const pf = v.personType === 'PF'
+    return {
+      ...v,
+      document: pf ? normalizeCpf(v.document) : normalizeCnpj(v.document),
+      corporateName: pf ? null : v.corporateName,
+      fantasyName: pf ? null : v.fantasyName,
+    }
+  })
+export type SupplierFormValues = z.infer<typeof SupplierFormSchema>

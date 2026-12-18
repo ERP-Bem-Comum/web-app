@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Nfse><InfNfse>
+  <Numero>77008</Numero>
+  <Competencia>2026-12</Competencia>
+  <DataEmissao>2026-12-17</DataEmissao>
+  <Discriminacao>Nota ficticia para teste na homologacao</Discriminacao>
+  <CodigoVerificacao>TESTE77008</CodigoVerificacao>
+  <Valores>
+    <ValorServicos>100.00</ValorServicos>
+    <ValorIssRetido>5.00</ValorIssRetido>
+  </Valores>
+  <PrestadorServico>
+    <RazaoSocial>Fornecedor de teste</RazaoSocial>
+    <Cnpj>11222333000181</Cnpj>
+  </PrestadorServico>
+</InfNfse></Nfse>
