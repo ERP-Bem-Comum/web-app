@@ -6,17 +6,22 @@
  */
 import * as z from 'zod'
 
+import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
+import {
+  PIX_KEY_TYPES,
+  isPixKeyType,
+  type PixKey,
+  type PixKeyType,
+  type StoredPixKey,
+} from '#shared/payment/pix-key.ts'
+
 import { normalizeCnpj, isValidCnpjFormat } from '#shared/document/cnpj.ts'
 
 export const OCCUPATION_AREAS = ['PARC', 'DDI', 'DCE', 'EPV'] as const
 export type OccupationArea = (typeof OCCUPATION_AREAS)[number]
 
-/** Tipos de chave PIX aceitos pelo contrato do core-api (client). FONTE ÚNICA: `type`, `z.enum` e a
- * lista de `<option>` derivam daqui — `as const` evita drift. */
-export const PIX_KEY_TYPES = ['cpf', 'cnpj', 'email', 'phone', 'random-key'] as const
-export type PixKeyType = (typeof PIX_KEY_TYPES)[number]
-
-export const isPixKeyType = (v: string): v is PixKeyType => (PIX_KEY_TYPES as readonly string[]).includes(v)
+export { PIX_KEY_TYPES, isPixKeyType }
+export type { PixKeyType, PixKey }
 
 export type BankAccount = Readonly<{
   bank: string
@@ -25,8 +30,6 @@ export type BankAccount = Readonly<{
   checkDigit: string
 }>
 
-export type PixKey = Readonly<{ keyType: PixKeyType; key: string }>
-
 export type ActListItem = Readonly<{
   id: string
   actNumber: string
@@ -34,21 +37,23 @@ export type ActListItem = Readonly<{
   email: string
   corporateName: string
   fantasyName: string
-  occupationArea: string // tolerante a valores legados fora do enum (a UI mapeia p/ label quando casa)
+  /** Texto livre: o core-api pode devolver valor legado fora do enum. */
+  occupationArea: string
   hasFinancialTransfer: boolean
   active: boolean
   contractCount: number
+  /** O core-api aponta que a chave Pix gravada precisa de correção. */
+  pixKeyNeedsCorrection: boolean
 }>
 
 export type ActDetail = ActListItem &
   Readonly<{
-    legacyId: number | null
     cnpj: string
     legalRepresentative: string
     startDate: string
     endDate: string
     bankAccount: BankAccount | null
-    pixKey: PixKey | null
+    pixKey: StoredPixKey | null
     createdAt: string
     updatedAt: string
   }>
@@ -58,7 +63,6 @@ export type ActListResponse = Readonly<{
   meta: Readonly<{ page: number; limit: number; total: number }>
 }>
 
-// ── Inputs enviados pelo repository (a server fn valida no server) ──
 export type ActListInput = Readonly<{
   search?: string
   active?: boolean
@@ -85,7 +89,6 @@ export type ActWriteInput = Readonly<{
   pixKey: PixKey | null
 }>
 
-// ── Schema do formulário (validação na borda do cliente) ──
 /** CNPJ (Serpro/2026): aceita com/sem máscara; normaliza p/ 14 alfanuméricos maiúsculos e valida formato. */
 export const CnpjFieldSchema = z
   .string()
@@ -100,11 +103,6 @@ export const BankAccountFormSchema = z.object({
   checkDigit: z.string().trim().max(5),
 })
 
-export const PixKeyFormSchema = z.object({
-  keyType: z.enum(PIX_KEY_TYPES),
-  key: z.string().trim().min(1).max(140),
-})
-
 /** Formulário do Acordo. Regra de repasse/vigência é validada no controller (UI) + borda Zod (server). */
 export const ActFormSchema = z.object({
   actNumber: z.string().trim().min(1).max(120),
@@ -115,10 +113,12 @@ export const ActFormSchema = z.object({
   fantasyName: z.string().trim().min(1).max(200),
   occupationArea: z.enum(OCCUPATION_AREAS),
   legalRepresentative: z.string().trim().min(1).max(200),
-  startDate: z.iso.date(), // YYYY-MM-DD
-  endDate: z.iso.date(), // YYYY-MM-DD
+  /** Data no formato AAAA-MM-DD. */
+  startDate: z.iso.date(),
+  /** Data no formato AAAA-MM-DD. */
+  endDate: z.iso.date(),
   hasFinancialTransfer: z.boolean(),
   bankAccount: BankAccountFormSchema.nullable().default(null),
-  pixKey: PixKeyFormSchema.nullable().default(null),
+  pixKey: PixKeySchema.nullable().default(null),
 })
 export type ActFormValues = z.infer<typeof ActFormSchema>

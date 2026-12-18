@@ -675,10 +675,10 @@ export function ContractForm({
                 <input
                   className={input}
                   type="text"
-                  inputMode="numeric"
+                  inputMode="tel"
                   value={formatMask('phone', state.telephone)}
                   onChange={(e) => {
-                    onUpdate('telephone', unmask(e.target.value))
+                    onUpdate('telephone', unmask(e.target.value, 'phone'))
                   }}
                 />
               </div>

@@ -28,6 +28,7 @@ import {
 const SLUG_TO_ERROR: Partial<Record<string, PartnersError>> = {
   unauthorized: 'unauthorized',
   forbidden: 'forbidden',
+  'invalid-pix-key': 'invalid-pix-key',
 }
 
 const statusToError = (status: number, slug: string | undefined): PartnersError => {
@@ -80,6 +81,7 @@ const itemToModel = (f: CoreApiFinancierItem): FinancierListItem => ({
   telephone: f.telephone,
   activation: activationFromApi(f.active),
   contractCount: f.contractCount,
+  pixKeyNeedsCorrection: f.pixKey?.needsCorrection ?? false,
 })
 
 const detailToModel = (raw: unknown): Result<FinancierDetail, PartnersError> => {

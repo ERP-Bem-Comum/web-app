@@ -8,7 +8,7 @@ import { createServerFn } from '@tanstack/react-start'
 import * as z from 'zod'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { reportsServer } from '../reports.composition.ts'
 import type { PaymentPosition } from '#modules/reports/server/domain/reports.io.ts'
 import type { ReportsError } from '#modules/reports/server/domain/errors/reports.errors.ts'
@@ -32,16 +32,14 @@ const GetPaymentPositionInputSchema = z.object({
 })
 
 export type GetPaymentPositionFnResult =
-  | Readonly<{ ok: true; data: readonly PaymentPosition[] }>
-  | Readonly<{ ok: false; error: ReportsError }>
+  Readonly<{ ok: true; data: readonly PaymentPosition[] }> | Readonly<{ ok: false; error: ReportsError }>
 
 export const getPaymentPositionFn = createServerFn({ method: 'GET' })
-  .inputValidator(GetPaymentPositionInputSchema)
+  .validator(GetPaymentPositionInputSchema)
   .handler(async ({ data }): Promise<GetPaymentPositionFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized' }
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized' }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error }
+    const { accessToken } = access.value
 
     const r = await reportsServer().getPaymentPosition(data, accessToken)
     if (isErr(r)) return { ok: false, error: r.error }

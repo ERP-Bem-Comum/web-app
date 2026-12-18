@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { contractsServer } from '../contracts.composition.ts'
 import { validateSignedDocument } from '../attach-signed-document.validation.ts'
 import { AttachAmendmentDocumentInputSchema } from '#modules/contracts/server/adapters/contracts.schemas.ts'
@@ -9,18 +9,15 @@ import type { Contract } from '#modules/contracts/server/domain/contracts.types.
 import type { ContractsError } from '#modules/contracts/server/adapters/contracts-shared.types.ts'
 
 export type AttachAmendmentDocumentFnResult =
-  | Readonly<{ ok: true; data: Contract }>
-  | Readonly<{ ok: false; error: ContractsError }>
+  Readonly<{ ok: true; data: Contract }> | Readonly<{ ok: false; error: ContractsError }>
 
 export const attachAmendmentDocumentFn = createServerFn({ method: 'POST' })
-  .inputValidator(AttachAmendmentDocumentInputSchema)
+  .validator(AttachAmendmentDocumentInputSchema)
   .handler(async ({ data }): Promise<AttachAmendmentDocumentFnResult> => {
     try {
-      const user = await getCurrentUserFn()
-      const accessToken = await resolveAccessTokenFn()
-      if (user === null || accessToken === null) {
-        return { ok: false, error: 'unauthorized' }
-      }
+      const access = await requestSessionAccess()
+      if (!access.ok) return { ok: false, error: access.error }
+      const { accessToken, userId } = access.value
 
       // Validação de borda (PDF magic bytes, ≤20 MiB, data de assinatura válida/não-futura).
       const validated = validateSignedDocument(
@@ -37,7 +34,7 @@ export const attachAmendmentDocumentFn = createServerFn({ method: 'POST' })
           fileName: validated.value.fileName,
           // #32: signedAt vai na query do upload de doc do aditivo (exigência do core-api).
           signedAt: data.signedAt,
-          homologatedBy: user.userId,
+          homologatedBy: userId,
         },
         accessToken,
       )

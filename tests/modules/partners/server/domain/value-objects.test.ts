@@ -9,8 +9,6 @@ import { CPF } from '#modules/partners/server/domain/value-objects/cpf.value-obj
 import { CNPJ } from '#modules/partners/server/domain/value-objects/cnpj.value-object.ts'
 import { Email } from '#modules/partners/server/domain/value-objects/email.value-object.ts'
 import { UF } from '#modules/partners/server/domain/value-objects/uf.value-object.ts'
-import { Phone } from '#modules/partners/server/domain/value-objects/phone.value-object.ts'
-import { PixKey } from '#modules/partners/server/domain/value-objects/pix-key.value-object.ts'
 import { isOk, isErr } from '#shared/primitives/result.ts'
 
 describe('CPF', () => {
@@ -48,7 +46,6 @@ describe('CNPJ', () => {
     assert.equal(isOk(r), true)
     if (isOk(r)) assert.equal(r.value, '11222333000181')
   })
-  // CNPJ alfanumérico (Serpro/2026) — feature 027. DV pela fórmula Serpro (charCodeAt−48).
   it('alfanumérico válido → ok(normalizado uppercase)', () => {
     const r = CNPJ('12ABC34501DE35')
     assert.equal(isOk(r), true)
@@ -88,30 +85,5 @@ describe('UF', () => {
   it('válida minúscula → ok(maiúscula)', () => {
     const r = UF('sp')
     assert.equal(isOk(r) && r.value === 'SP', true)
-  })
-})
-
-describe('Phone', () => {
-  it('curto → err(invalid-length)', () => {
-    assert.equal(isErr(Phone('123')), true)
-  })
-  it('válido formatado → ok(dígitos)', () => {
-    const r = Phone('(15) 99721-3285')
-    assert.equal(isOk(r) && r.value === '15997213285', true)
-  })
-})
-
-describe('PixKey', () => {
-  it('vazia → err(empty-key)', () => {
-    assert.equal(isErr(PixKey('email', '  ')), true)
-  })
-  it('email inválido p/ tipo email → err(invalid-for-type)', () => {
-    assert.equal(isErr(PixKey('email', 'nope')), true)
-  })
-  it('cpf válido p/ tipo cpf → ok', () => {
-    assert.equal(isOk(PixKey('cpf', '111.444.777-35')), true)
-  })
-  it('random uuid → ok', () => {
-    assert.equal(isOk(PixKey('random', '550e8400-e29b-41d4-a716-446655440000')), true)
   })
 })

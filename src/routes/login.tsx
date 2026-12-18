@@ -6,7 +6,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import * as z from 'zod'
 
-import { getCurrentUserFn, safeRedirect } from '#modules/auth/public-api/index.ts'
+import { getCurrentSessionFn, safeRedirect } from '#modules/auth/public-api/index.ts'
 import { LoginPage } from '#modules/auth/client/login/page/login.page.tsx'
 
 const LoginSearchSchema = z.object({ redirect: z.string().trim().optional() })
@@ -14,8 +14,8 @@ const LoginSearchSchema = z.object({ redirect: z.string().trim().optional() })
 export const Route = createFileRoute('/login')({
   validateSearch: LoginSearchSchema,
   beforeLoad: async ({ search }) => {
-    const user = await getCurrentUserFn()
-    if (user !== null) throw redirect({ to: safeRedirect(search.redirect, '/dashboard') })
+    const session = await getCurrentSessionFn()
+    if (session.status === 'signed-in') throw redirect({ to: safeRedirect(search.redirect, '/dashboard') })
   },
   component: LoginPage,
 })

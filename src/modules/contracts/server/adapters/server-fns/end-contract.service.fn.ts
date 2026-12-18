@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { contractsServer } from '../contracts.composition.ts'
 import { validateSignedDocument } from '../attach-signed-document.validation.ts'
 import { EndContractInputSchema } from '#modules/contracts/server/adapters/contracts.schemas.ts'
@@ -9,22 +9,19 @@ import type { Contract } from '#modules/contracts/server/domain/contracts.types.
 import type { ContractsError } from '#modules/contracts/server/adapters/contracts-shared.types.ts'
 
 export type EndContractFnResult =
-  | Readonly<{ ok: true; data: Contract }>
-  | Readonly<{ ok: false; error: ContractsError }>
+  Readonly<{ ok: true; data: Contract }> | Readonly<{ ok: false; error: ContractsError }>
 
 // Distrato (#32, CTR-HTTP-DISTRATO-DOCUMENTO) — encerra o contrato (status Terminated/Distrato):
 // valida o PDF + a data efetiva (não-futura) na borda e delega ao use-case (upload signed_termination → end).
 export const endContractFn = createServerFn({ method: 'POST' })
-  .inputValidator(EndContractInputSchema)
+  .validator(EndContractInputSchema)
   .handler(async ({ data }): Promise<EndContractFnResult> => {
     // Borda de infra: qualquer exceção inesperada (rede, bug de composição) vira Result — a UI
     // nunca recebe throw cru e a cadeia de erro segue como valor (ADR-0002).
     try {
-      const user = await getCurrentUserFn()
-      if (user === null) return { ok: false, error: 'unauthorized' }
-
-      const accessToken = await resolveAccessTokenFn()
-      if (accessToken === null) return { ok: false, error: 'unauthorized' }
+      const access = await requestSessionAccess()
+      if (!access.ok) return { ok: false, error: access.error }
+      const { accessToken } = access.value
 
       // Reuso da validação de documento assinado: PDF (magic bytes, ≤20 MiB) + data não-futura.
       // A data validada aqui é a `terminatedAt` (data efetiva do distrato) — espelha a RN do domínio.
@@ -34,7 +31,10 @@ export const endContractFn = createServerFn({ method: 'POST' })
       )
       if (isErr(validated)) {
         // Data efetiva inválida/futura → erro específico do distrato (mensagem amigável dedicada).
-        return { ok: false, error: validated.error === 'invalid-signed-at' ? 'terminate-invalid-date' : validated.error }
+        return {
+          ok: false,
+          error: validated.error === 'invalid-signed-at' ? 'terminate-invalid-date' : validated.error,
+        }
       }
 
       const r = await contractsServer().endContract(

@@ -6,7 +6,7 @@ import { createServerFn } from '@tanstack/react-start'
 import * as z from 'zod'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { usersServer } from '../users.composition.ts'
 import { validateUserPhoto } from '../user-photo.validation.ts'
 import type { UploadPhotoFnResult } from './upload-my-photo.service.fn.ts'
@@ -18,13 +18,12 @@ const InputSchema = z.object({
 })
 
 export const uploadUserPhotoFn = createServerFn({ method: 'POST' })
-  .inputValidator(InputSchema)
+  .validator(InputSchema)
   .handler(async ({ data }): Promise<UploadPhotoFnResult> => {
     try {
-      const user = await getCurrentUserFn()
-      if (user === null) return { ok: false, error: 'unauthorized' }
-      const accessToken = await resolveAccessTokenFn()
-      if (accessToken === null) return { ok: false, error: 'unauthorized' }
+      const access = await requestSessionAccess()
+      if (!access.ok) return { ok: false, error: access.error }
+      const { accessToken } = access.value
 
       const validated = validateUserPhoto(data.fileBase64, data.mimeType)
       if (isErr(validated)) return { ok: false, error: validated.error }

@@ -6,7 +6,7 @@ import { createServerFn } from '@tanstack/react-start'
 import * as z from 'zod'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { programsServer } from '../programs.composition.ts'
 import { UpdateProgramInputSchema } from '#modules/programs/server/adapters/programs.io-schemas.ts'
 import type { ProgramDetail } from '#modules/programs/server/domain/program.io.ts'
@@ -18,16 +18,14 @@ const UpdateProgramFnInputSchema = z.object({
 })
 
 export type UpdateProgramFnResult =
-  | Readonly<{ ok: true; data: ProgramDetail }>
-  | Readonly<{ ok: false; error: ProgramsError }>
+  Readonly<{ ok: true; data: ProgramDetail }> | Readonly<{ ok: false; error: ProgramsError }>
 
 export const updateProgramFn = createServerFn({ method: 'POST' })
-  .inputValidator(UpdateProgramFnInputSchema)
+  .validator(UpdateProgramFnInputSchema)
   .handler(async ({ data }): Promise<UpdateProgramFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized' }
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized' }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error }
+    const { accessToken } = access.value
 
     const { id, ...input } = data
     const r = await programsServer().updateProgram(id, input, accessToken)

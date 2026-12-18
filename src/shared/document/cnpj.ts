@@ -2,8 +2,7 @@
  * Helper puro de CNPJ — fonte única de normalização/formato/máscara no front (feature 027,
  * CNPJ alfanumérico Serpro/2026, espelhando o kernel do core-api: `^[0-9A-Z]{12}[0-9]{2}$`).
  *
- * NÃO valida dígito verificador (DV) — isso é regra de domínio e vive no VO de CNPJ
- * (`modules/partners/server/domain/value-objects/cnpj.value-object.ts`). Aqui só formato/máscara.
+ * `isValidCnpjFormat` confere só o formato; `isValidCnpj` confere também o dígito verificador (DV).
  * Funções puras e idempotentes. Sem I/O, sem `throw`.
  */
 
@@ -27,6 +26,28 @@ export function unmaskCnpj(raw: string): string {
 export function isValidCnpjFormat(raw: string): boolean {
   const value = normalizeCnpj(raw)
   return CNPJ_SHAPE.test(value) && !DEGENERATE.test(value)
+}
+
+const WEIGHTS_1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] as const
+const WEIGHTS_2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] as const
+
+/** Fórmula Serpro: código ASCII − 48 ('0'..'9' → 0..9; 'A'..'Z' → 17..42). */
+const charValue = (c: string): number => c.charCodeAt(0) - 48
+
+const checkDigit = (base: string, weights: readonly number[]): number => {
+  const total = weights.reduce((acc, w, i) => acc + charValue(base.charAt(i)) * w, 0)
+  const rest = total % 11
+  return rest < 2 ? 0 : 11 - rest
+}
+
+/** Formato e dígitos verificadores (módulo 11, fórmula Serpro). Aceita entrada mascarada. */
+export function isValidCnpj(raw: string): boolean {
+  const value = normalizeCnpj(raw)
+  return (
+    isValidCnpjFormat(value) &&
+    checkDigit(value.slice(0, 12), WEIGHTS_1) === Number(value.charAt(12)) &&
+    checkDigit(value.slice(0, 13), WEIGHTS_2) === Number(value.charAt(13))
+  )
 }
 
 /** true quando o valor normalizado tem exatamente 14 caracteres. */

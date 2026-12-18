@@ -20,6 +20,7 @@ const detail: FinancierDetail = {
   bankAccount: null,
   pixKey: null,
   contractCount: 0,
+  pixKeyNeedsCorrection: false,
 }
 
 describe('financier-detail.view-model', () => {

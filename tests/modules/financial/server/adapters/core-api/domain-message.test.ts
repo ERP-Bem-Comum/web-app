@@ -13,7 +13,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { domainMessage } from '../../../../../../src/modules/financial/server/adapters/core-api/core-api-financial.ts'
+import { domainMessage } from '../../../../../../src/modules/financial/server/adapters/core-api/error-message.ts'
 
 const envelope = (code: string, message: string): unknown => ({
   error: { code, message, requestId: 'req-1' },

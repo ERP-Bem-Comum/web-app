@@ -5,13 +5,13 @@
  */
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { getCurrentUserFn } from '#modules/auth/public-api/index.ts'
+import { getCurrentSessionFn } from '#modules/auth/public-api/index.ts'
 import { ForgotPasswordPage } from '#modules/auth/client/forgot-password/page/forgot-password.page.tsx'
 
 export const Route = createFileRoute('/recuperar-senha')({
   beforeLoad: async () => {
-    const user = await getCurrentUserFn()
-    if (user !== null) throw redirect({ to: '/dashboard' })
+    const session = await getCurrentSessionFn()
+    if (session.status === 'signed-in') throw redirect({ to: '/dashboard' })
   },
   component: ForgotPasswordPage,
 })

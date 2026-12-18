@@ -18,7 +18,7 @@ import { createServerFn } from '@tanstack/react-start'
 import * as z from 'zod'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { financialServer } from '../financial.composition.ts'
 import {
   REMITTANCE_PREVIEW_MAX_IDS,
@@ -31,7 +31,7 @@ export type GenerateRemittanceFnResult =
   | Readonly<{ ok: false; error: FinancialError; message: string | null }>
 
 export const generateRemittanceFn = createServerFn({ method: 'POST' })
-  .inputValidator(
+  .validator(
     z.object({
       cedenteAccountId: z.uuid(),
       // Mesmo teto do pré-voo (200): o operador confere e gera a MESMA seleção, e um limite diferente
@@ -40,10 +40,9 @@ export const generateRemittanceFn = createServerFn({ method: 'POST' })
     }),
   )
   .handler(async ({ data }): Promise<GenerateRemittanceFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized', message: null }
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized', message: null }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error, message: null }
+    const { accessToken } = access.value
 
     const r = await financialServer().generateRemittance(
       { cedenteAccountId: data.cedenteAccountId, payableIds: data.payableIds },

@@ -62,6 +62,8 @@ export const ptBR: Catalog = {
   'auth.activate.error.link-invalid': 'Este convite é inválido ou expirou.',
   // Comum (reutilizável)
   'common.loading': 'Carregando…',
+  'common.pageFailure.message': 'Não foi possível abrir esta página agora. Tente de novo em instantes.',
+  'common.pageFailure.retry': 'Tentar de novo',
   'common.back': 'Voltar',
   'common.close': 'Fechar',
   // Erros (genéricos por ora — P.O. refina)
@@ -398,6 +400,7 @@ export const ptBR: Catalog = {
   'partners.error.invalid-act-period': 'A data de fim da vigência deve ser posterior à de início.',
   'partners.error.act-payment-target-required':
     'Informe ao menos uma conta bancária ou chave PIX para o repasse.',
+  'partners.error.invalid-pix-key': 'A chave Pix foi recusada. Corrija o campo e salve de novo.',
   'partners.error.collaborator-import-malformed': 'Arquivo de importação malformado.',
   'partners.error.invalid-registration-transition': 'Transição de situação cadastral inválida.',
   'partners.error.deactivation-reason-required': 'Informe o motivo da desativação.',
@@ -552,6 +555,27 @@ export const ptBR: Catalog = {
   'partners.suppliers.confirm.confirm': 'Confirmar',
   'partners.suppliers.confirm.cancel': 'Cancelar',
 
+  'partners.issue.label': 'Pendência do cadastro',
+  'partners.issue.fix': 'Corrigir chave Pix',
+  'partners.issue.required.title': 'A chave Pix deste cadastro precisa de correção',
+  'partners.issue.required.effect': 'O cadastro só pode ser salvo depois da correção.',
+  'partners.issue.recommended.title': 'Confira a chave Pix deste cadastro',
+  'partners.issue.recommended.effect': 'Você pode salvar assim mesmo, mas o pagamento pode voltar do banco.',
+  'partners.pixKey.refusal.invalid-pix-key':
+    'A chave não corresponde ao tipo escolhido. Telefone só pode ser celular.',
+  'partners.pixKey.refusal.invalid-cpf': 'CPF inválido. Confira os números.',
+  'partners.pixKey.refusal.invalid-cnpj': 'CNPJ inválido. Confira os caracteres.',
+  'partners.pixKey.refusal.email-invalid-format': 'E-mail inválido. Use o formato nome@dominio.com.',
+  'partners.pixKey.refusal.telephone-invalid-character':
+    'Use só números, espaços, parênteses, pontos e hífen no telefone.',
+  'partners.pixKey.refusal.telephone-empty': 'Informe o número do celular, com DDD.',
+  'partners.pixKey.refusal.telephone-unsupported-country-code': 'Use um celular do Brasil (+55).',
+  'partners.pixKey.refusal.telephone-invalid-length': 'Informe o DDD e os 9 dígitos do celular.',
+  'partners.pixKey.refusal.telephone-unknown-area-code': 'Este DDD não existe.',
+  'partners.pixKey.refusal.telephone-invalid-mobile':
+    'Celular inválido. Depois do DDD, o número começa com 7, 8 ou 9.',
+  'partners.pixKey.refusal.telephone-invalid-landline':
+    'Telefone inválido. Informe o DDD e os 9 dígitos do celular.',
   'partners.suppliers.pix.cpf': 'CPF',
   'partners.suppliers.pix.cnpj': 'CNPJ',
   'partners.suppliers.pix.email': 'E-mail',
@@ -1059,6 +1083,22 @@ export const ptBR: Catalog = {
   'users.form.save': 'Adicionar',
   'users.form.saving': 'Adicionando…',
   // Erros (a UI trata só a tag; nunca status HTTP)
+  'users.telephone.issue.label': 'Pendência do cadastro',
+  'users.telephone.issue.title': 'O telefone deste cadastro precisa de correção',
+  'users.telephone.issue.effect': 'O cadastro só pode ser salvo depois da correção.',
+  'users.telephone.issue.fix': 'Corrigir telefone',
+  'users.telephone.refusal.telephone-invalid-character':
+    'Use só números, espaços, parênteses, pontos e hífen no telefone.',
+  'users.telephone.refusal.telephone-empty': 'Informe o telefone, com DDD.',
+  'users.telephone.refusal.telephone-unsupported-country-code': 'Use um telefone do Brasil (+55).',
+  'users.telephone.refusal.telephone-invalid-length':
+    'Informe o DDD e o número: 9 dígitos no celular ou 8 no fixo.',
+  'users.telephone.refusal.telephone-unknown-area-code': 'Este DDD não existe.',
+  'users.telephone.refusal.telephone-invalid-mobile':
+    'Celular inválido. Depois do DDD, o número começa com 7, 8 ou 9.',
+  'users.telephone.refusal.telephone-invalid-landline':
+    'Telefone fixo inválido. Depois do DDD, o número começa com 2 a 6.',
+  'users.error.telephone-refused': 'O telefone não foi aceito. Confira o campo.',
   'users.error.not-found': 'Usuário não encontrado.',
   'users.error.validation': 'Dados inválidos.',
   'users.error.email-taken': 'Já existe um usuário com este e-mail.',
@@ -1389,6 +1429,31 @@ export const ptBR: Catalog = {
   'financial.paymentMethod.Cambio': 'Câmbio',
   'financial.paymentMethod.GuiaRecolhimento': 'Guia de Recolhimento',
   'financial.paymentMethod.Outro': 'Outro',
+  'financial.write.duplicate': 'Esta nota já foi lançada. O que você preencheu continua aqui.',
+  'financial.write.duplicateFile': 'A nota deste arquivo já foi lançada. Você ainda pode salvar o rascunho.',
+  'financial.write.unattachedFile':
+    'O arquivo preenche os campos, mas não fica anexado: o comprovante só pode ser enviado em um documento novo.',
+  'financial.write.changedByOther':
+    'Outra pessoa alterou este documento depois que você o abriu, e nada foi gravado. Carregar a versão atual descarta o que você digitou.',
+  'financial.write.alreadySubmitted': 'Este rascunho já foi concluído, e suas alterações não foram gravadas.',
+  'financial.write.deleted': 'Este documento foi excluído, e suas alterações não foram gravadas.',
+  'financial.write.missingDocument': 'Este documento não existe mais.',
+  'financial.write.incomplete': 'Preencha o que falta para concluir:',
+  'financial.write.debitAccountClosed': 'A conta-débito foi encerrada. Escolha outra conta para concluir.',
+  'financial.write.debitAccountNotFound':
+    'A conta-débito não existe mais. Escolha outra conta para concluir.',
+  'financial.write.missing.type': 'tipo do documento',
+  'financial.write.missing.documentNumber': 'número',
+  'financial.write.missing.supplierRef': 'fornecedor',
+  'financial.write.missing.paymentMethod': 'forma de pagamento',
+  'financial.write.missing.grossValueCents': 'valor bruto',
+  'financial.write.missing.dueDate': 'vencimento',
+  'financial.write.missing.accessKey': 'chave de acesso',
+  'financial.write.action.loadCurrent': 'Carregar versão atual',
+  'financial.write.action.retry': 'Tentar de novo',
+  'financial.write.action.openDocument': 'Abrir documento em nova aba',
+  'financial.write.action.backToList': 'Voltar à lista',
+  'financial.create.closedAccount': '(encerrada)',
   'financial.error.not-found': 'Documento não encontrado.',
   'financial.error.invalid-transition': 'Operação não permitida para o estado atual do documento.',
   'financial.error.net-value-invalid': 'O valor líquido deve ser positivo.',
@@ -2121,7 +2186,12 @@ export const ptBR: Catalog = {
     'Os rascunhos selecionados não serão excluídos por ora — a exclusão de rascunho depende do backend.',
   'financial.list.delete.cancel': 'Cancelar',
   'financial.list.delete.confirm': 'Excluir definitivamente',
-  'financial.list.delete.error': 'Não foi possível excluir. Tente novamente.',
+  'financial.list.delete.error': 'Nem tudo foi excluído.',
+  'financial.list.delete.withoutNumber': 'Rascunho sem número',
+  'financial.list.delete.rejected.changedByOther':
+    'outra pessoa alterou o documento. Confira e, se for o caso, exclua de novo.',
+  'financial.list.delete.rejected.alreadySubmitted': 'o rascunho já foi concluído.',
+  'financial.list.delete.rejected.deleted': 'o documento já foi excluído.',
   'financial.list.dueDate.bulk': 'Alterar vencimento',
   'financial.list.dueDate.needOpen': 'Selecione títulos em Aberto ou Aprovado para alterar o vencimento.',
   'financial.list.dueDate.modalTitle': 'Alterar vencimento',
@@ -2198,6 +2268,7 @@ export const ptBR: Catalog = {
   'financial.remittance.preview.pendency.missingBankData':
     'Dados bancários do favorecido incompletos — banco, agência e conta',
   'financial.remittance.preview.pendency.missingPixKey': 'Sem chave PIX no cadastro do favorecido',
+  'financial.remittance.preview.pendency.invalidPixKey': 'Chave Pix inválida no cadastro do favorecido',
   // core-api#837: o BACKEND nomeia a rota sem emissor. Frase genérica na ROTA de propósito — vale para
   // guia de tributo e o que mais entrar —, e NÃO pede correção de cadastro: não há dado a corrigir.
   // ⚠️ [03/09] Saiu daqui a `pixNoEmitter`, que dizia o mesmo só para o PIX: era a mitigação de TELA,

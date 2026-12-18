@@ -8,10 +8,17 @@
  */
 import { maskMoneyBRL } from '#modules/financial/client/data/money.ts'
 import { normalizeCnpj } from '#shared/document/cnpj.ts'
+import type { DocumentIdentity } from '#modules/financial/client/data/model/document-write.model.ts'
 import type { DocumentType } from '#modules/financial/client/data/model/document.model.ts'
 
 import type { DocumentReading } from './reader/document-reading.model.ts'
-import type { DocumentReadingPatch, OcrFieldKey, PartnerOption } from './document-form.view.ts'
+import {
+  ACCESS_KEY_LEN,
+  accessKeyDigits,
+  type DocumentReadingPatch,
+  type OcrFieldKey,
+  type PartnerOption,
+} from './document-form.view.ts'
 
 /** Reais (número) → máscara "1.234,56" (sem R$). 0/negativo → `null` (não preenche). */
 const reaisToMask = (reais: number): string | null => {
@@ -30,6 +37,10 @@ export type ReadingMapResult = Readonly<{
 /**
  * Converte o `DocumentReading` no patch do form + o set de campos lidos (para o destaque âmbar). Não resolve o
  * fornecedor (isso exige a lista de parceiros — ver `matchPartnerByTaxId`, chamado na página).
+ * Competência: o leitor tem prioridade; senão o controller a deriva da emissão.
+ *
+ * Reforma Tributária (CBS/IBS): registra o valor, mas NÃO acende o destaque (convenção do
+ * `ocrReadFields`).
  */
 export const mapReadingToPatch = (reading: DocumentReading): ReadingMapResult => {
   const keys = new Set<OcrFieldKey>()
@@ -52,7 +63,6 @@ export const mapReadingToPatch = (reading: DocumentReading): ReadingMapResult =>
     patch.issueDate = reading.issueDate
     keys.add('issueDate')
   }
-  // Competência: o leitor tem prioridade; senão o controller a deriva da emissão.
   if (reading.competence !== null) patch.competencia = reading.competence
 
   const gross = reaisToMask(reading.grossValue)
@@ -69,7 +79,6 @@ export const mapReadingToPatch = (reading: DocumentReading): ReadingMapResult =>
     keys.add('accessKey')
   }
 
-  // Retenções: só as > 0. Cada uma acende o destaque.
   const ret: Record<string, string> = {}
   const retMap: readonly (readonly [keyof DocumentReading['retentions'], OcrFieldKey])[] = [
     ['iss', 'iss'],
@@ -88,7 +97,6 @@ export const mapReadingToPatch = (reading: DocumentReading): ReadingMapResult =>
   }
   if (Object.keys(ret).length > 0) patch.retentions = ret
 
-  // Reforma Tributária (CBS/IBS): registra o valor, mas NÃO acende o destaque (convenção do `ocrReadFields`).
   const reforma: Record<string, string> = {}
   const cbs = reaisToMask(reading.reformaTributaria.cbs)
   const ibsMun = reaisToMask(reading.reformaTributaria.ibsMunicipal)
@@ -99,6 +107,26 @@ export const mapReadingToPatch = (reading: DocumentReading): ReadingMapResult =>
   if (Object.keys(reforma).length > 0) patch.reformaTributaria = reforma
 
   return { patch, ocrKeys: keys }
+}
+
+/**
+ * Extrai da leitura o que identifica a nota, para conferir se ela já foi lançada.
+ *
+ * @param patch - Campos lidos do arquivo, com o fornecedor quando ele foi reconhecido.
+ * @returns A identidade, ou `null` quando falta a chave de acesso e também o número ou o fornecedor.
+ */
+export const identityOfReading = (patch: DocumentReadingPatch): DocumentIdentity | null => {
+  const { type, supplierRef, documentNumber, series } = patch
+  const digits = accessKeyDigits(patch.accessKey ?? '')
+  const accessKey = digits.length === ACCESS_KEY_LEN ? digits : undefined
+  const hasNumber = supplierRef !== undefined && documentNumber !== undefined
+  if (type === undefined || (accessKey === undefined && !hasNumber)) return null
+  return {
+    type,
+    ...(hasNumber ? { supplierRef, documentNumber } : {}),
+    ...(hasNumber && series !== undefined ? { series } : {}),
+    ...(accessKey !== undefined ? { accessKey } : {}),
+  }
 }
 
 /**

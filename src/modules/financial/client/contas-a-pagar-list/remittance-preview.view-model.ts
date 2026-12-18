@@ -254,7 +254,9 @@ const blockedPendencyTag = (route: VanRoute | null, gaps: readonly PayoutGap[]):
     case 'transfer':
       return 'financial.remittance.preview.pendency.missingBankData'
     case 'pix':
-      return 'financial.remittance.preview.pendency.missingPixKey'
+      return gaps.some((g) => g.field === 'pix-key' && g.reason !== 'missing')
+        ? 'financial.remittance.preview.pendency.invalidPixKey'
+        : 'financial.remittance.preview.pendency.missingPixKey'
     case 'billet':
     case 'tax-guide': {
       const detail = gaps.find((g) => g.field === 'payment-detail')

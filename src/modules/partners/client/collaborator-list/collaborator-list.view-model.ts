@@ -25,6 +25,7 @@ export function mapItemToRow(item: CollaboratorListItem): CollaboratorRow {
     registration: item.registration,
     activation: item.activation,
     contractCount: item.contractCount,
+    pixKeyNeedsCorrection: item.pixKeyNeedsCorrection,
   }
 }
 
@@ -41,7 +42,7 @@ export const collaboratorListViewModel = {
 }
 
 export type { CollaboratorRow } from '#modules/partners/client/domain/collaborator.types.ts'
-// A page (client-ui) consome as listas de enum POR AQUI (boundary §XI não a deixa tocar `data/`).
+/** Listas reexportadas para a view, que não pode importar `client/data`. */
 export {
   OCCUPATION_AREAS,
   EMPLOYMENT_RELATIONSHIPS,

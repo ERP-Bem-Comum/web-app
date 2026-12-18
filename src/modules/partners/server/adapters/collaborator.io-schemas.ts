@@ -4,12 +4,13 @@
  */
 import * as z from 'zod'
 
+import { PixKeySchema } from '#shared/payment/pix-key.schema.ts'
 import type * as D from '../domain/collaborator/collaborator.io.ts'
 
 const OccupationAreaSchema = z.enum(['PARC', 'DDI', 'DCE', 'EPV'])
 const EmploymentRelationshipSchema = z.enum(['CLT', 'PJ'])
 const RegistrationStatusSchema = z.enum(['pre-registration', 'complete'])
-// Valores REAIS do enum `disableBy` do core-api (códigos legados). A UI mapeia para labels via i18n.
+/** Valores do `disableBy` do core-api; o rótulo vem do i18n. */
 const DeactivationReasonSchema = z.enum([
   'DESLIGAMENTO_ABC',
   'FALECIMENTO',
@@ -31,25 +32,18 @@ export const ListCollaboratorsInputSchema = z.object({
 
 export const GetCollaboratorInputSchema = z.object({ id: z.string().trim().min(1).max(64) })
 
-// Território (#42) — UF (sigla) + município (texto livre); ambos opcionais. O objeto pode ser null.
 const TerritoryInputSchema = z.object({
   uf: z.string().trim().max(2).nullable(),
   municipality: z.string().trim().max(120).nullable(),
 })
 
-// Payment-target (banco/PIX) — opcionais (#40), mesmo shape do Fornecedor.
 const BankAccountInputSchema = z.object({
   bank: z.string().trim().min(1).max(20),
   agency: z.string().trim().min(1).max(20),
   accountNumber: z.string().trim().min(1).max(30),
   checkDigit: z.string().trim().max(5),
 })
-const PixKeyInputSchema = z.object({
-  keyType: z.enum(['cpf', 'cnpj', 'email', 'phone', 'random-key']),
-  key: z.string().trim().min(1).max(140),
-})
-
-// Pessoa com Deficiência (spec 131). A coerência (tipo com "Sim", texto com "Outra") é do core-api (422).
+/** A coerência entre resposta, tipos e texto é conferida no core-api (422). */
 export const PwdInputSchema = z.object({
   answer: z.enum(['SIM', 'NAO', 'PREFIRO_NAO_RESPONDER']),
   types: z
@@ -65,20 +59,21 @@ export const CreateCollaboratorInputSchema = z.object({
   cpf: z.string().trim().min(11).max(14),
   occupationArea: OccupationAreaSchema,
   role: z.string().trim().min(1).max(120),
-  startOfContract: z.iso.date(), // YYYY-MM-DD (validado na borda)
+  startOfContract: z.iso.date(),
   employmentRelationship: EmploymentRelationshipSchema,
   territory: TerritoryInputSchema.nullable(),
   bankAccount: BankAccountInputSchema.nullable(),
-  pixKey: PixKeyInputSchema.nullable(),
+  pixKey: PixKeySchema.nullable(),
 })
 
-// Cadastro completo (Seção 2). Nomes alinhados ao core-api. PATCH /collaborators/:id/complete-registration.
+/** Corpo de `PATCH /collaborators/:id/complete-registration`, com os nomes do core-api. */
 export const CompleteCollaboratorRegistrationInputSchema = z.object({
   id: z.string().trim().min(1).max(64),
   rg: z.string().trim().max(20).optional(),
   dateOfBirth: z.iso.date().optional(),
   genderIdentity: z.string().trim().max(60).optional(),
-  genderIdentityDescription: z.string().trim().max(120).optional(), // core-api#1054 (max 120)
+  /** Limite do core-api (core-api#1054). */
+  genderIdentityDescription: z.string().trim().max(120).optional(),
   race: z.string().trim().max(60).optional(),
   education: z.string().trim().max(80).optional(),
   foodCategory: z.string().trim().max(60).optional(),
@@ -90,13 +85,13 @@ export const CompleteCollaboratorRegistrationInputSchema = z.object({
   allergies: z.string().trim().max(300).optional(),
   biography: z.string().trim().max(500).optional(),
   experienceInThePublicSector: z.boolean().optional(),
-  // Perfil completo (US2). sex/maritalStatus como string (enum validado no core-api/domínio).
+  /** O enum é conferido no core-api. */
   sex: z.string().trim().max(20).optional(),
   maritalStatus: z.string().trim().max(40).optional(),
   hasChildren: z.boolean().optional(),
   childrenCount: z.int().nonnegative().optional(),
   childrenAges: z.array(z.int().nonnegative()).optional(),
-  pwd: PwdInputSchema.optional(), // spec 131
+  pwd: PwdInputSchema.optional(),
   isOnLeave: z.boolean().optional(),
   leaveDuration: z.string().trim().max(120).optional(),
   leaveRenewable: z.boolean().optional(),
@@ -104,38 +99,42 @@ export const CompleteCollaboratorRegistrationInputSchema = z.object({
   publicSectorExperienceDuration: z.string().trim().max(120).optional(),
 })
 
-// Edição dos dados cadastrais. PUT /collaborators/:id. Banco/PIX (spec 120, core-api#1029) e território
-// (spec 121, core-api#1053) seguem no corpo com a mesma regra: `null` MANTÉM o gravado; objeto valida e
-// substitui. Esvaziar não existe pelo PUT.
-// RG, nascimento e raça (spec 124, core-api#1070): o PUT preenche o que está vazio; trocar o gravado → 409.
+/**
+ * Corpo de `PUT /collaborators/:id`. Destino de pagamento (spec 120) e território (spec 121): `null`
+ * mantém o gravado e objeto substitui; não há como esvaziar pelo PUT. RG, nascimento e raça (spec 124): o
+ * PUT preenche o vazio; trocar o gravado devolve 409.
+ */
 export const UpdateCollaboratorInputSchema = CreateCollaboratorInputSchema.extend({
   id: z.string().trim().min(1).max(64),
   rg: z.string().trim().max(20).optional(),
   dateOfBirth: z.iso.date().optional(),
   race: z.string().trim().max(60).optional(),
-  // Spec 131: preenche enquanto vazio ou incompleto; completo trava (409).
+  /** Preenche enquanto vazio ou incompleto; completo, trava (409). */
   pwd: PwdInputSchema.optional(),
 })
 
 export const DeactivateCollaboratorInputSchema = z.object({
   id: z.string().trim().min(1).max(64),
-  reason: DeactivationReasonSchema, // obrigatório (FR-006); valores reais de `disableBy`.
+  reason: DeactivationReasonSchema,
 })
 
-// Reativar: Inactive → Active. Sem motivo (idempotente). Backend: POST /collaborators/:id/reactivate.
+/** Corpo de `POST /collaborators/:id/reactivate`, sem motivo. */
 export const ReactivateCollaboratorInputSchema = z.object({
   id: z.string().trim().min(1).max(64),
 })
 
-// Import em lote (CSV-only). O client lê `File.text()` e envia a STRING; a server fn repassa `text/csv`.
-// Teto de 2 MiB validado em BYTES (UTF-8), alinhado ao `bodyLimit` do core-api. FR-007.
+/**
+ * Importação em lote, só CSV. O client envia o texto do arquivo. O teto de 2 MiB é medido em bytes UTF-8,
+ * como o `bodyLimit` do core-api.
+ */
 export const ImportCollaboratorsInputSchema = z.object({
   filename: z.string().trim().min(1).max(255),
   csv: z
     .string()
     .trim()
     .min(1)
-    .max(4 * 1024 * 1024) // guarda barata em chars antes do refine (cap ~2x bytes)
+    /** Corte barato em caracteres, antes da medida em bytes. */
+    .max(4 * 1024 * 1024)
     .refine((s) => new TextEncoder().encode(s).byteLength <= 2 * 1024 * 1024, { error: 'csv-too-large' }),
 })
 

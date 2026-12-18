@@ -15,6 +15,7 @@ import {
 import { PersonTypeSwitch } from '#modules/partners/client/supplier-create/components/person-type-switch.component.tsx'
 import { BankSelect, isUnknownBank } from '#shared/ui/brand/bank-select.component.tsx'
 import { BANK_LABELS, BANK_UNKNOWN_HINT } from '#modules/partners/client/shared/bank-select-labels.ts'
+import { PixKeyInput } from '#modules/partners/client/shared/pix-key-input.component.tsx'
 import type { ActivationStatus } from '#modules/partners/client/domain/supplier.types.ts'
 
 import {
@@ -46,7 +47,7 @@ export type SupplierDetailContentProps = Readonly<{
   categories: readonly string[]
 }>
 
-// Wrapper de <select> "brand": appearance:none + chevron desenhado (o mock remove a seta nativa).
+/** Campo de seleção com a seta desenhada, porque a identidade visual remove a seta nativa. */
 function SelectControl({
   id,
   value,
@@ -83,11 +84,19 @@ function SelectControl({
   )
 }
 
+/**
+ * Dados do fornecedor, editáveis no modo de edição. Na pessoa física, Razão Social e Nome Fantasia somem
+ * (decisão da P.O., 02/10).
+ */
 export function SupplierDetailContent(props: SupplierDetailContentProps): ReactNode {
   const { controller: c, editing } = props
   const isInvalid = (key: string): boolean => c.errors[key] === true
-  const invalidMsg = (key: string): string | null =>
-    c.errors[key] === true ? t('partners.suppliers.form.invalid') : null
+  const invalidMsg = (key: string): string | null => {
+    if (c.errors[key] !== true) return null
+    return key === 'pixKey.key' && c.pixKeyError !== null
+      ? t(`partners.pixKey.refusal.${c.pixKeyError}`)
+      : t('partners.suppliers.form.invalid')
+  }
   const isPF = c.state.personType === 'PF'
 
   const txt = (
@@ -156,7 +165,6 @@ export function SupplierDetailContent(props: SupplierDetailContentProps): ReactN
                 mask: isPF ? 'cpf' : 'cnpj',
               },
             )}
-            {/* PF não tem Razão Social nem Nome Fantasia (#1022): os campos somem (decisão da P.O., 02/10). */}
             {isPF ? null : txt('corporateName', t('partners.suppliers.form.corporateName'), 'corporateName')}
             {isPF ? null : txt('fantasyName', t('partners.suppliers.form.fantasyName'), 'fantasyName')}
             <div className={field}>
@@ -183,8 +191,6 @@ export function SupplierDetailContent(props: SupplierDetailContentProps): ReactN
                 <span className={fieldError}>{invalidMsg('serviceCategory')}</span>
               ) : null}
             </div>
-            {/* Avaliação/Comentário (§1.6) — exibido sempre; editável só em modo edição (como os demais).
-                "Sem avaliação" = null. O core-api aceita/retorna os 2 campos (#32). */}
             <div className={field}>
               <label htmlFor="sd-serviceRating" className={fieldLabel}>
                 {t('partners.suppliers.form.serviceRating')}
@@ -221,9 +227,6 @@ export function SupplierDetailContent(props: SupplierDetailContentProps): ReactN
           </div>
           <div className={sectionBody}>
             <div className={grid}>
-              {/* Banco: seletor pelo código FEBRABAN, e não `txt`, porque o campo deixou de ser texto
-                  livre. Fora do modo de edição o seletor fica desabilitado, mas continua mostrando
-                  "237 · Bradesco" — o código sozinho não diz nada a quem está conferindo. */}
               <div className={field}>
                 <label htmlFor="sd-bank" className={fieldLabel}>
                   {t('partners.suppliers.form.bank')}
@@ -259,7 +262,10 @@ export function SupplierDetailContent(props: SupplierDetailContentProps): ReactN
                   ariaLabel={t('partners.suppliers.form.pixType')}
                   disabled={!editing}
                   onChange={(e) => {
-                    if (isPixKeyType(e.target.value)) c.setField('pixKeyType', e.target.value)
+                    if (isPixKeyType(e.target.value)) {
+                      c.setField('pixKeyType', e.target.value)
+                      c.setField('pixKey', '')
+                    }
                   }}
                 >
                   {PIX_KEY_TYPES.map((pt) => (
@@ -272,7 +278,24 @@ export function SupplierDetailContent(props: SupplierDetailContentProps): ReactN
                   <span className={fieldError}>{invalidMsg('pixKey.keyType')}</span>
                 ) : null}
               </div>
-              {txt('pixKey', t('partners.suppliers.form.pixKey'), 'pixKey.key')}
+              <div className={field}>
+                <label htmlFor="sd-pixKey" className={fieldLabel}>
+                  {t('partners.suppliers.form.pixKey')}
+                </label>
+                <PixKeyInput
+                  id="sd-pixKey"
+                  keyType={c.state.pixKeyType}
+                  value={c.state.pixKey}
+                  invalid={isInvalid('pixKey.key')}
+                  disabled={!editing}
+                  onChange={(key) => {
+                    c.setField('pixKey', key)
+                  }}
+                />
+                {invalidMsg('pixKey.key') !== null ? (
+                  <span className={fieldError}>{invalidMsg('pixKey.key')}</span>
+                ) : null}
+              </div>
             </div>
           </div>
         </section>

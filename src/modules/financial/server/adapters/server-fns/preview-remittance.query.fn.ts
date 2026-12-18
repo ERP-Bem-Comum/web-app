@@ -13,7 +13,7 @@ import { createServerFn } from '@tanstack/react-start'
 import * as z from 'zod'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { financialServer } from '../financial.composition.ts'
 import {
   REMITTANCE_PREVIEW_MAX_IDS,
@@ -22,11 +22,10 @@ import {
 import type { FinancialError } from '#modules/financial/server/domain/errors/financial.errors.ts'
 
 export type PreviewRemittanceFnResult =
-  | Readonly<{ ok: true; data: RemittancePreview }>
-  | Readonly<{ ok: false; error: FinancialError }>
+  Readonly<{ ok: true; data: RemittancePreview }> | Readonly<{ ok: false; error: FinancialError }>
 
 export const previewRemittanceFn = createServerFn({ method: 'POST' })
-  .inputValidator(
+  .validator(
     z.object({
       // A conta que PAGA. Obrigatória desde o core-api#804: a repartição dos lotes se decide comparando
       // o banco do favorecido com o do cedente, e sem ela o pré-voo não confere o arquivo que vai sair.
@@ -39,10 +38,9 @@ export const previewRemittanceFn = createServerFn({ method: 'POST' })
     }),
   )
   .handler(async ({ data }): Promise<PreviewRemittanceFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized' }
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized' }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error }
+    const { accessToken } = access.value
 
     const r = await financialServer().previewRemittance(
       { cedenteAccountId: data.cedenteAccountId, payableIds: data.payableIds },

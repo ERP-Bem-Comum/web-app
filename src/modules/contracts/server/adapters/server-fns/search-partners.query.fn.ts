@@ -7,7 +7,7 @@ import { createServerFn } from '@tanstack/react-start'
 import * as z from 'zod'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import {
   searchPartners,
   type PartnerSearchItem,
@@ -24,11 +24,11 @@ export type SearchPartnersFnResult =
   | Readonly<{ ok: false; error: PartnerSearchError }>
 
 export const searchPartnersFn = createServerFn({ method: 'GET' })
-  .inputValidator(SearchPartnersInputSchema)
+  .validator(SearchPartnersInputSchema)
   .handler(async ({ data }): Promise<SearchPartnersFnResult> => {
-    const user = await getCurrentUserFn()
-    const token = await resolveAccessTokenFn()
-    if (user === null || token === null) return { ok: false, error: 'unauthorized' }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error }
+    const { accessToken: token } = access.value
 
     const r = await searchPartners(data.query ?? '', token, data.kind)
     if (isErr(r)) return { ok: false, error: r.error }

@@ -8,6 +8,10 @@ import { useNavigate } from '@tanstack/react-router'
 import { useCurrentUser } from '#modules/auth/public-api/index.ts'
 import { isOk } from '#shared/primitives/result.ts'
 import { can, grantedPermissions } from '#modules/users/client/data/helpers/can.ts'
+import {
+  refusedTelephone,
+  type RefusedTelephone,
+} from '#modules/users/client/data/helpers/telephone-refusal.ts'
 import type { CreateUserInput } from '#modules/users/client/data/model/user.model.ts'
 
 import { usersCreateViewModel } from './users-create.view-model.ts'
@@ -15,6 +19,8 @@ import { usersCreateViewModel } from './users-create.view-model.ts'
 export type UsersCreateCommand = Readonly<{
   running: boolean
   errorTag: string | null
+  /** Telefone que o servidor recusou no último envio. */
+  refusedTelephone: RefusedTelephone | null
   execute: (input: CreateUserInput) => void
 }>
 
@@ -49,6 +55,7 @@ export function useUsersCreateBinding(): UsersCreateBinding {
     createCommand: {
       running: mutation.isPending,
       errorTag,
+      refusedTelephone: refusedTelephone(mutation, mutation.variables?.telephone),
       execute: (input) => {
         mutation.mutate(input)
       },

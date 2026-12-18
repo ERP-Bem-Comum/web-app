@@ -20,7 +20,6 @@ import {
 } from '#modules/partners/client/collaborator-detail/components/collaborator-detail-form.controller.ts'
 import type { CollaboratorDetail } from '#modules/partners/client/data/model/collaborator.model.ts'
 
-// Estado vazio (todos os campos em branco) — base para variações nos casos.
 const emptyState: CollaboratorDetailFormState = {
   name: '',
   email: '',
@@ -186,6 +185,7 @@ describe('stateFromDetail — hidratação a partir do detalhe', () => {
     registration: 'complete',
     activation: 'active',
     contractCount: 0,
+    pixKeyNeedsCorrection: false,
     cpf: '12345678901',
     startOfContract: '2024-01-01T00:00:00.000Z',
     employmentRelationship: 'CLT',
@@ -244,8 +244,6 @@ describe('stateFromDetail — hidratação a partir do detalhe', () => {
   })
 })
 
-// ── Spec 120 — dados bancários e PIX editáveis no detalhe ─────────────────────────────────────────
-
 const detailBase: CollaboratorDetail = {
   id: 'c-1',
   name: 'Ana',
@@ -255,6 +253,7 @@ const detailBase: CollaboratorDetail = {
   registration: 'pre-registration',
   activation: 'active',
   contractCount: 0,
+  pixKeyNeedsCorrection: false,
   cpf: '52998224725',
   startOfContract: '2024-01-01T00:00:00.000Z',
   employmentRelationship: 'CLT',
@@ -265,7 +264,7 @@ const detailBase: CollaboratorDetail = {
 const withBank: CollaboratorDetail = {
   ...detailBase,
   bankAccount: { bank: '237', agency: '1234', accountNumber: '5678', checkDigit: '9' },
-  pixKey: { keyType: 'email', key: 'ana@x.org' },
+  pixKey: { keyType: 'email', key: 'ana@x.org', needsCorrection: false },
 }
 const filledBank = { bank: '001', agency: '4321', accountNumber: '98765', checkDigit: '1' }
 
@@ -343,8 +342,6 @@ describe('validatePaymentTarget — antes do salvar (spec 120)', () => {
     assert.deepEqual(validatePaymentTarget(s, withBank), {})
   })
 })
-
-// ── Spec 121 — território editável no detalhe (core-api#1053) ────────────────────────────────────
 
 const withTerritory: CollaboratorDetail = {
   ...detailBase,

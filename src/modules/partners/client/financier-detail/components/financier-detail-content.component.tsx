@@ -3,8 +3,9 @@ import type { ReactNode } from 'react'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { BankSelect, isUnknownBank } from '#shared/ui/brand/bank-select.component.tsx'
 import { BANK_LABELS, BANK_UNKNOWN_HINT } from '#modules/partners/client/shared/bank-select-labels.ts'
+import { PixKeyInput } from '#modules/partners/client/shared/pix-key-input.component.tsx'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
-import { Badge, formatMask, unmask, type InputMask } from '#shared/ui/index.ts'
+import { Badge, formatMask, inputModeFor, unmask, type InputMask } from '#shared/ui/index.ts'
 import { FileTextIcon, WalletIcon, ChevronDownIcon } from '#shared/ui/icons/index.ts'
 import {
   type FinancierFormController,
@@ -38,7 +39,7 @@ export type FinancierDetailContentProps = Readonly<{
   activation: ActivationStatus
 }>
 
-// Wrapper de <select> "brand": appearance:none + chevron desenhado (o mock remove a seta nativa).
+/** Campo de seleção com a seta desenhada, porque a identidade visual remove a seta nativa. */
 function SelectControl({
   id,
   value,
@@ -76,8 +77,12 @@ function SelectControl({
 export function FinancierDetailContent(props: FinancierDetailContentProps): ReactNode {
   const { controller: c, editing } = props
   const isInvalid = (key: string): boolean => c.errors[key] === true
-  const invalidMsg = (key: string): string | null =>
-    c.errors[key] === true ? t('partners.financiers.form.invalid') : null
+  const invalidMsg = (key: string): string | null => {
+    if (c.errors[key] !== true) return null
+    return key === 'pixKey.key' && c.pixKeyError !== null
+      ? t(`partners.pixKey.refusal.${c.pixKeyError}`)
+      : t('partners.financiers.form.invalid')
+  }
 
   const txt = (key: keyof FinancierFormState, label: string, mask?: InputMask): ReactNode => {
     const display = mask !== undefined ? formatMask(mask, c.state[key]) : c.state[key]
@@ -91,7 +96,7 @@ export function FinancierDetailContent(props: FinancierDetailContentProps): Reac
           className={`${input} ${isInvalid(key) ? controlError : ''}`}
           value={display}
           disabled={!editing}
-          inputMode={mask !== undefined ? 'numeric' : undefined}
+          inputMode={mask !== undefined ? inputModeFor(mask) : undefined}
           onChange={(e) => {
             c.setField(key, mask !== undefined ? unmask(e.target.value, mask) : e.target.value)
           }}
@@ -127,7 +132,6 @@ export function FinancierDetailContent(props: FinancierDetailContentProps): Reac
         </div>
       </section>
 
-      {/* Dados bancários + PIX (#40) — exibe/edita; vazios quando o financiador não tem payment-target. */}
       <section className={sectionCard}>
         <div className={sectionHeader}>
           <span className={sectionIcon}>
@@ -137,9 +141,6 @@ export function FinancierDetailContent(props: FinancierDetailContentProps): Reac
         </div>
         <div className={sectionBody}>
           <div className={grid}>
-            {/* Banco: seletor pelo código FEBRABAN, e não `txt`, porque o campo deixou de ser texto
-                livre. Fora do modo de edição o seletor fica desabilitado, mas continua mostrando
-                "237 · Bradesco" — o código sozinho não diz nada a quem está conferindo. */}
             <div className={field}>
               <label htmlFor="fd-bank" className={fieldLabel}>
                 {t('partners.financiers.form.bank')}
@@ -174,7 +175,10 @@ export function FinancierDetailContent(props: FinancierDetailContentProps): Reac
                 ariaLabel={t('partners.financiers.form.pixKeyType')}
                 disabled={!editing}
                 onChange={(e) => {
-                  if (isPixKeyType(e.target.value)) c.setField('pixKeyType', e.target.value)
+                  if (isPixKeyType(e.target.value)) {
+                    c.setField('pixKeyType', e.target.value)
+                    c.setField('pixKey', '')
+                  }
                 }}
               >
                 {PIX_KEY_TYPES.map((k) => (
@@ -184,7 +188,24 @@ export function FinancierDetailContent(props: FinancierDetailContentProps): Reac
                 ))}
               </SelectControl>
             </div>
-            {txt('pixKey', t('partners.financiers.form.pixKey'))}
+            <div className={field}>
+              <label htmlFor="fd-pixKey" className={fieldLabel}>
+                {t('partners.financiers.form.pixKey')}
+              </label>
+              <PixKeyInput
+                id="fd-pixKey"
+                keyType={c.state.pixKeyType}
+                value={c.state.pixKey}
+                invalid={isInvalid('pixKey.key')}
+                disabled={!editing}
+                onChange={(key) => {
+                  c.setField('pixKey', key)
+                }}
+              />
+              {invalidMsg('pixKey.key') !== null ? (
+                <span className={fieldError}>{invalidMsg('pixKey.key')}</span>
+              ) : null}
+            </div>
           </div>
         </div>
       </section>

@@ -4,23 +4,21 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { geographyServer } from '../../geography.composition.ts'
 import { ListMunicipalitiesByUfInputSchema } from '#modules/partners/server/adapters/geography.io-schemas.ts'
 import type { PartnerMunicipality } from '#modules/partners/server/domain/geography/geography.types.ts'
 import type { PartnersError } from '#modules/partners/server/domain/errors/partners.errors.ts'
 
 export type ListMunicipalitiesByUfFnResult =
-  | Readonly<{ ok: true; data: readonly PartnerMunicipality[] }>
-  | Readonly<{ ok: false; error: PartnersError }>
+  Readonly<{ ok: true; data: readonly PartnerMunicipality[] }> | Readonly<{ ok: false; error: PartnersError }>
 
 export const listMunicipalitiesByUfFn = createServerFn({ method: 'GET' })
-  .inputValidator(ListMunicipalitiesByUfInputSchema)
+  .validator(ListMunicipalitiesByUfInputSchema)
   .handler(async ({ data }): Promise<ListMunicipalitiesByUfFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized' }
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized' }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error }
+    const { accessToken } = access.value
 
     const r = await geographyServer().listMunicipalitiesByUf(data.uf, accessToken)
     if (isErr(r)) return { ok: false, error: r.error }

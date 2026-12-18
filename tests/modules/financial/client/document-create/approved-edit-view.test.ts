@@ -13,7 +13,6 @@ import {
   approvedLockReasonTag,
   buildApprovedAdjustInput,
   editLocksFor,
-  hydrateFieldsFromDetail,
   isApprovedEditable,
   isApprovedEditableStatus,
   methodChangedAfterApproval,
@@ -21,9 +20,13 @@ import {
 } from '../../../../../src/modules/financial/client/document-create/document-form.view.ts'
 import type { DocumentDetail } from '../../../../../src/modules/financial/client/data/model/document.model.ts'
 
+import { hydrateFieldsFromDetail } from '../../../../../src/modules/financial/client/document-create/document-hydration.view.ts'
+import { EMPTY_DETAIL } from '../fixtures/document-detail.ts'
+
 const BARCODE = '34191.79001 01043.510047 91020.150008 5 95860000010000'
 
 const approved: DocumentDetail = {
+  ...EMPTY_DETAIL,
   id: 'doc-9',
   status: 'Aprovado',
   type: 'Fatura',
@@ -71,11 +74,11 @@ describe('spec 125 · hydrateFieldsFromDetail — categorização', () => {
     assert.equal(f.categoryRef, 'cat-1')
     assert.equal(f.subcategoryRef, 'sub-1')
   })
-  it('Rascunho segue vazio (a herança do contrato preenche a cascata lá)', () => {
+  it('[136 @CT-001] o rascunho também abre com a categorização gravada', () => {
     const f = hydrateFieldsFromDetail({ ...approved, status: 'Rascunho' })
-    assert.equal(f.programRef, '')
-    assert.equal(f.planoOrcamentario, '')
-    assert.equal(f.categoryRef, '')
+    assert.equal(f.programRef, 'prog-1')
+    assert.equal(f.planoOrcamentario, 'plan-1')
+    assert.equal(f.categoryRef, 'cat-1')
   })
 })
 

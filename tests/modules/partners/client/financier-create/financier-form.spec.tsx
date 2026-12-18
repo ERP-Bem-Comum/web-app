@@ -24,6 +24,7 @@ const stubController = (over: Partial<FinancierFormController> = {}): FinancierF
     pixKey: '',
   },
   errors: {},
+  pixKeyError: null,
   setField: () => undefined,
   reset: () => undefined,
   submit: () => undefined,

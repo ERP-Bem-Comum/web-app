@@ -880,6 +880,7 @@ export const placeholderTitle = style({
   color: vars.color.text.secondary,
 })
 export const errorBanner = style({
+  fontFamily: vars.font.family.body,
   paddingBlock: vars.space.md,
   paddingInline: vars.space.lg,
   background: vars.color.feedback.errorBg,
@@ -1060,6 +1061,7 @@ export const selError = style({
 // A linha do documento que falhou. Recuada para se ler como detalhe do cabeçalho acima, e não como
 // um segundo erro solto — numa seleção grande são várias, e sem o recuo viram um bloco indistinto.
 export const selErrorLine = style({
+  display: 'block',
   paddingInlineStart: vars.space.sm,
 })
 

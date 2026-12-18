@@ -10,7 +10,6 @@ import type {
 
 const detail: ActDetail = {
   id: 'a1',
-  legacyId: null,
   actNumber: 'ACT-2026-001',
   name: 'Acordo X',
   email: 'contato@org.dev',
@@ -26,6 +25,7 @@ const detail: ActDetail = {
   pixKey: null,
   active: true,
   contractCount: 0,
+  pixKeyNeedsCorrection: false,
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-02T00:00:00Z',
 }
@@ -43,6 +43,7 @@ const listResponse: ActListResponse = {
       hasFinancialTransfer: false,
       active: true,
       contractCount: 0,
+      pixKeyNeedsCorrection: false,
     },
   ],
   meta: { page: 1, limit: 5, total: 1 },

@@ -28,8 +28,7 @@ afterEach(() => {
   cleanup()
 })
 
-// Redação e ordem do cliente (P.O., 09/08, 12/10 e 23/10 — spec 130: Queer e "/ Travesti"). O "______" de
-// "Outra" é o texto livre (core-api#1054).
+/** Redação e ordem pedidas pela P.O. (spec 130). */
 const CLIENT_OPTIONS = [
   'Mulher cisgênero',
   'Homem cisgênero',
@@ -41,7 +40,7 @@ const CLIENT_OPTIONS = [
   'Prefiro não responder',
 ]
 
-// Falha o teste (em vez de seguir com `null`) quando a estrutura do DOM não é a esperada.
+/** Falha o teste quando o elemento esperado não está no DOM. */
 const present = <T,>(v: T | null | undefined): T => {
   if (v === null || v === undefined) throw new Error('elemento esperado não encontrado no DOM')
   return v
@@ -61,6 +60,7 @@ const detail: CollaboratorDetail = {
   registration: 'pre-registration',
   activation: 'active',
   contractCount: 0,
+  pixKeyNeedsCorrection: false,
   cpf: '52998224725',
   startOfContract: '2024-01-01T00:00:00.000Z',
   employmentRelationship: 'CLT',
@@ -130,7 +130,6 @@ describe('Cadastro completo (detalhe) — Identidade de Gênero (spec 122)', () 
     expect(before.at(-1)?.contains(select)).toBe(true)
     fireEvent.change(select, { target: { value: 'OUTRO' } })
     const after = Array.from(grid.children)
-    // Os campos de antes continuam na MESMA posição; o novo só é acrescentado no fim.
     expect(after.slice(0, before.length)).toEqual(before)
     expect(after).toHaveLength(before.length + 1)
     expect(after.at(-1)?.contains(screen.getByLabelText('Qual identidade de gênero?'))).toBe(true)

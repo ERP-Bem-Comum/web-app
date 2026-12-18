@@ -5,24 +5,22 @@
  */
 import { createServerFn } from '@tanstack/react-start'
 
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { budgetPlansServer } from '#modules/budget-plans/server/adapters/budget-plans-list.composition.ts'
 import { ListBudgetPlansInputSchema } from '#modules/budget-plans/server/adapters/budget-plans-list.io-schemas.ts'
 import type { PlanejamentoListPage } from '#modules/budget-plans/server/domain/planejamento-list.io.ts'
 import type { BudgetPlansError } from '#modules/budget-plans/server/domain/errors/budget-plans.errors.ts'
+import { sessionAccessError } from '../session-access-error.ts'
 
 export type ListBudgetPlansFnResult =
-  | Readonly<{ ok: true; data: PlanejamentoListPage }>
-  | Readonly<{ ok: false; error: BudgetPlansError }>
+  Readonly<{ ok: true; data: PlanejamentoListPage }> | Readonly<{ ok: false; error: BudgetPlansError }>
 
 export const listBudgetPlansFn = createServerFn({ method: 'GET' })
-  .inputValidator(ListBudgetPlansInputSchema)
+  .validator(ListBudgetPlansInputSchema)
   .handler(async ({ data }): Promise<ListBudgetPlansFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized' }
-
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized' }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: sessionAccessError(access.error) }
+    const { accessToken } = access.value
 
     const r = await budgetPlansServer().listBudgetPlans(
       { page: data.page, limit: data.limit, year: data.year, status: data.status },

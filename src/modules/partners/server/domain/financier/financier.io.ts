@@ -3,9 +3,9 @@
  * vivem em `../../adapters/financier.io-schemas.ts` (a borda). Alinhado ao contrato REAL: PJ-only
  * (6 campos obrigatórios), query page/limit/order/search/active, create/update = PUT total.
  */
+import type { StoredPixKey } from '#shared/payment/pix-key.ts'
 import type { ActivationStatus, BankAccount, FinancierPixKey } from './financier.types.ts'
 
-// ── Input (validado na server fn pelos schemas em adapters) ─────────────────────
 export interface ListFinanciersInput {
   search?: string
   active?: boolean
@@ -39,7 +39,6 @@ export interface ReactivateFinancierInput {
   id: string
 }
 
-// ── Model (o que a UI consome) ─────────────────────────────────────────────────
 export type FinancierListItem = Readonly<{
   id: string
   name: string
@@ -49,13 +48,15 @@ export type FinancierListItem = Readonly<{
   telephone: string
   activation: ActivationStatus
   contractCount: number
+  /** O core-api aponta que a chave Pix gravada precisa de correção. */
+  pixKeyNeedsCorrection: boolean
 }>
 
 export type FinancierDetail = FinancierListItem &
   Readonly<{
     address: string
     bankAccount: BankAccount | null
-    pixKey: FinancierPixKey | null
+    pixKey: StoredPixKey | null
   }>
 
 export type FinancierListResponse = Readonly<{

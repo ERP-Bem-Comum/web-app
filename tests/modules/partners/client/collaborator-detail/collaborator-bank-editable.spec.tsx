@@ -32,6 +32,7 @@ const detail: CollaboratorDetail = {
   registration: 'pre-registration',
   activation: 'active',
   contractCount: 0,
+  pixKeyNeedsCorrection: false,
   cpf: '52998224725',
   startOfContract: '2024-01-01T00:00:00.000Z',
   employmentRelationship: 'CLT',
@@ -42,7 +43,7 @@ const detail: CollaboratorDetail = {
 
 const BANK_IDS = ['cd-bank', 'cd-agency', 'cd-accountNumber', 'cd-checkDigit', 'cd-pix-type', 'cd-pixKey']
 
-// O teste lê o controller vivo por aqui (o efeito roda a cada render, então é sempre o mais recente).
+/** Controller da última renderização. */
 const sink: { current: CollaboratorDetailFormController | null } = { current: null }
 
 function Harness(props: Readonly<{ editing: boolean; initial?: CollaboratorDetail }>): ReactNode {
@@ -86,7 +87,7 @@ describe('Detalhe do colaborador — dados bancários e PIX (spec 120)', () => {
     fireEvent.change(el('cd-pix-type'), { target: { value: 'email' } })
     expect(el('cd-pixKey').value).toBe('f@x.org')
     fireEvent.change(el('cd-pix-type'), { target: { value: 'cpf' } })
-    expect(el('cd-pixKey').value).toBe('52998224725')
+    expect(el('cd-pixKey').value).toBe('529.982.247-25')
   })
 
   it('banco parcial: validar recusa e marca o campo', () => {

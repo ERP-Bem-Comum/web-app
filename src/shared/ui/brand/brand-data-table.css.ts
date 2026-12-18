@@ -15,12 +15,12 @@ export const card = style({
   borderRadius: brand.radius.lg,
   boxShadow: brand.shadow.card,
   overflow: 'hidden',
-  fontFamily: vars.font.family.heading, // Inter
+  fontFamily: vars.font.family.heading,
   color: brand.color.ink700,
   fontSize: brand.text.body,
 })
 
-// Base grid (thead + linhas). `gridTemplateColumns` é aplicado INLINE por cada grid.
+/** Base do cabeçalho e das linhas. Cada grade define `gridTemplateColumns` no próprio elemento. */
 const gridRow = style({ display: 'grid', alignItems: 'center' })
 
 export const thead = style([
@@ -69,17 +69,25 @@ export const cell = style({
 export const muted = style([cell, { color: brand.color.ink500 }])
 export const numZero = style({ color: brand.color.zeroNum })
 
-// Coluna com avatar + nome.
 export const personCell = style({
   display: 'flex',
   alignItems: 'center',
   gap: brand.space.md,
   minInlineSize: 0,
 })
-export const nameText = style([cell, { fontWeight: brand.weight.semibold, color: brand.color.ink900 }])
+export const nameStack = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'flex-start',
+  gap: brand.space.xs,
+  minInlineSize: 0,
+})
+export const nameText = style([
+  cell,
+  { maxInlineSize: '100%', fontWeight: brand.weight.semibold, color: brand.color.ink900 },
+])
 
-// Avatar (círculo) — cor (background/color) vem por INLINE style de cada grid; logo real (Programas)
-// usa `avatarLogo`.
+/** Círculo com as iniciais. Cada grade define as cores no próprio elemento. */
 export const avatar = style({
   inlineSize: brand.size.avatar,
   blockSize: brand.size.avatar,
@@ -104,7 +112,6 @@ export const avatarPlaceholder = style([
   { background: brand.color.surfaceAlt, color: brand.color.ink400 },
 ])
 
-// Estados (loading/empty/error) — largura toda.
 export const stateRow = style({
   paddingBlock: brand.space.xxl,
   paddingInline: brand.size.rowPadInline,
@@ -113,7 +120,6 @@ export const stateRow = style({
 })
 export const errorRow = style([stateRow, { color: brand.color.dangerFg }])
 
-// ── Chips (pill) ──
 export const chip = style({
   display: 'inline-flex',
   alignItems: 'center',

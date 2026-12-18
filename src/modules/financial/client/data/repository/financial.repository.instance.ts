@@ -5,6 +5,7 @@
 import { listDocumentsFn } from '#modules/financial/server/adapters/server-fns/list-documents.query.fn.ts'
 import { listPayableTitlesFn } from '#modules/financial/server/adapters/server-fns/list-payable-titles.query.fn.ts'
 import { listAllPayableTitlesFn } from '#modules/financial/server/adapters/server-fns/list-all-payable-titles.query.fn.ts'
+import { listAllDocumentsFn } from '#modules/financial/server/adapters/server-fns/list-all-documents.query.fn.ts'
 import { listPayableCountsFn } from '#modules/financial/server/adapters/server-fns/list-payable-counts.query.fn.ts'
 import { generateRemittanceFn } from '#modules/financial/server/adapters/server-fns/generate-remittance.service.fn.ts'
 import { previewRemittanceFn } from '#modules/financial/server/adapters/server-fns/preview-remittance.query.fn.ts'
@@ -13,6 +14,11 @@ import { getDocumentFn } from '#modules/financial/server/adapters/server-fns/get
 import { getDocumentSourceFileFn } from '#modules/financial/server/adapters/server-fns/get-document-source-file.query.fn.ts'
 import { getDocumentTimelineFn } from '#modules/financial/server/adapters/server-fns/get-document-timeline.query.fn.ts'
 import { createDocumentFn } from '#modules/financial/server/adapters/server-fns/create-document.service.fn.ts'
+import {
+  submitDraftFn,
+  updateDraftFn,
+} from '#modules/financial/server/adapters/server-fns/draft-write.service.fn.ts'
+import { findDuplicateDocumentFn } from '#modules/financial/server/adapters/server-fns/find-duplicate-document.query.fn.ts'
 import { adjustDocumentFn } from '#modules/financial/server/adapters/server-fns/adjust-document.service.fn.ts'
 import { approveDocumentFn } from '#modules/financial/server/adapters/server-fns/approve-document.service.fn.ts'
 import { updatePayableDueDateFn } from '#modules/financial/server/adapters/server-fns/update-payable-due-date.service.fn.ts'
@@ -31,6 +37,7 @@ export const financialRepository = createFinancialRepository({
   listPayableTitlesFn: (opts) => listPayableTitlesFn(opts),
   payableCountsFn: (opts) => listPayableCountsFn(opts),
   listAllPayableTitlesFn: (opts) => listAllPayableTitlesFn(opts),
+  listAllDocumentsFn: (opts) => listAllDocumentsFn(opts),
   previewRemittanceFn: (opts) => previewRemittanceFn(opts),
   generateRemittanceFn: (opts) => generateRemittanceFn(opts),
   downloadRemittanceFileFn: (opts) => downloadRemittanceFileFn(opts),
@@ -38,6 +45,9 @@ export const financialRepository = createFinancialRepository({
   getDocumentSourceFileFn: (opts) => getDocumentSourceFileFn(opts),
   getDocumentTimelineFn: (opts) => getDocumentTimelineFn(opts),
   createDocumentFn: (opts) => createDocumentFn(opts),
+  updateDraftFn: (opts) => updateDraftFn(opts),
+  submitDraftFn: (opts) => submitDraftFn(opts),
+  findDuplicateDocumentFn: (opts) => findDuplicateDocumentFn(opts),
   adjustDocumentFn: (opts) => adjustDocumentFn(opts),
   approveDocumentFn: (opts) => approveDocumentFn(opts),
   updatePayableDueDateFn: (opts) => updatePayableDueDateFn(opts),

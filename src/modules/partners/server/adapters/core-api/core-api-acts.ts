@@ -24,6 +24,7 @@ import { CoreApiActListSchema, CoreApiActDetailSchema, type CoreApiActItem } fro
 export const SLUG_TO_ERROR: Partial<Record<string, PartnersError>> = {
   unauthorized: 'unauthorized',
   forbidden: 'forbidden',
+  'invalid-pix-key': 'invalid-pix-key',
   'register-act-number-duplicate': 'act-number-duplicate',
   'edit-act-number-duplicate': 'act-number-duplicate',
   'act-number-duplicate': 'act-number-duplicate',
@@ -61,7 +62,7 @@ const mapHttpError = (e: HttpError): PartnersError => {
   }
 }
 
-// Erro de uma Response do `fetch` nativo (usado no create 201, onde o resultFetch não serve).
+/** Traduz o erro de uma resposta do `fetch` nativo, usado onde o `resultFetch` não serve. */
 const mapResponseError = async (response: Response): Promise<PartnersError> => {
   const text = await response.text().catch(() => '')
   let body: unknown
@@ -73,7 +74,6 @@ const mapResponseError = async (response: Response): Promise<PartnersError> => {
   return statusToError(response.status, parseErrorEnvelope(body)?.error.code)
 }
 
-// ── Mappers: API → Model (errors-as-values: retornam Result, sem throw) ─────────────
 export const itemToModel = (a: CoreApiActItem): ActListItem => ({
   id: a.id,
   actNumber: a.actNumber,
@@ -85,15 +85,16 @@ export const itemToModel = (a: CoreApiActItem): ActListItem => ({
   hasFinancialTransfer: a.hasFinancialTransfer,
   active: a.active,
   contractCount: a.contractCount,
+  /** Sem repasse, o acordo não usa a chave. */
+  pixKeyNeedsCorrection: a.hasFinancialTransfer && (a.pixKey?.needsCorrection ?? false),
 })
 
 export const detailToModel = (raw: unknown): Result<ActDetail, PartnersError> => {
   const parsed = CoreApiActDetailSchema.safeParse(raw)
-  if (!parsed.success) return err('server') // drift de contrato
+  if (!parsed.success) return err('server')
   const a = parsed.data
   return ok({
     ...itemToModel(a),
-    legacyId: a.legacyId,
     cnpj: a.cnpj,
     legalRepresentative: a.legalRepresentative,
     startDate: a.startDate,
@@ -128,7 +129,7 @@ const buildListQuery = (input: ListActsInput): string => {
   return p.toString()
 }
 
-// Normaliza o CNPJ (14 dígitos) no corpo de escrita; conta/PIX/datas/flag passam direto.
+/** Corpo de escrita do ACT, com o CNPJ sem máscara. */
 export const toWriteBody = (input: CreateActInput): Record<string, unknown> => ({
   actNumber: input.actNumber,
   name: input.name,
@@ -166,8 +167,10 @@ export const createCoreApiActsClient = (baseUrl: string): ActClient => {
 
     getById: fetchDetailById,
 
-    // create: o core-api responde 201 + header `Location` com CORPO VAZIO. `resultFetch` descarta headers,
-    // então usamos `fetch` nativo, lemos o `Location` e fazemos refetch do detalhe.
+    /**
+     * O core-api responde 201 com `Location` e corpo vazio; o `resultFetch` descarta os cabeçalhos, por
+     * isso o `fetch` nativo e a releitura do detalhe.
+     */
     create: async (input, token) => {
       let response: Response
       try {
@@ -186,7 +189,7 @@ export const createCoreApiActsClient = (baseUrl: string): ActClient => {
       return fetchDetailById(id, token)
     },
 
-    // PUT → 200 vazio → refetch.
+    /** O core-api responde 200 com corpo vazio; o detalhe é relido. */
     update: async (input, token) => {
       const { id } = input
       const r = await resultFetch<unknown>(`${baseUrl}/acts/${id}`, {
@@ -198,7 +201,7 @@ export const createCoreApiActsClient = (baseUrl: string): ActClient => {
       return fetchDetailById(id, token)
     },
 
-    // deactivate/reactivate: POST SEM body → 200 vazio → refetch.
+    /** Vai sem corpo; o core-api responde 200 vazio e o detalhe é relido. */
     deactivate: async (id, token) => {
       const r = await resultFetch<unknown>(`${baseUrl}/acts/${id}/deactivate`, {
         method: 'POST',

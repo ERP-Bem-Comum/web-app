@@ -15,16 +15,22 @@ export type PartnersError =
   | 'collaborator-import-malformed'
   | 'invalid-registration-transition'
   | 'deactivation-reason-required'
-  | 'collaborator-personal-data-immutable' // core-api#1070 — RG/nascimento/raça já gravados (409)
-  | 'autocadastro-invalid' // #040 — token do link inválido/expirado/usado (404)
-  | 'autocadastro-cpf-mismatch' // #040 — CPF não confere (400) — form preservado
+  /** RG, nascimento ou raça já gravados (409, core-api#1070). */
+  | 'collaborator-personal-data-immutable'
+  /** Link de convite inválido, expirado ou usado (404). */
+  | 'autocadastro-invalid'
+  /** CPF não confere com o do convite (400); o formulário é preservado. */
+  | 'autocadastro-cpf-mismatch'
   | 'invalid-service-category'
-  | 'invalid-supplier-document' // #1022 — não é CPF nem CNPJ válido (422)
-  | 'supplier-document-duplicate' // #1022 — CPF/CNPJ já cadastrado (409)
+  /** Não é CPF nem CNPJ válido (422, #1022). */
+  | 'invalid-supplier-document'
+  /** CPF ou CNPJ já cadastrado (409, #1022). */
+  | 'supplier-document-duplicate'
   | 'act-number-duplicate'
   | 'invalid-cnpj'
   | 'invalid-act-period'
   | 'act-payment-target-required'
+  | 'invalid-pix-key'
   | 'invalid-state'
   | 'invalid-ibge-code'
 

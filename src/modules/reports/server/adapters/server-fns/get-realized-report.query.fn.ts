@@ -7,7 +7,7 @@ import { createServerFn } from '@tanstack/react-start'
 import * as z from 'zod'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { reportsServer } from '../reports.composition.ts'
 import type { RealizedBudgetRow } from '#modules/reports/server/domain/reports.io.ts'
 import type { ReportsError } from '#modules/reports/server/domain/errors/reports.errors.ts'
@@ -21,16 +21,14 @@ const GetRealizedReportInputSchema = z.object({
 })
 
 export type GetRealizedReportFnResult =
-  | Readonly<{ ok: true; data: readonly RealizedBudgetRow[] }>
-  | Readonly<{ ok: false; error: ReportsError }>
+  Readonly<{ ok: true; data: readonly RealizedBudgetRow[] }> | Readonly<{ ok: false; error: ReportsError }>
 
 export const getRealizedReportFn = createServerFn({ method: 'GET' })
-  .inputValidator(GetRealizedReportInputSchema)
+  .validator(GetRealizedReportInputSchema)
   .handler(async ({ data }): Promise<GetRealizedReportFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized' }
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized' }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error }
+    const { accessToken } = access.value
 
     const r = await reportsServer().getRealizedReport(data, accessToken)
     if (isErr(r)) return { ok: false, error: r.error }

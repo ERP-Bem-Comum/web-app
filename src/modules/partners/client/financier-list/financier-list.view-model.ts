@@ -26,6 +26,7 @@ export function mapItemToRow(item: FinancierListItem): FinancierRow {
     telephone: item.telephone,
     activation: item.activation,
     contractCount: item.contractCount,
+    pixKeyNeedsCorrection: item.pixKeyNeedsCorrection,
   }
 }
 

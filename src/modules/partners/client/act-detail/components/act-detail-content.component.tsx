@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { createTranslator } from '#shared/i18n/index.ts'
 import { BankSelect, isUnknownBank } from '#shared/ui/brand/bank-select.component.tsx'
 import { BANK_LABELS, BANK_UNKNOWN_HINT } from '#modules/partners/client/shared/bank-select-labels.ts'
+import { PixKeyInput } from '#modules/partners/client/shared/pix-key-input.component.tsx'
 import { ptBR } from '#shared/i18n/catalog.pt-BR.ts'
 import { Badge, Checkbox, formatMask, unmask, type InputMask } from '#shared/ui/index.ts'
 import { ChevronDownIcon, FileTextIcon, HeartHandshakeIcon, WalletIcon } from '#shared/ui/icons/index.ts'
@@ -38,7 +39,7 @@ export type ActDetailContentProps = Readonly<{
   active: boolean
 }>
 
-// Wrapper de <select> "brand": appearance:none + chevron desenhado (o mock remove a seta nativa).
+/** Campo de seleção com a seta desenhada, porque a identidade visual remove a seta nativa. */
 function SelectControl({
   id,
   value,
@@ -77,10 +78,13 @@ function SelectControl({
 
 export function ActDetailContent(props: ActDetailContentProps): ReactNode {
   const { controller: c, editing } = props
-  const invalidMsg = (key: string): string | null =>
-    c.errors[key] === true ? t('partners.acts.form.invalid') : null
+  const invalidMsg = (key: string): string | null => {
+    if (c.errors[key] !== true) return null
+    return key === 'pixKey.key' && c.pixKeyError !== null
+      ? t(`partners.pixKey.refusal.${c.pixKeyError}`)
+      : t('partners.acts.form.invalid')
+  }
 
-  // Só campos string do estado (exclui o boolean `hasFinancialTransfer` e o enum `pixKeyType`).
   type TextKey = {
     [K in keyof ActFormState]: ActFormState[K] extends string ? K : never
   }[keyof ActFormState]
@@ -207,9 +211,6 @@ export function ActDetailContent(props: ActDetailContentProps): ReactNode {
 
             {c.state.hasFinancialTransfer ? (
               <>
-                {/* Banco: seletor pelo código FEBRABAN, e não `txt`, porque o campo deixou de ser texto
-                    livre. Fora do modo de edição o seletor fica desabilitado, mas continua mostrando
-                    "237 · Bradesco" — o código sozinho não diz nada a quem está conferindo. */}
                 <div className={field}>
                   <label htmlFor="ad-bank" className={fieldLabel}>
                     {t('partners.acts.form.bank')}
@@ -245,7 +246,10 @@ export function ActDetailContent(props: ActDetailContentProps): ReactNode {
                     disabled={!editing}
                     invalid={c.errors['pixKey.keyType'] === true}
                     onChange={(e) => {
-                      if (isPixKeyType(e.target.value)) c.setField('pixKeyType', e.target.value)
+                      if (isPixKeyType(e.target.value)) {
+                        c.setField('pixKeyType', e.target.value)
+                        c.setField('pixKey', '')
+                      }
                     }}
                   >
                     {PIX_KEY_TYPES.map((pt) => (
@@ -258,7 +262,24 @@ export function ActDetailContent(props: ActDetailContentProps): ReactNode {
                     <span className={fieldError}>{invalidMsg('pixKey.keyType')}</span>
                   ) : null}
                 </div>
-                {txt('pixKey', t('partners.acts.form.pixKey'), 'pixKey.key')}
+                <div className={field}>
+                  <label htmlFor="ad-pixKey" className={fieldLabel}>
+                    {t('partners.acts.form.pixKey')}
+                  </label>
+                  <PixKeyInput
+                    id="ad-pixKey"
+                    keyType={c.state.pixKeyType}
+                    value={c.state.pixKey}
+                    invalid={c.errors['pixKey.key'] === true}
+                    disabled={!editing}
+                    onChange={(key) => {
+                      c.setField('pixKey', key)
+                    }}
+                  />
+                  {invalidMsg('pixKey.key') !== null ? (
+                    <span className={fieldError}>{invalidMsg('pixKey.key')}</span>
+                  ) : null}
+                </div>
               </>
             ) : null}
           </div>

@@ -49,7 +49,9 @@ describe('refresh-session — single-flight', () => {
 
 describe('refresh-session — reuse-detection', () => {
   it('refresh-rotated → mata a sessão (delete no store) e devolve o erro', async () => {
-    const client = { refresh: (): Promise<Result<AuthTokens, AuthError>> => Promise.resolve(err('refresh-rotated')) }
+    const client = {
+      refresh: (): Promise<Result<AuthTokens, AuthError>> => Promise.resolve(err('refresh-rotated')),
+    }
     const store = createMemorySessionStore<Session>({ now: () => 1_000 })
     await store.set(SID, baseSession, 10_000)
     const refresh = createRefreshSession({ client, store, now: () => 1_000, decodeExp: () => 9_000_000 })
@@ -59,5 +61,49 @@ describe('refresh-session — reuse-detection', () => {
     assert.equal(isErr(r) && r.error === 'refresh-rotated', true)
     const got = await store.get(SID)
     assert.equal(isErr(got) && got.error === 'not-found', true)
+  })
+})
+
+describe('refresh-session — falha passageira', () => {
+  const refreshWith = async (error: AuthError) => {
+    const store = createMemorySessionStore<Session>({ now: () => 1_000 })
+    await store.set(SID, baseSession, 10_000)
+    const client = { refresh: () => Promise.resolve(err(error)) }
+    const refresh = createRefreshSession({ client, store, now: () => 1_000, decodeExp: () => 9_000_000 })
+    return { result: await refresh(SID, baseSession), stored: await store.get(SID) }
+  }
+
+  for (const error of ['rate-limited', 'connectivity', 'server'] as const) {
+    it(`[137 @CT-001] ${error} devolve o erro e mantém a sessão`, async () => {
+      const { result, stored } = await refreshWith(error)
+      assert.deepEqual(result, { ok: false, error })
+      assert.deepEqual(stored, { ok: true, value: baseSession })
+    })
+  }
+
+  for (const error of ['refresh-revoked', 'refresh-expired', 'refresh-not-found', 'user-disabled'] as const) {
+    it(`[137 @CT-002] ${error} encerra a sessão`, async () => {
+      const { stored } = await refreshWith(error)
+      assert.equal(isErr(stored), true)
+    })
+  }
+
+  it('depois de uma falha passageira, a próxima tentativa renova', async () => {
+    const answers: Result<AuthTokens, AuthError>[] = [
+      err('rate-limited'),
+      ok({ accessToken: 'a2', refreshToken: 'r2', userId: 'u' }),
+    ]
+    const store = createMemorySessionStore<Session>({ now: () => 1_000 })
+    await store.set(SID, baseSession, 10_000)
+    const refresh = createRefreshSession({
+      client: { refresh: () => Promise.resolve(answers.shift() ?? err('server')) },
+      store,
+      now: () => 1_000,
+      decodeExp: () => 9_000_000,
+    })
+
+    assert.equal(isErr(await refresh(SID, baseSession)), true)
+    const second = await refresh(SID, baseSession)
+    assert.equal(isOk(second) && second.value.accessToken === 'a2', true)
   })
 })

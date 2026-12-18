@@ -29,7 +29,7 @@ export function FinancierEditPage(): ReactNode {
   const goBack = (): void => {
     router.history.back()
   }
-  const { state, updateCommand } = useFinancierEditBinding(id)
+  const { state, updateCommand, canWrite } = useFinancierEditBinding(id)
 
   if (state.status === 'loading') {
     return (
@@ -72,8 +72,11 @@ export function FinancierEditPage(): ReactNode {
       <FinancierEditForm
         key={id}
         initial={state.initial}
+        issues={state.issues}
+        canWrite={canWrite}
         running={updateCommand.running}
         errorTag={updateCommand.errorTag}
+        refusedPixKey={updateCommand.refusedPixKey}
         onSubmit={(values) => {
           updateCommand.execute(values)
         }}
@@ -84,7 +87,6 @@ export function FinancierEditPage(): ReactNode {
   )
 }
 
-// Cabeçalho "brand": voltar + título/subtítulo (usado nos estados loading/error).
 function EditHead({
   title,
   subtitle,

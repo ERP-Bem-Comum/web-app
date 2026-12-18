@@ -5,7 +5,7 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { financialServer } from '../financial.composition.ts'
 import { AdjustDocumentInputSchema } from '#modules/financial/server/adapters/financial.io-schemas.ts'
 import type { DocumentDetail } from '#modules/financial/server/domain/document.io.ts'
@@ -18,12 +18,11 @@ export type AdjustDocumentFnResult =
   | Readonly<{ ok: false; error: FinancialError; message: string | null }>
 
 export const adjustDocumentFn = createServerFn({ method: 'POST' })
-  .inputValidator(AdjustDocumentInputSchema)
+  .validator(AdjustDocumentInputSchema)
   .handler(async ({ data }): Promise<AdjustDocumentFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized', message: null }
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized', message: null }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: access.error, message: null }
+    const { accessToken } = access.value
 
     const r = await financialServer().adjustDocument(data, accessToken)
     if (isErr(r)) return { ok: false, error: r.error.error, message: r.error.message }

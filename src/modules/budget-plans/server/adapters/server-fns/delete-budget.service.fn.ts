@@ -5,20 +5,20 @@
 import { createServerFn } from '@tanstack/react-start'
 
 import { isErr } from '#shared/primitives/result.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import { budgetPlansServer } from '#modules/budget-plans/server/adapters/budget-plans-list.composition.ts'
 import { DeleteBudgetInputSchema } from '#modules/budget-plans/server/adapters/budget-plans-list.io-schemas.ts'
 import type { BudgetPlansError } from '#modules/budget-plans/server/domain/errors/budget-plans.errors.ts'
+import { sessionAccessError } from '../session-access-error.ts'
 
 export type DeleteBudgetFnResult = Readonly<{ ok: true }> | Readonly<{ ok: false; error: BudgetPlansError }>
 
 export const deleteBudgetFn = createServerFn({ method: 'POST' })
-  .inputValidator(DeleteBudgetInputSchema)
+  .validator(DeleteBudgetInputSchema)
   .handler(async ({ data }): Promise<DeleteBudgetFnResult> => {
-    const user = await getCurrentUserFn()
-    if (user === null) return { ok: false, error: 'unauthorized' }
-    const accessToken = await resolveAccessTokenFn()
-    if (accessToken === null) return { ok: false, error: 'unauthorized' }
+    const access = await requestSessionAccess()
+    if (!access.ok) return { ok: false, error: sessionAccessError(access.error) }
+    const { accessToken } = access.value
 
     const r = await budgetPlansServer().deleteBudget(
       { planId: data.planId, budgetId: data.budgetId },

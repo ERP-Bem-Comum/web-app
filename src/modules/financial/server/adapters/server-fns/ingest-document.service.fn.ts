@@ -12,7 +12,7 @@ import * as z from 'zod'
 import { isErr } from '#shared/primitives/result.ts'
 import { loadEnvOrThrow } from '#external/config/env.config.ts'
 import { coreApiBase } from '#external/core-api/api-base.ts'
-import { getCurrentUserFn, resolveAccessTokenFn } from '#modules/auth/public-api/index.ts'
+import { requestSessionAccess } from '#modules/auth/public-api/index.ts'
 import {
   validateIngestDocument,
   INGEST_MIME_ALLOWLIST,
@@ -34,12 +34,12 @@ const IngestDocumentInputSchema = z.object({
 })
 
 export const ingestDocumentFn = createServerFn({ method: 'POST' })
-  .inputValidator(IngestDocumentInputSchema)
+  .validator(IngestDocumentInputSchema)
   .handler(async ({ data }): Promise<IngestDocumentFnResult> => {
     try {
-      const user = await getCurrentUserFn()
-      const accessToken = await resolveAccessTokenFn()
-      if (user === null || accessToken === null) return { ok: false, error: 'unauthorized' }
+      const access = await requestSessionAccess()
+      if (!access.ok) return { ok: false, error: access.error === 'unauthorized' ? 'unauthorized' : 'server' }
+      const { accessToken } = access.value
 
       // Borda: decodifica base64 → bytes, checa allowlist/tamanho, sanitiza o nome (§IX).
       const validated = validateIngestDocument({
